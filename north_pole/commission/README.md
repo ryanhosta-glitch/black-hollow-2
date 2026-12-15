@@ -46,6 +46,14 @@ Automatic saves and Save write a versioned JSON envelope to localStorage under b
 
 Collect exports through an already approved private school channel. In the teacher office select one or more student JSON files. Review the class summary, individual responses, evidence, decisions, incomplete fields and attempts. Export the summary as JSON with integer cents. Use the original files for individual records. Versioned results use the saved visit’s catalog and pricing rules. Close the teacher tab after review. No class list is stored by this app. Local JSON can be edited and is not tamper-proof.
 
+### Student compatibility for every release
+
+Keep the public origin, agent code normalization and local storage key stable. Support imports from every published save format. If a format needs to change, migrate its data on read and preserve the old record until the new data validates and saves successfully.
+
+Keep previously checked answers, filed orders, submitted reports and unfinished work valid under their original rules. Preserve the catalog edition and question signatures used to calculate them when changing prices, prompts or item specifications. If a student edits the inputs to a calculation, continue to require the affected work to be checked again.
+
+The Pages release gate runs both the model tests and the student and teacher browser tests against fixed synthetic exports from the published pre-catalog and December catalog versions. Keep these exports and their expected results when adding cases for a newer format. Never use real student codes or files as fixtures.
+
 ## Model and tests
 
 - content.mjs defines twelve briefs and item specifications. classroom.json overrides defaults. engine.mjs scales quantities to hundred-thousandths and uses integer cents and BigInt for proportional rounding. Round discounts first and tax on the net second, half up. Freight is charged once on initial purchase. Displayed unit prices never determine invoice extensions.

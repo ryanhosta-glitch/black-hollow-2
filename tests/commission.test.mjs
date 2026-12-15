@@ -1,10 +1,41 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {days} from '../north_pole/commission/content.mjs'
 import {money,read,calendar,simulated,roundDiv,plan} from '../north_pole/commission/engine.mjs'
 import {check,status,matches} from '../north_pole/commission/questions.mjs'
-import {overview,config,encode,decode} from '../north_pole/commission/model.mjs'
+import {overview,config,encode,decode,keyFor,visitRules} from '../north_pole/commission/model.mjs'
 import {profile} from './commission-profile.mjs'
+
+test('published student codes, signatures and reports survive later classroom editions',()=>{
+ const newer={catalogVersion:'2027-01-class',catalogDate:'2027-01-01',goods:'17',care:'14',product_AN01_price:'30'}
+ const load=name=>decode(readFileSync(new URL('./fixtures/commission/'+name+'.json',import.meta.url),'utf8'))
+ const legacy=load('legacy')
+ const catalog=load('catalog')
+ assert.equal(keyFor(legacy.alias),'bh-christmas:v1:archive_elf-01')
+ assert.equal(keyFor(catalog.alias),'bh-christmas:v1:winter_elf-02')
+ const previous=overview(legacy,visitRules(legacy,newer))
+ assert.equal(previous.course.count,12)
+ assert.equal(previous.complete,1)
+ assert.equal(previous.correct,12)
+ assert.equal(previous.course.passed,true)
+ assert.equal(previous.stats.total,12200543)
+ assert.equal(submitted(legacy).total,12200543)
+ assert.equal(submitted(legacy).date,'12/14/2026')
+ const frozen=visitRules(catalog,newer)
+ assert.equal(frozen.catalogVersion,'2026-12-15')
+ assert.equal(frozen.goods,'6')
+ const resumed=overview(catalog,frozen)
+ assert.equal(resumed.course.count,1)
+ assert.equal(resumed.stats.total,1920828)
+ const partial=resumed.modules[1].short
+ assert.equal(status(catalog,partial[0]),'Correct')
+ assert.equal(status(catalog,partial[1]),'Open')
+ assert.equal(catalog.order2,'1.25')
+ assert.equal(catalog.estateName,'Juniper Court')
+ assert.equal(catalog.plot1,'1')
+ for(const work of [legacy,catalog])assert.deepEqual(decode(encode(work)),work)
+})
 test('two complete purchasing profiles and repeated deliveries',()=>{
  const a=overview(profile(),{}),b=overview(profile(true),{})
  assert.equal(a.complete,12);assert.equal(b.complete,12)

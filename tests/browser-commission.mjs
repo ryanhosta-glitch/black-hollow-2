@@ -60,10 +60,54 @@ async function workshop(){
  await click('go:workshop')
 }
 const upload=(selector,data)=>page.setInputFiles(selector,{name:'work.json',mimeType:'application/json',buffer:Buffer.from(data)})
+const historicalFiles=['legacy','catalog'].map(name=>'tests/fixtures/commission/'+name+'.json')
+async function verifyPublishedSaves(){
+ const [legacy,catalog]=await Promise.all(historicalFiles.map(file=>readFile(file,'utf8')))
+ const newer={catalogVersion:'2027-01-class',catalogDate:'2027-01-01',goods:'17',care:'14',product_AN01_price:'30'}
+ const serveNewer=route=>route.fulfill({json:newer})
+ await page.route('**/classroom.json',serveNewer)
+ await page.goto(base+path)
+ await page.evaluate(([legacy,catalog])=>{
+  // These are the keys written by the already-published versions.
+  localStorage.setItem('bh-christmas:v1:archive_elf-01',legacy)
+  localStorage.setItem('bh-christmas:v1:winter_elf-02',catalog)
+ },[legacy,catalog])
+ await open('ARCHIVE_eLf-01')
+ await click('go:course')
+ await page.getByRole('heading',{name:'$122,005.43 for 364 gift units'}).waitFor()
+ await page.getByText('Class mission · 12/12 gifts priced',{exact:true}).waitFor()
+ const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('bh-christmas:v1:archive_elf-01')).work)
+ assert.deepEqual(restored,JSON.parse(legacy).work)
+ await page.reload()
+ await open('winter_elf-02')
+ await click('go:course')
+ await page.getByText('Class mission · 1/12 gifts priced',{exact:true}).waitFor()
+ await click('lesson:2')
+ assert.equal(await field('order2').inputValue(),'1.25')
+ assert.equal(await field('units2').count(),0)
+ await page.evaluate(()=>localStorage.removeItem('bh-christmas:v1:archive_elf-01'))
+ await page.reload()
+ await activate(page.getByText('Continue a saved visit',{exact:true}))
+ await upload('#import',legacy)
+ await click('go:course')
+ await page.getByRole('heading',{name:'$122,005.43 for 364 gift units'}).waitFor()
+ await page.goto(base+path+'teacher.html')
+ await page.setInputFiles('#files',historicalFiles)
+ const summary=page.waitForEvent('download')
+ await click('summary')
+ const rows=JSON.parse(await readFile(await (await summary).path(),'utf8'))
+ assert.deepEqual(rows.map(({agent,catalog,classGifts,submittedCents,completed,correct})=>
+  [agent,catalog,classGifts,submittedCents,completed,correct]),[
+  ['Archive_Elf-01','Legacy quotes',12,12200543,1,12],
+  ['Winter_Elf-02','2026-12-15',1,null,0,0]
+ ])
+ await page.unroute('**/classroom.json',serveNewer)
+}
 try{
  await start()
  await page.emulateMedia({reducedMotion:'reduce'})
  await page.setViewportSize({width:1280,height:720})
+ await verifyPublishedSaves()
  const threeRequests=[]
  page.on('request',r=>{if(r.url().endsWith('three.module.js'))threeRequests.push(r.url())})
  await page.goto(base+path)
