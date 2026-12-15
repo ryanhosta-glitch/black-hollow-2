@@ -1,3 +1,4 @@
+import {namedProducts} from './catalog.mjs'
 export const commission = `Congratulations!
 
 You have been selected as an official purchasing agent for the Department of Christmas Procurement.
@@ -10,7 +11,7 @@ Birds need food. Animals need shelter. Musicians expect payment. Pear trees cann
 
 Your assignment is to investigate the true cost of fulfilling this Christmas promise responsibly, safely, legally and mathematically.
 
-You will research real products, investigate prices, solve mathematical problems, design solutions and prepare an official financial report.
+You will use the Holly House catalog, solve mathematical problems, design solutions and prepare a financial report.
 
 Your client is counting on you.
 
@@ -126,3 +127,32 @@ export const days=catalog.map(([title,background,feed,water,raw],i)=>{
  })
  return {n:i+1,title,background,items,focus:items.find(x=>x.category==='Food'&&i<3)||items[[0,0,0,1,0,2,2,2,2,2,2,2][i]]}
 })
+
+
+// Publish new layouts under a new edition. Keep this layout for saves pinned to 2026.
+const primary={
+ d1i0:'AN01',d1i1:'TR01',d1i7:'EQ01',d1i8:'EQ02',d1i9:'BD01',d1i10:'FD01',
+ d2i0:'AN03',d2i7:'FD05',
+ d3i0:'AN04',d3i4:'BD02',d3i5:'EQ04',d3i6:'EQ03',d3i7:'FD02',
+ d4i0:'AN05',d4i6:'FD06',d6i0:'AN06',d6i7:'FD04',
+ d7i0:'AN07',d7i8:'FD04',d8i1:'AN08'
+}
+const extras={
+ 1:[['TR03','Construction','gift','2'],['TR04','Construction','gift','2'],['TR05','Construction','gift','1'],
+  ['TR06','Construction','gift','1'],['TR07','Transportation','gift','1']],
+ 3:[['FD07','Food','care','0.02']],
+ 6:[['EQ06','Equipment','delivery','2']]
+}
+const catalogDays=days.map(d=>{
+ const items=d.items.map(item=>{
+  const product=namedProducts[primary[item.id]]
+  return product?{...item,name:product.name,unit:product.unit,price:product.price,pack:product.pack,product}:item
+ }).concat((extras[d.n]||[]).map(([id,category,basis,qty])=>{
+  const product=namedProducts[id]
+  return {id:'d'+d.n+id,name:product.name,category,basis,qty,unit:product.unit,price:product.price,pack:product.pack,product}
+ }))
+ const focus=d.n===1?items[0]:items.find(x=>x.id===d.focus.id)
+ const shop=d.n===1?namedProducts.AN02:null
+ return {...d,items,focus,shop,catalog:true}
+})
+export const commissionDays=c=>c.catalogVersion?catalogDays:days

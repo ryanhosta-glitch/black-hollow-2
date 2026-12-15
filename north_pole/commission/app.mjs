@@ -1,30 +1,46 @@
 import {account,trade,finance,terms} from './bank.mjs'
 import {bankPage,preview,wallet,offerBank} from './bankview.mjs'
 import {fixed} from './engine.mjs'
-import {prepare,receipt} from './course.mjs'
+import {giftCount,prepare,receipt} from './course.mjs'
 import {banner,planView,lesson,checkpoint,audit} from './classview.mjs'
 import {estateHTML,startEstate} from './estate.mjs'
 import {yard} from './yard.mjs'
-import {commission,days,reflections} from './content.mjs'
+import {commission,commissionDays,reflections} from './content.mjs'
 import {art} from './art.mjs'
+import {audioSettings,createHollyAudio} from './audio.mjs'
+import {startVillage,villageView} from './village.mjs'
+import {catalogView,itemList} from './catalogview.mjs'
+import {fractionTiles,workshopMath} from './missions.mjs'
+import {collection,designOptions,missionWorld} from './progression.mjs'
+import {challengeFor,sidequests} from './sidequests.mjs'
+import {discoveries,firstGift,parlor} from './parlor.mjs'
 import {spec,sampleOffer,alternatives,quote,money,sum,read,validURL} from './engine.mjs'
 import {status,check,matches} from './questions.mjs'
-import {overview,fields,keyFor,encode,decode,config} from './model.mjs'
+import {overview,fields,keyFor,encode,decode,config,visitRules} from './model.mjs'
 import {button as btn,field,esc,join,table,download,invoice,breakdown,review} from './ui.mjs'
 const main=document.querySelector('main'),header=document.querySelector('header')
-let c,s={},page='porch',n=1,stage=0,o,msg='',motion=!matchMedia('(prefers-reduced-motion: reduce)').matches,audio,timer
+let c,classroom,days,s={},guest=false,discovery='',activeQuest='',villageFocus=0,page='porch',n=1,stage=0,o,msg='',motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
 const go=(p,label,attrs)=>btn('go:'+p,label,attrs)
 const input=(...args)=>field(s,...args)
 const disabled=d=>c['off'+d.n]==='yes'
 const tabs=['A–C · Brief','D · Research','E · Mathematics','F · Decision','G · Invoice','H–I · Review']
+const soundscape=createHollyAudio(title=>{
+ const node=document.getElementById('track-title')
+ if(node)node.textContent=title||'Nothing playing'
+})
+const draftKey='bh-christmas:visit'
 const note='Device only · Use a private agent code, not your name. Anyone with the code in this browser profile can open the work. Export before changing devices or clearing browser data.'
 try{
  const r=await fetch('./classroom.json',{cache:'no-store'})
  if(!r.ok)throw Error()
- c=config(await r.json())
+ classroom=c=config(await r.json());days=commissionDays(c)
 }catch{main.textContent='Classroom settings could not be loaded. Check classroom.json and reload.'}
 function save(){
  if(!s.alias)return
+ if(guest){
+  try{sessionStorage.setItem(draftKey,encode(s))}catch{}
+  return
+ }
  try{
  const data=encode(s),key=keyFor(s.alias)
  decode(data)
@@ -38,10 +54,22 @@ function openWork(alias){
  if(!/^[-a-z0-9_]{3,32}$/i.test(alias))return notice('Enter 3–32 letters, numbers, underscores or dashes.')
  let data
  try{data=localStorage.getItem(keyFor(alias))}catch{return notice('Storage unavailable. Enable browser storage or import a file.')}
- try{s=data?decode(data):{alias}
+ try{s=data?decode(data):{alias,catalogPolicy:JSON.stringify(classroom)}
  if(keyFor(alias)!==keyFor(s.alias))throw Error()
  }catch{return notice('Unreadable save. Use another code or restore an exported file. The original was left untouched.')}
- save();navigate(s.entered?'house':'welcome')
+ guest=false;s.entered='yes';save();navigate('house')
+}
+function openGift(day){
+ n=Number(day)
+ if(!days[n-1]||disabled(days[n-1]))return
+ if(!s.firstLight&&!o.course.count)return navigate('gift')
+ prepare(days[n-1],s,c,fields)
+ delete s.fromLesson;s.last=String(n);save();navigate('lesson')
+}
+function visitLocation(action){
+ const [kind,target]=action.split(':')
+ if(kind==='gift')openGift(target)
+ else if(kind==='go')navigate(target)
 }
 function notice(x){
  const alert=document.querySelector('#notice')
@@ -51,12 +79,36 @@ function notice(x){
 function navigate(p){
  page=p;render();main.focus({preventScroll:true});scrollTo(0,0)
 }
+function codeForm(id,label){
+ return `<form id="${id}"><label>Private agent code<input id="code" required maxlength="32" autocomplete="off" pattern="[-a-zA-Z0-9_]{3,32}" aria-describedby="code-help"></label><button>${label}</button></form><p id="code-help">Use 3–32 letters, numbers, dashes or underscores. Keep your code private.</p>`
+}
 function porch(){
- return `<section class="hero"><div class="eyebrow">Black Hollow &nbsp; ✦ &nbsp; A winter commission</div><h1>The Twelve Days of Christmas</h1><h2>The True Cost</h2>
- <p>Can you price every gift in the song? Enter your agent code to start or continue.</p>
- <button class="picture" data-action="door" aria-label="Approach the illuminated doorway">${art()}</button>
- <h2>Department of Christmas Procurement</h2>
- ${c.closed==='yes'?'<p>The house is closed by your teacher.</p>':`<form id="agent"><label>Private agent code<input id="code" required maxlength="32" autocomplete="off" placeholder="3–32 letters, numbers, _ or -"></label><button>Enter the house →</button></form><p>${note}</p><details><summary>Have a saved file from another device?</summary>${importer()}</details>`}</section>`
+ return `<section class="arrival"><div class="porch-art">${art()}</div>
+ <div class="arrival-copy"><div class="eyebrow">Black Hollow</div><h1>Holly House</h1>
+ <p>A golden light in the snow. Twelve gifts under the tree.</p>
+ ${c.closed==='yes'?'<p>The house is closed by your teacher.</p>':`${btn('door','Step inside →','class="arrival-enter"')}
+ <details><summary>Continue a saved visit</summary>${codeForm('agent','Open my visit')}${importer()}</details>`}</div></section>`
+}
+function beginVisit(){
+ if(c.closed==='yes')return
+ s={alias:'visitor',entered:'yes',catalogPolicy:JSON.stringify(classroom)}
+ try{
+  const saved=sessionStorage.getItem(draftKey)
+  if(saved)s=decode(saved)
+ }catch{}
+ guest=true;discovery='';navigate('house')
+}
+function keepVisit(alias){
+ if(!/^[-a-z0-9_]{3,32}$/i.test(alias))return notice('Enter a valid private code.')
+ try{
+  const key=keyFor(alias)
+  if(localStorage.getItem(key))return notice('That code already has a visit. Choose a different code to keep this one.')
+  const work={...s,alias},data=encode(work)
+  decode(data);localStorage.setItem(key,data)
+  s=work;guest=false
+  try{sessionStorage.removeItem(draftKey)}catch{}
+  save();navigate('files')
+ }catch{notice('Could not save this visit on this device. Your work is still open.')}
 }
 function importer(){return '<label>Restore student JSON<input type="file" id="import" accept=".json"></label>'}
 function dashboard(){
@@ -94,6 +146,8 @@ function entry(m,i,alt=false){
  <p id="valid${id}">${r?'Valid entry':'Complete source, vendor, product, price, size and date.'}</p></details>`
 }
 function research(m){
+ if(m.catalog)return `<h2>Holly House suppliers</h2><p>Use these package prices and quantities. The source links are optional.</p>${itemList(m,c)}`
+
  const links=(c['links'+n]||'').split(/\s+/).filter(validURL)
  return `<h2>D · Research desk</h2>${c['evidence'+n]==='yes'?'<p><b>Document at least one real price for this case. Select Research and cite a verified listing or a printed price sheet in your notes.</b></p>':''}<p>Research only. Never contact sellers, order, or hire. Use teacher-approved listings or printed materials. Record a URL or evidence notes for researched prices. Use decimals for prices (two places maximum) and sizes (up to five). Use whole packages for countable items. Include transport, even if the quote is zero.</p>
  ${join(links,u=>`<p><a target="_blank" rel="noopener noreferrer" href="${esc(u)}">${esc(u)} ↗</a></p>`)||'<p>No online sources approved here. Ask for your classroom price sheet or use simulations.</p>'}
@@ -102,19 +156,7 @@ function research(m){
  ${join(m.items,i=>entry(m,i)+(i===m.focus?entry(m,i,true):''))}`
 }
 function math(m){
- if(!m.qs.length)return '<h2>Complete all research entries including B before solving.</h2>'+btn('step:1','Return to research')
- return `<h2>E · Mathematics · ${m.correct} / ${m.qs.length}</h2><p>Use equivalent fractions, mixed numbers like 2 1/2, or decimals. Currency symbols, commas and shown units are optional. Give percentages in points (25 for 25%). Round only where requested, halves up. Check each answer.</p>
- ${table(['Offer','Package','Demand basis','Discount','Tax','Shipping'],[m.a,m.b].map((r,j)=>[j?'B':'A',money(r.p)+' / '+r.pack+' '+r.unit,r.qty+' / '+r.basis,(r.discount||0)+'%',r.rate/100+'%',money(r.freight)]))}
- ${btn('challenge',s.challenge?'Restore classroom hints':'Challenge · hide hints')}
- ${join(m.qs,(q,j)=>{
- const k=q.id,state=status(s,q),tries=state==='Try again'?+s[k+'tries']:0
- const help=tries&&c.hints!=='no'&&c.difficulty!=='Challenge'&&!s.challenge
- return `<article id="${k}"><b>${j+1} · ${q.difficulty} · ${q.skill}</b><h3>${esc(q.prompt)}</h3>
- <div class="actions">${input(k,(q.unit||'Answer')+(q.unit==='USD'?' · nearest cent':q.options?'':q.places?' · up to '+q.places+' decimal places':' · whole number'),q.options)}${btn('check:'+k,'Check')}</div>
- <p role="status">${state} · ${esc(s[k+'attempts']||0)} attempts</p>
- ${help?'<p>'+q.hints.slice(0,tries).join(' ')+'</p>':''}
- ${help&&tries>=3||state==='Correct'?'<details><summary>Worked calculation</summary>'+esc(q.formula)+' = '+esc(q.expected)+' '+q.unit+'</details>':''}</article>`
- })}`
+ return workshopMath(m,s,c)
 }
 function decision(m){
  if(!m.a||!m.b)return 'Complete offers A and B first.'
@@ -156,26 +198,28 @@ function report(){
  <h2>Mathematical skills</h2>${table(['Skill','Correct','First try'],[...new Set(o.questions.map(q=>q.skill))].map(k=>{let qs=o.questions.filter(q=>q.skill===k);return [k,qs.length,qs.filter(q=>s[q.id+'first']==='yes').length]}))}
  ${review(o,s)}<h2>Final reflections</h2>${join(reflections,(t,i)=>input('final'+i,t,'long')+'<div class="paper"><b>'+esc(t)+'</b><p>'+esc(s['final'+i])+'</p></div>')}${btn('print','Print / Save PDF')}`
 }
-let leaveEstate
-function playNotes(){
- if(!timer)return
- for(const [i,f] of [523,659,784,659,880,784].entries()){
-  const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.18
-  osc.frequency.value=f;osc.connect(gain).connect(audio.destination)
-  gain.gain.setValueAtTime(.035,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.4)
-  osc.start(t);osc.stop(t+.42)
- }
-}
+let leaveEstate,leaveVillage
+const playNotes=()=>soundscape.effect('bell')
+const celebrate=(kind='complete')=>soundscape.celebrate(kind)
 function render(){
+ soundscape.setWork(s)
+ soundscape.enter(page,['lesson','audit','gift'].includes(page)||page==='day'&&stage===2)
+ c=s.alias?visitRules(s,classroom):classroom
+ days=commissionDays(c)
  leaveEstate?.();leaveEstate=null
- main.classList.toggle('living',page==='house')
- document.body.classList.toggle('still',!motion)
- header.innerHTML='<a href="../../casa_game.html">← Black Hollow</a>'+(s.alias?go('house','Christmas house')+go('course','Class mission')+go('bank','Bank')+go('yard','Front yard')+go('calendar','Calendar')+go('ledger','Ledger')+go('files','Agent · '+esc(s.alias))+btn('save','Save')+'<small id="saved" role="status">'+esc(msg)+'</small>':'')+btn('motion',motion?'Pause motion':'Enable motion')+btn('music',timer?'Mute music':'Play music')
+ leaveVillage?.();leaveVillage=null
+ main.classList.toggle('living',page==='workshop'||page==='village')
+ main.classList.toggle('village-page',page==='village')
+ main.classList.toggle('story-main',['porch','house','gift','reward'].includes(page))
+ document.body.classList.toggle('still',!motion||s.reduced==='yes')
+ const story=['house','gift','reward','village'].includes(page)
+ header.innerHTML='<a href="../../casa_game.html">← Black Hollow</a>'+(s.alias?(story?go('house','Parlor')+go('files',guest?'Save my visit':'My visit')+btn('preferences','Play settings')+go('village','Village'):go('house','Christmas house')+go('village','Village')+go('course','Class mission')+go('bank','Bank')+go('yard','Front yard')+go('calendar','Calendar')+go('ledger','Ledger')+go('files',guest?'Save my visit':'Agent · '+esc(s.alias))+(guest?'':btn('save','Save')+'<small id="saved" role="status">'+esc(msg)+'</small>')):'')+(story||page==='porch'?'':btn('motion',(!motion||s.reduced==='yes')?'Enable motion':'Reduce motion')+btn('preferences','Sound & display'))
  if(s.alias)o=overview(s,c)
- const views={bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o),checkpoint:()=>checkpoint(o,n)+offerBank(o,s,c),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:dashboard,welcome:()=>'<div class="banner">'+art(true)+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+'<p><b>Your first move</b> · Enter Holly House and choose Start · Day 1. You can explore or play the bank game later.</p>'+btn('enter','Accept the commission →'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>Financial ledger</h1>'+assumptions()+breakdown(o),report,
- files:()=>'<h1>Agent '+esc(s.alias)+'</h1><p>'+note+'</p>'+btn('export','Export my work')+importer()+btn('exit','Close agent file')+btn('delete','Delete local file')}
+ const views={village:()=>villageView(o,s,c),settings:()=>'<h1>Play settings</h1>'+btn('motion',motion?'Reduce motion':'Enable motion')+audioSettings(s,soundscape.title,soundscape.available)+`<div class="actions">${input('graphics','Graphics quality',['low','medium','high'])}</div>`+go('village','Return to the village')+go('house','Back to the parlor'),catalog:()=>catalogView(c),collection:()=>collection(o,s),finale:()=>collection(o,s,true),sidequests:()=>sidequests(s,activeQuest),bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o),checkpoint:()=>checkpoint(o,n)+missionWorld(o.modules[n-1],s)+btn('visitPlot:'+n,'Visit this project in the village')+go('collection','See my estate')+offerBank(o,s,c),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:()=>parlor(o,s,c,discovery),workshop:dashboard,gift:()=>firstGift(s,c,o.modules[n-1],false),reward:()=>firstGift(s,c,o.modules[n-1],true),welcome:()=>'<div class="banner">'+art(true)+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+go('house','Back to the parlor'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>Financial ledger</h1>'+assumptions()+breakdown(o),report,
+ files:()=>guest?'<h1>Save my visit</h1><p>Pick a code to open this visit again on this device.</p>'+codeForm('keep-visit','Save my visit')+btn('exit','Back to the porch'):'<h1>Agent '+esc(s.alias)+'</h1><p>'+note+'</p>'+btn('export','Export my work')+importer()+btn('exit','Close agent file')+btn('delete','Delete local file')}
  main.innerHTML='<p role="alert" id="notice"></p>'+views[page]()+((['day','calendar','lesson','audit'].includes(page))?'<aside><details><summary>Scratchpad & tools</summary>'+input('scratch','Private working notes','long')+(c.calculator==='no'?'':'<div class="actions"><label>Number<input id="left"></label><label>Operation<select id="op"><option>+</option><option>−</option><option>×</option><option>÷</option></select></label><label>Number<input id="right"></label>'+btn('calc','=')+'<output id="result"></output></div>')+'</details></aside>':'')
- if(page==='house')leaveEstate=startEstate(s,o,save,(day,step)=>{
+ if(page==='village')leaveVillage=startVillage(s,o,c,save,visitLocation,villageFocus,id=>id.startsWith('spot:')?soundscape.spot(id.slice(5)):soundscape.effect(id))
+ if(page==='workshop')leaveEstate=startEstate(s,o,save,(day,step)=>{
   delete s.fromLesson;n=day;stage=step;s.last=String(day);s['stage'+day]=String(step);s['visit'+day]='yes'
   save();navigate('day')
  },playNotes)
@@ -185,7 +229,7 @@ function render(){
 }
 function update(){
  const m=overview(s,c).modules[n-1]
- if(stage===1){
+ if(stage===1&&!m.catalog){
  document.querySelector('#count').textContent=m.quotes.length+' of '+(days[n-1].items.length+1)+' valid quotes'
  for(const i of [...days[n-1].items,days[n-1].focus]){
  for(const alt of i===days[n-1].focus?[true,false]:[false]){
@@ -201,7 +245,26 @@ function update(){
  document.querySelector('[data-action="complete"]').disabled=!x.ready
  }
 }
-main.onsubmit=e=>{e.preventDefault();openWork(document.querySelector('#code').value.trim())}
+main.onsubmit=e=>{
+ e.preventDefault()
+ if(e.target.id==='gift-check'){
+  if(c.closed==='yes'||disabled(days[n-1]))return
+  const q=giftCount(n)
+  check(s,q)
+  if(status(s,q)==='Correct'){
+   s.firstLight=String(n);s.last=String(n)
+   save();celebrate();navigate('reward')
+  }else{
+   save()
+   document.getElementById('gift-feedback').textContent='Try again. '+(c.hints==='no'||c.difficulty==='Challenge'?'':q.hint)
+   e.target.querySelector('input').focus()
+  }
+  return
+ }
+ const alias=document.querySelector('#code').value.trim()
+ if(e.target.id==='keep-visit')keepVisit(alias)
+ else if(c.closed!=='yes')openWork(alias)
+}
 main.oninput=e=>{
  if(e.target.id==='amount'){
   document.querySelector('#quote').textContent=preview(e.target.value,terms(c).rate)
@@ -209,7 +272,13 @@ main.oninput=e=>{
  }
  const k=e.target.dataset.key
  if(!k)return
- s[k]=e.target.value
+ if(page==='settings'&&e.target.type==='range'){s[k]=e.target.value;soundscape.update();save();return}
+ if(page==='collection'&&k.startsWith('plot'))s[k]=e.target.value==='Near the trees'?'1':'0'
+ else s[k]=k==='estateName'?e.target.value.slice(0,36):e.target.value
+ if(k==='attire'&&page==='collection'){
+  const outfit=designOptions.attire.indexOf(s.attire)
+  if(outfit>=0)s.coat=String(outfit)
+ }
  if(page==='day'&&k!=='scratch'){
  delete s['done'+n];delete s.completed
  if(stage===1||stage===5)update()
@@ -225,6 +294,7 @@ main.oninput=e=>{
  save()
 }
 main.onchange=async e=>{
+ if(page==='collection'&&e.target.dataset.key?.startsWith('plot')){render();return}
  if(e.target.id!=='import'||!e.target.files.length)return
  try{
  const file=e.target.files[0]
@@ -235,27 +305,28 @@ main.onchange=async e=>{
  s=incoming;save();navigate('house')
  }catch{notice('Invalid or unreadable student file. Check the version and browser storage.')}
 }
-function music(){
- if(timer){clearInterval(timer);timer=null;audio.close();return}
- audio=new AudioContext()
- let i=0
- timer=setInterval(()=>{
- const a=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
- a.frequency.value=[392,493.88,587.33,783.99,659.25,587.33,440,493.88][i++%8]
- g.gain.setValueAtTime(.024,t);g.gain.exponentialRampToValueAtTime(.0001,t+.9)
- a.connect(g).connect(audio.destination);a.start();a.stop(t+1)
- },680)
-}
 document.onclick=e=>{
  const b=e.target.closest('[data-action]')
  if(!b)return
  const [action,arg]=b.dataset.action.split(':')
  const d=days[n-1]
  switch(action){
- case 'door':document.querySelector('#code')?.focus();return
- case 'music':music();b.textContent=timer?'Mute music':'Play music';return
- case 'motion':motion=!motion;document.body.classList.toggle('still',!motion);b.textContent=motion?'Pause motion':'Enable motion';return
- case 'enter':s.entered='yes';save();return navigate('house')
+ case 'door':return beginVisit()
+ case 'discover':{
+  discovery=discoveries[arg]
+  const story=document.querySelector('.object-story')
+  story.hidden=false;story.textContent=discovery
+  return
+ }
+ case 'gift':return openGift(arg)
+ case 'visitPlot':
+  villageFocus=Number(arg);return navigate('village')
+ case 'music':return navigate('settings')
+ case 'motion':
+  motion=document.body.classList.contains('still')
+  s.reduced=motion?'no':'yes'
+  document.body.classList.toggle('still',!motion)
+  save();b.textContent=motion?'Reduce motion':'Enable motion';return
  case 'yardDay':
  case 'yardFocus':
  s[action]=arg;save();render()
@@ -264,7 +335,55 @@ document.onclick=e=>{
  detail.focus({preventScroll:true});detail.scrollIntoView({block:'start'})
  }else document.querySelector('[aria-current="date"]').focus({preventScroll:true})
  return
- case 'go':return navigate(arg)
+ case 'go':
+  if(arg==='village')villageFocus=0
+  if(arg==='finale')celebrate()
+  return navigate(arg)
+ case 'apply-design':save();return navigate('collection')
+ case 'task':s['task'+n]=arg;save();return navigate('day')
+ case 'shade':case 'quantity':{
+  const [id,token]=arg.split('/')
+  const q=o.modules[n-1].qs.find(item=>item.id===id)
+  if(!q||page!=='day'||stage!==2)return
+  const number=Number(token)
+  if(action==='shade'){
+   const model=fractionTiles(q)
+   if(!model||!Number.isInteger(number)||number<1||number>model.size)return
+   const key='tiles_'+id
+   const marked=new Set((s[key]||'').split(',').map(Number).filter(Boolean))
+   if(marked.has(number))marked.delete(number)
+   else marked.add(number)
+   s[key]=[...marked].sort((a,b)=>a-b).join(',')
+   s[id]=model.mode==='numerator'?String(marked.size):marked.size+'/'+model.size
+  }else{
+   if(q.skill!=='packs'||![-1,1].includes(number))return
+   s[id]=String(Math.max(0,Math.min(999999,(Number(s[id])||0)+number)))
+  }
+  if(status(s,q)!=='Correct'){delete s['done'+n];delete s.completed}
+  save();render()
+  document.querySelector('[data-action="'+action+':'+arg+'"]')?.focus({preventScroll:true})
+  return
+ }
+ case 'quest':activeQuest=arg;return navigate('sidequests')
+ case 'questCheck':{
+  const q=challengeFor(arg)
+  if(q){check(s,q);save();if(status(s,q)==='Correct')celebrate();render()}
+  return
+ }
+ case 'preferences':return navigate('settings')
+ case 'audio-enable':
+  s.audioEnabled='yes';s.audioMuted='no';save()
+  soundscape.enable().then(()=>{if(page==='settings')render()});return
+ case 'audio-mute':
+  s.audioMuted=s.audioMuted==='yes'?'no':'yes';soundscape.update();save();render();return
+ case 'audio-pause':
+  s.audioPaused=s.audioPaused==='yes'?'no':'yes';soundscape.update();save();render();return
+ case 'audio-next':soundscape.next();return
+ case 'audio-prev':soundscape.previous();return
+ case 'audio-quiet':
+  s.quietMath=s.quietMath==='no'?'yes':'no';soundscape.update();save();render();return
+ case 'audio-evening':
+  s.eveningMusic=s.eveningMusic==='yes'?'no':'yes';soundscape.evening();save();render();return
  case 'trade':{
   const day=Number(arg.slice(0,-1))
   if(!trade(o,s,c,day,arg.slice(-1)))return notice('This event is unavailable. Check the day and your balance.')
@@ -299,7 +418,21 @@ document.onclick=e=>{
  s.fromLesson=String(n);stage=1;save();return navigate('day')
  case 'choose':
  if(s['pick'+n]!==arg){delete s['done'+n];delete s['signed'+n];delete s.completed}
- s['pick'+n]=arg;save();render();document.querySelector('[data-key="units'+n+'"]')?.focus();return
+ s['pick'+n]=arg;save();render()
+ const next=o.modules[n-1].short.find(q=>status(s,q)!=='Correct')
+ if(next)document.querySelector('[data-key="'+next.id+'"]')?.focus()
+ return
+ case 'verify-order':{
+  const m=overview(s,c).modules[n-1],q=m.short.find(q=>q.id===arg)
+  if(!q||m.missingResearch)return
+  const correctBefore=status(s,q)==='Correct'
+  check(s,q);save()
+  if(!correctBefore&&status(s,q)==='Correct')celebrate(q.id.startsWith('order')?'build':q.id.startsWith('bill')?'coins':'complete')
+  render()
+  if(status(s,q)!=='Correct')document.querySelector('[data-key="'+q.id+'"]')?.focus()
+  else document.querySelector('.class-work-order h2')?.focus({preventScroll:true})
+  return
+ }
  case 'sign':{
   const m=overview(s,c).modules[n-1]
   if(!m.short.length||m.missingResearch)return
@@ -308,11 +441,12 @@ document.onclick=e=>{
   if(wrong){
    save();render()
    const input=document.querySelector('[data-key="'+wrong.id+'"]')
+   if(!input)return
    if(!s[wrong.id]?.trim())input.closest('.answer').querySelector('[role=status]').textContent='Enter an answer here before filing.'
    input.focus();return
   }
   s['signed'+n]='yes';s.yardFocus=s.yardDay=String(n)
-  save();return navigate('checkpoint')
+  save();celebrate();return navigate('checkpoint')
  }
  case 'submitCourse':{
   const course=overview(s,c).course
@@ -327,10 +461,12 @@ document.onclick=e=>{
    return
   }
   if(s.receipt&&!confirm('Replace your previous class report with this calculation?'))return
-  receipt(result,s);save();return navigate('course')
+  receipt(result,s);save();celebrate();return navigate('finale')
  }
  case 'printClass':window.print();return
  case 'day':case 'resume':
+ if(!days[Number(arg)-1]||disabled(days[Number(arg)-1]))return
+ if(c.catalogVersion)prepare(days[Number(arg)-1],s,c,fields)
  delete s.fromLesson;n=+arg;stage=action==='resume'?Math.max(0,tabs.findIndex((_,i)=>String(i)===s['stage'+n])):0
  s.last=arg;s['visit'+n]='yes';save();return navigate('day')
  case 'step':stage=+arg;s['stage'+n]=arg;save();return navigate('day')
@@ -338,7 +474,7 @@ document.onclick=e=>{
  case 'export':return download('commission-'+s.alias+'.json',encode(s))
  case 'delete':if(!confirm('Permanently delete this agent file from this browser?'))return
  localStorage.removeItem(keyFor(s.alias));s={};return navigate('porch')
- case 'exit':save();s={};return navigate('porch')
+ case 'exit':save();s={};guest=false;discovery='';return navigate('porch')
  case 'sample':case 'samples':{
  const list=[]
  for(const i of d.items)for(const alt of i===d.focus?[false,true]:[false]){
@@ -358,12 +494,15 @@ document.onclick=e=>{
  case 'challenge':s.challenge=s.challenge?'':'yes';break
  case 'check':{
  const q=overview(s,c).modules[n-1].qs.find(q=>q.id===arg)
- check(s,q);save();render();document.querySelector('#'+arg+' [data-key]').focus({preventScroll:true});document.getElementById(arg).scrollIntoView({block:'center'});return
+ if(!q)return
+ const already=status(s,q)==='Correct'
+ s['task'+n]=String(overview(s,c).modules[n-1].qs.findIndex(item=>item.id===arg))
+ check(s,q);save();if(!already&&status(s,q)==='Correct')celebrate()
+ render();document.querySelector('#'+arg+' [data-key]').focus({preventScroll:true});document.getElementById(arg).scrollIntoView({block:'center'});return
  }
  case 'complete':if(!overview(s,c).modules[n-1].ready)return
  s['done'+n]='yes';s.yardDay=s.yardFocus=String(n);if(overview(s,c).complete===12)s.completed=new Date().toLocaleDateString()
- save();navigate('yard')
- document.querySelector('.lawn [aria-pressed="true"]')?.scrollIntoView({block:'center'})
+ save();celebrate();navigate('checkpoint')
  return
  case 'cal':s.calChecked='yes';break
  case 'calc':{

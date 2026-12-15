@@ -225,3 +225,188 @@ test('game waits for filed orders and never duplicates a revised charge',()=>{
  assert.equal(trade(overview(s,{}),s,{},1,'A'),false)
  assert.equal(account(next,s,{}).purchases,next.stats.total)
 })
+
+test('the first present counts toward the invoice through save, reopen and quote choice',async()=>{
+ const {giftCount,prepare}=await import('../north_pole/commission/course.mjs')
+ const {fields}=await import('../north_pole/commission/model.mjs')
+ const s={alias:'HollyTest',units1:'11'}
+ const first=giftCount(1)
+ check(s,first)
+ assert.equal(status(s,first),'Try again')
+ s.units1='12'
+ check(s,first)
+ s.firstLight='1'
+ const saved=decode(encode(s))
+ prepare(days[0],saved,{},fields)
+ for(const pick of ['A','B']){
+  saved.pick1=pick
+  const m=overview(saved,{}).modules[0]
+  assert.equal(status(saved,m.short[0]),'Correct')
+  assert.equal(status(saved,m.short[1]),'Open')
+  assert.equal(m.coreDone,false)
+ }
+ assert.equal(saved.units1attempts,'2')
+ assert.equal(saved.firstLight,'1')
+ assert.equal(giftCount(2).expected,22)
+})
+
+test('the December catalog covers every order and freezes teacher price changes per visit',async()=>{
+ const {commissionDays}=await import('../north_pole/commission/content.mjs')
+ const {fields,visitRules}=await import('../north_pole/commission/model.mjs')
+ const {catalogProducts}=await import('../north_pole/commission/catalogview.mjs')
+ const {prepare}=await import('../north_pole/commission/course.mjs')
+ const c={catalogVersion:'2026-12-15',catalogDate:'2026-12-15',goods:'6'}
+ const s={alias:'December',catalogPolicy:JSON.stringify(c)}
+ const newer={...c,catalogVersion:'2026-12-16',product_AN01_price:'20',goods:'8',off1:'yes'}
+ const old=visitRules(s,newer)
+ assert.equal(old.catalogVersion,'2026-12-15')
+ assert.equal(old.goods,'6')
+ assert.equal(old.off1,'yes')
+ assert.deepEqual(visitRules({alias:'Legacy'},newer),{off1:'yes'})
+ const products=catalogProducts(c)
+ assert.equal(new Set(products.map(p=>p.id)).size,products.length)
+ assert.ok(products.length>=100)
+ assert.ok(products.every(p=>p.price&&p.pack&&p.unit&&p.date&&p.vendor&&p.pricing))
+ assert.equal(products.find(p=>p.id==='EQ06').price,'13.49')
+ assert.equal(catalogProducts(newer).find(p=>p.id==='AN01').pricing,'classroom')
+ for(const d of commissionDays(c))prepare(d,s,c,fields)
+ s.pick1='A'
+ const data=decode(encode(s)),o=overview(data,newer)
+ assert.equal(o.modules[0].a.p,1112)
+ assert.equal(o.modules[0].b.p,1050)
+ assert.equal(o.modules[0].a.rate,600)
+ assert.equal(o.modules[0].a.extended,13344)
+ assert.equal(o.modules[0].a.sales,801)
+ assert.ok(o.modules.every(m=>m.rows.length===m.items.length&&m.qs.length>0))
+ assert.ok(o.modules[0].rows.some(r=>r.catalogId==='TR03'&&r.need===24&&r.packages===12))
+ assert.ok(o.modules[0].rows.some(r=>r.catalogId==='TR07'&&r.extended===59940))
+ assert.equal(o.modules[7].rows.find(r=>r.catalogId==='AN08').extended,700000)
+})
+
+test('twelve catalog orders, supplies, estate and finale depend on checked work and survive reopening',async()=>{
+ const {commissionDays}=await import('../north_pole/commission/content.mjs')
+ const {fields}=await import('../north_pole/commission/model.mjs')
+ const {prepare,receipt}=await import('../north_pole/commission/course.mjs')
+ const {collection,phaseState,progress}=await import('../north_pole/commission/progression.mjs')
+ const {missionLabels,workshopMath}=await import('../north_pole/commission/missions.mjs')
+ const {challengeFor,masteredQuests}=await import('../north_pole/commission/sidequests.mjs')
+ const c={catalogVersion:'2026-12-15',goods:'6'}
+ const s={alias:'North',catalogPolicy:JSON.stringify(c),estateName:'Juniper Court',paint:'Midnight blue',plot7:'1'}
+ for(const d of commissionDays(c)){
+  prepare(d,s,c,fields)
+  s['pick'+d.n]=d.n%2?'B':'A'
+  const m=overview(s,c).modules[d.n-1]
+  const labels=missionLabels(m)
+  assert.equal(labels.length,m.qs.length)
+  for(let i=0;i<m.qs.length;i++){
+   s['task'+d.n]=String(i)
+   assert.match(workshopMath(m,s,c),/math-work-order/)
+  }
+  assert.equal(phaseState(m,s).stage,0)
+  s['signed'+d.n]='yes'
+  assert.equal(overview(s,c).modules[d.n-1].coreDone,false)
+  for(const q of m.short.slice(0,2)){s[q.id]=String(q.expected);check(s,q)}
+  const prepared=overview(s,c).modules[d.n-1]
+  assert.equal(phaseState(prepared,s).stage,2)
+  assert.equal(prepared.coreDone,false)
+  const invoice=m.short.at(-1)
+  s[invoice.id]=String(invoice.expected+1)
+  check(s,invoice)
+  assert.equal(overview(s,c).modules[d.n-1].coreDone,false)
+  s[invoice.id]=String(invoice.expected)
+  check(s,invoice)
+  assert.equal(phaseState(overview(s,c).modules[d.n-1],s).stage,3)
+ }
+ const o=overview(s,c)
+ assert.equal(o.modules[6].short[1].expected,71808)
+ assert.equal(o.modules[11].short[1].expected,3)
+ assert.equal(o.course.count,12)
+ assert.equal(o.schedule.at(-1).gifts,364)
+ assert.equal(o.schedule.at(-1).total,o.stats.total)
+ for(const q of o.course.checks){s[q.id]=String(q.expected);check(s,q)}
+ s.takeaway='Each pond needed a pump and an electricity budget.'
+ receipt(overview(s,c),s)
+ const challenge=challengeFor('transport')
+ s[challenge.id]='2';check(s,challenge)
+ assert.equal(masteredQuests(s).length,1)
+ const saved=decode(encode(s)),final=overview(saved,c)
+ assert.deepEqual(progress(final,saved),progress(overview(s,c),s))
+ assert.equal(progress(final,saved).rank,'Christmas Quartermaster')
+ const finale=collection(final,saved,true)
+ assert.match(finale,/Christmas at Juniper Court/)
+ assert.equal((finale.match(/estate-arrival/g)||[]).length,12)
+ assert.match(finale,/pond-fill/)
+ assert.match(finale,/364 gifts/)
+ saved.bill7='1'
+ assert.equal(phaseState(overview(saved,c).modules[6],saved).filed,false)
+ assert.equal(JSON.parse(saved.receipt).total,final.stats.total)
+})
+
+test('every extended work order rejects an incorrect answer and preserves its original validation',async()=>{
+ const {commissionDays}=await import('../north_pole/commission/content.mjs')
+ const {fields}=await import('../north_pole/commission/model.mjs')
+ const {prepare}=await import('../north_pole/commission/course.mjs')
+ const c={catalogVersion:'2026-12-15',goods:'6'}
+ const s={alias:'Workbench',catalogPolicy:JSON.stringify(c)}
+ for(const d of commissionDays(c)){
+  prepare(d,s,c,fields)
+  s['pick'+d.n]='A'
+  s['reason'+d.n]='I checked the selected package against the requirement.'
+  s['reflect'+d.n]='I counted all deliveries and bought enough supplies.'
+  const m=overview(s,c).modules[d.n-1]
+  assert.equal(m.ready,false)
+  for(const q of m.qs){
+   s[q.id]=String(q.options?q.options.find(x=>x!==q.expected):q.expected+1)
+   check(s,q)
+   assert.equal(status(s,q),'Try again',q.prompt)
+   s[q.id]=String(q.expected)
+   check(s,q)
+   assert.equal(status(s,q),'Correct',q.prompt)
+  }
+  s['done'+d.n]='yes'
+  assert.equal(overview(s,c).modules[d.n-1].done,true)
+ }
+ assert.equal(overview(decode(encode(s)),c).complete,12)
+})
+
+test('every village door is reachable around occupied plots and travel never leaves the map',async()=>{
+ const {villageGrid:grid,villageGate,villagePlan,spawnTile,beside}=await import('../north_pole/commission/village-map.mjs')
+ const plan=villagePlan(overview({},{}),{})
+ assert.equal(plan.locations.length,16)
+ assert.equal(plan.blocked.has(villageGate),false)
+ for(const place of plan.locations){
+  const path=grid.route(villageGate,place.entry,plan.blocked)
+  assert.ok(path?.length,place.label)
+  assert.ok(path.every(tile=>!plan.blocked.has(tile)),place.label)
+  assert.equal(path.at(-1),place.entry)
+  assert.ok(beside(path.at(-1),place))
+  assert.equal(spawnTile([...plan.blocked][0],plan.blocked),villageGate)
+ }
+ assert.equal(grid.at(-1,0),null)
+ assert.equal(grid.at(23,0),null)
+})
+
+test('soundtrack has fifteen distinct local scores and quiet settings round-trip independently',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const {audioPreferences,shuffleTracks,audioLocation}=await import('../north_pole/commission/audio.mjs')
+ const root=new URL('../north_pole/commission/assets/audio/christmas/',import.meta.url)
+ const manifest=JSON.parse(await readFile(new URL('manifest.json',root),'utf8'))
+ assert.equal(manifest.tracks.length,15)
+ assert.equal(new Set(manifest.tracks.map(t=>t.id)).size,15)
+ for(const track of manifest.tracks){
+  assert.ok(track.duration>=20&&track.source.startsWith('https://')&&track.license)
+  assert.equal((await readFile(new URL(track.midi,root))).subarray(0,4).toString(),'MThd')
+  assert.ok((await readFile(new URL(track.audio,root))).length>10000)
+ }
+ for(const file of manifest.sounds)assert.ok((await readFile(new URL(file.file,root))).length>1000)
+ const first=manifest.tracks[0]
+ assert.notEqual(shuffleTracks(manifest.tracks,first.id,()=>.999)[0].id,first.id)
+ assert.equal(audioLocation('settings'),null)
+ assert.equal(audioLocation('finale'),'finale')
+ assert.equal(audioPreferences({}).enabled,false)
+ const s=decode(encode({alias:'Quiet',master:'24',musicVolume:'0',ambientVolume:'30',interfaceVolume:'12',audioMuted:'yes'}))
+ const levels=audioPreferences(s)
+ assert.deepEqual([levels.master,levels.musicVolume,levels.ambientVolume,levels.interfaceVolume],[.24,0,.3,.12])
+ assert.equal(levels.muted,true)
+ assert.equal(audioPreferences({alias:'Other'}).muted,false)
+})

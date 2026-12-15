@@ -1,10 +1,10 @@
 import {financeData,terms} from './bank.mjs'
 import {core,course,submitted} from './course.mjs'
-import {days} from './content.mjs'
+import {commissionDays} from './content.mjs'
 import {plan,calendar,totals,validURL,fixed,sum} from './engine.mjs'
 import {questions as makeQuestions,status,matches} from './questions.mjs'
 export const namespace='bh-christmas:v1:'
-export const fields=['vendor','product','price','pack','ship','discount','url','source','date','notes','dimensions','basis']
+export const fields=['vendor','product','price','pack','ship','discount','url','source','date','notes','dimensions','basis','catalogId','pricing']
 export const keyFor=alias=>namespace+alias.trim().toLowerCase()
 export const encode=s=>JSON.stringify({version:1,app:'bh-christmas',work:s})
 export function decode(raw){
@@ -15,6 +15,7 @@ export function decode(raw){
  if(!/^[a-z][a-z0-9_]*$/i.test(k)||Object.hasOwn(Object.prototype,k)||typeof v!=='string'||v.length>32000)throw Error('Invalid answer format')
  if(/(attempts|tries)$/.test(k)&&!/^\d{1,7}$/.test(v))throw Error('Invalid count')
  }
+ if(s.catalogPolicy)config(JSON.parse(s.catalogPolicy))
  financeData(s)
  submitted(s)
  return s
@@ -30,21 +31,33 @@ export function config(c){
  if(/(qty|pack)$/.test(k)&&!(fixed(v,5)>0&&+v<=10000))throw Error('Invalid amount '+k)
  if(k.endsWith('price')&&!(fixed(v)>=0&&+v<=1000000))throw Error('Invalid price '+k)
  }
+ if(c.catalogVersion&&!/^[-a-z0-9.]{1,48}$/i.test(c.catalogVersion))throw Error('Enter a catalog version such as 2026-12-15.')
+ if(c.catalogDate&&!/^\d{4}-\d\d-\d\d$/.test(c.catalogDate))throw Error('Enter a catalog publication date.')
+ if(JSON.stringify(c).length>32000)throw Error('Classroom settings are too large for a saved visit.')
  terms(c)
  return c
 }
+export function visitRules(s,current){
+ const live=Object.fromEntries(Object.entries(current).filter(([k])=>k==='closed'||/^off\d+$/.test(k)))
+ // Older files predate catalog rules. The pre-catalog classroom shipped with defaults.
+ if(!s.catalogPolicy)return current.catalogVersion?live:current
+ const frozen=config(JSON.parse(s.catalogPolicy))
+ for(let day=1;day<=12;day++)delete frozen['off'+day]
+ return {...frozen,...live}
+}
 export const badgeNames=['Responsible Birdkeeper','Master of Fractions','Decimal Detective','Master of Measurement','Golden Mathematician','Christmas Engineer','Pond Architect','Professional Payroll Specialist','Stage Manager','Floor Planner','Budget Strategist','Keeper of the Christmas Ledger']
 export function overview(s,c){
- const modules=days.map(d=>{
+ if(s.catalogPolicy)c=visitRules(s,c)
+ const modules=commissionDays(c).map(d=>{
  const n=d.n,p=plan(d,s,c),qs=makeQuestions(d,p,c)
  const correct=qs.filter(q=>status(s,q)==='Correct').length
  const quotes=[...new Set([...p.rows,p.a,p.b].filter(Boolean))]
  const researched=quotes.filter(r=>r.source==='Research').length
- const missingResearch=c['evidence'+n]==='yes'&&!researched
+ const missingResearch=!d.catalog&&c['evidence'+n]==='yes'&&!researched
  const ready=!missingResearch&&!!qs.length&&correct===qs.length&&['A','B'].includes(s['pick'+n])&&s['reason'+n]?.trim().length>=20&&s['reflect'+n]?.trim().length>=20
  const done=!!(ready&&s['done'+n])
  const short=core({...d,...p,qs},s)
- const coreDone=!!s['signed'+n]&&!missingResearch&&short.length===2&&short.every(q=>status(s,q)==='Correct')
+ const coreDone=!!s['signed'+n]&&!missingResearch&&short.length>0&&short.every(q=>status(s,q)==='Correct')
  const state=done?'Completed':ready?'Ready for review':s['visit'+n]||p.rows.length?'In progress':'Not started'
  return {...d,...p,short,coreDone,quotes,researched,missingResearch,qs,correct,ready,done,state}
  })
