@@ -2,9 +2,10 @@ import {esc,button as btn,field,join,table} from './ui.mjs'
 import {money} from './engine.mjs'
 import {status} from './questions.mjs'
 import {submitted} from './course.mjs'
-import {itemList} from './catalogview.mjs'
+import {itemList,productPicture} from './catalogview.mjs'
 import {priceTypes} from './catalog.mjs'
 import {missionWorld} from './progression.mjs'
+import {learningHelp} from './student-route.mjs'
 
 const launch=(m,label)=>btn('lesson:'+m.n,label)
 const finish=()=>btn('go:audit','Calculate the final cost →')
@@ -27,28 +28,28 @@ export function planView(o,s,c){
  return `<div class="eyebrow">Class mission · ${count}/12 gifts priced</div>
  <h1>What does Christmas cost?</h1>
  ${r?reportCard(s)+keepPlaying()+'<details><summary>Revisit your working estimates</summary>':''}
- <details open><summary>How to play one day</summary><ol><li>Choose offer A or B. Use the research desk if your teacher asks for a real price.</li><li>Count the repeats. For example, a gift that starts on Day 10 arrives on Days 10, 11 and 12.</li><li>Calculate the cost, then check both answers. A filed gift appears in the yard.</li></ol></details><p>Price each verse once. Count its repeated gifts, compare two offers, then calculate the cost. The supporting items use classroom quotes unless you have already researched them. You can replace quotes at any time.</p>
- <p>Stop after one section each lesson. Your file remembers your work. The longer investigations, calendar challenges and house activities are optional.</p>
+ <p>Choose a present, work out what it needs, and send its order. Your project appears in the village.</p>
+ <details><summary>How deliveries repeat</summary><p>A gift that starts on Day 10 arrives on Days 10, 11 and 12. Plan for all its deliveries in the same order.</p></details>
  ${next?launch(next,'Continue with Day '+next.n+' →'):ready?finish():'Your teacher has closed the remaining cases.'}
  ${join(stops,(end,i)=>{
  const start=stops[i-1]||0
  const list=o.modules.slice(start,Math.min(12,end))
  const complete=list.length&&list.every(m=>m.done||m.coreDone)
  return `<article><h2>Period ${i+1} · ${list.length?'Days '+(start+1)+'–'+end:'Final accounting'}${complete?' ✓':''}</h2>
- <div class="actions">${join(list,m=>btn('lesson:'+m.n,(m.done||m.coreDone?'✓ ':'')+m.n+' · '+m.title,c['off'+m.n]==='yes'?'disabled':''))}
+ <div class="actions">${join(list,m=>btn('lesson:'+m.n,esc(m.n+' · '+m.title)+`<small class="gift-status">${m.done||m.coreDone?'Completed':s['pick'+m.n]||s['units'+m.n]||s['visit'+m.n]?'In Progress':'Not Started'}</small>`,c['off'+m.n]==='yes'?'disabled':''))}
  ${i===stops.length-1?(ready?finish():'Then add up the twelve invoices and explain a hidden cost.') : ''}</div></article>`
  })}${r?'</details>':''}`
 }
 function problems(qs,s,c){
- return join(qs,(q,i)=>{
+ return join(qs,q=>{
  const state=status(s,q),tries=+s[q.id+'tries']||0
- const hints=state==='Try again'&&c.hints!=='no'&&c.difficulty!=='Challenge'&&!s.challenge
- const message=state==='Open'?'':state==='Correct'?'✓ Correct':state==='Review changed inputs'?'The order changed. Check this answer again.':'Try this one again.'
- return `<article class="answer"><div class="eyebrow">${q.id.startsWith('order')?'Prepare materials':i===0?'Count the gifts':'Calculate the cost'}</div>
- ${field(s,q.id,q.prompt,null,'placeholder="'+(q.unit==='USD'?'Dollars and cents, like 14.50':'Enter your answer')+'"')}
- <div role="status">${message}
- ${hints?esc(q.hint):''}${hints&&tries>=2?'<p>'+esc(q.formula)+'</p>':''}
- ${hints&&tries>=3?'<details><summary>Show solution</summary>'+esc(q.formula)+' = '+esc(q.expected)+'</details>':''}</div></article>`
+ const help=learningHelp(q),hints=c.hints!=='no'&&c.difficulty!=='Challenge'&&!s.challenge
+ const unit=q.unit==='USD'?'dollars':q.unit
+ const message=state==='Open'?'':state==='Correct'?'✓ Correct':state==='Review changed inputs'?'The order changed. Check this answer again.':state==='Check edit'?'Check your updated answer.':hints?help[tries>1?1:0]:'Check your numbers and the unit the question asks for.'
+ return `<article class="answer">
+ ${field(s,q.id,q.prompt+(unit?' (answer in '+unit+')':''),null,'inputmode="decimal" placeholder="'+(q.unit==='USD'?'Dollars and cents, like 14.50':'Enter your answer')+'"')}
+ <div role="status">${esc(message)}</div>
+ ${hints?`<details class="math-help"><summary>Get a hint</summary><p>${esc(help[0])}</p><details><summary>Show a strategy</summary><p>${esc(help[1])}</p><details><summary>See an example</summary><p>${esc(help[2])}</p></details></details></details>`:''}</article>`
  })
 }
 function offer(r,k,picked,c){
@@ -60,34 +61,54 @@ function offer(r,k,picked,c){
   care:r.n+' birds × '+times+' deliveries × '+(c.care||7)+' care days',
   daily:(times+Number(c.care||7)-1)+' days'
  }
- const label=picked?'✓ Selected offer '+k:'Choose offer '+k
+ const label=picked?'✓ Selected supplier':'Choose '+(k==='A'?'this supplier':'this alternative')
  return `<button class="quoteCard" data-action="choose:${k}" aria-pressed="${picked}">
- <small>${r.pricing?esc(priceTypes[r.pricing]):r.source==='Simulation'?'Simulated classroom quote':esc(r.source)+' · '+esc(r.vendor)}</small>
- <strong>${esc(r.product)}</strong>
- <span>${money(r.p)} per package of ${esc(r.pack)} ${esc(r.unit)}</span>
- <span>${esc(r.qty)} ${esc(r.unit)} × ${factors[r.basis]}</span>
- <span>Need ${r.need} ${esc(r.unit)} · Buy ${r.packages} package${r.packages===1?'':'s'}</span>
+ <small>${esc(r.vendor)}</small><strong>${productPicture(r)} ${esc(r.product)}</strong>
+ <span class="price-fact">${money(r.p)} for ${esc(r.pack)} ${esc(r.unit)}</span>
+ <span>For ${esc(factors[r.basis])}</span>
+ <small>${r.pricing?esc(priceTypes[r.pricing]):r.source==='Simulation'?'Simulated classroom quote':esc(r.source)}</small>
  <b>${label}</b></button>`
+}
+const purchaseFacts=q=>q?.purchase?`<div class="cost-facts" aria-label="Numbers for this calculation">
+ <strong>${productPicture(q.purchase)} ${esc(q.purchase.product)}</strong>${q.kind==='pond'?'<span>1 cubic foot holds 7.48 gallons</span>':`<span class="price-fact">${money(q.purchase.p)} for ${esc(q.purchase.pack)} ${esc(q.purchase.unit)}</span>${['demand','trips'].includes(q.kind)?'':`<span>Amount needed · ${esc(q.purchase.need)} ${esc(q.purchase.unit)}</span>`}`}</div>`:''
+const billGroups=[
+ ['Trees and planting',r=>r.category==='Trees'||r.catalogId?.startsWith('TR')],
+ ['Gifts and care',r=>['Animals','Food','Bedding','Water','Maintenance','Supplies'].includes(r.category)],
+ ['Buildings and equipment',r=>['Housing','Construction','Equipment'].includes(r.category)],
+ ['Delivery and services',()=>true]
+]
+function billLines(m,s){
+ const sections=billGroups.map(([label],i)=>({label,rows:[],key:'subtotal'+m.n+'_'+i}))
+ for(const row of m.rows)sections[billGroups.findIndex(([,includes])=>includes(row))].rows.push(row)
+ return `<section class="bill-groups" aria-label="What you are buying"><p>Use each delivered cost once. It already includes any fees. You can add one group at a time.</p>
+ ${join(sections.filter(group=>group.rows.length),({label,rows,key},i)=>`<details ${i===0?'open':''}><summary>${esc(label)} · ${rows.length} ${rows.length===1?'item':'items'}</summary>
+ ${table(['Item','Delivered cost'],rows.map(r=>[r.product,money(r.total)]))}${field(s,key,'Your subtotal for '+label+' (optional)',null,'inputmode="decimal"')}</details>`)}</section>`
 }
 function catalogLesson(m,s,c){
  const selected=s['pick'+m.n]
  const ready=m.qs.length&&!m.missingResearch
  const work=m.short.find(q=>status(s,q)!=='Correct')
  const heading=work?.id.startsWith('units')?'Count the deliveries':work?.id.startsWith('order')?'Prepare the order':'Total the invoice'
- const offers=ready?`<div class="quoteGrid">${offer(m.a,'A',selected==='A',c)}${offer(m.b,'B',selected==='B',c)}</div>`:'<p>The catalog needs a usable package price for each item before this order can open.</p>'
+ const offers=ready?`<div class="quoteGrid">${offer(m.a,'A',selected==='A',c)}${offer(m.b,'B',selected==='B',c)}</div>`:'<p>Some prices are missing. Ask your teacher to check this gift.</p>'
+ const firstShop=!selected&&m.n===1&&!m.done&&!m.coreDone&&ready
+ const invoice=work?.id.startsWith('bill')
+ const unitCheck=m.short.find(q=>q.id.startsWith('units')&&status(s,q)==='Correct')
+ const birdPrice=m.n===1&&m.short.find(q=>q.id==='order1'&&status(s,q)==='Correct')
  return `<div class="eyebrow">Aunt Holly’s gift orders · Present ${m.n}</div>
- <h1>${m.title}</h1><div class="mission-top">${missionWorld(m,s)}
+ <h1>${m.title}</h1><div class="mission-top">
  <div class="class-work-order">
  ${selected&&m.short.length?`<h2 tabindex="-1">${work?heading:'Order ready to send'}</h2>
- ${work?`${problems([work],s,c)}
- ${btn('verify-order:'+work.id,work.id.startsWith('units')?'Record deliveries':work.id.startsWith('order')?'Prepare this shipment':'Balance the invoice')}`:
+ ${unitCheck?`<p class="checked-count">✓ ${esc(s[unitCheck.id])} gifts planned across the deliveries.</p>`:''}
+ ${birdPrice?`<p class="checked-count">✓ Birds added to your basket · ${money(Math.round(birdPrice.expected*100))} before tax and shipping.</p>`:''}
+ ${work?`${purchaseFacts(work)}${invoice?billLines(m,s):''}${problems([work],s,c)}
+ ${btn('verify-order:'+work.id,work.id==='order1'?'Check Price & Add to Basket':'Check My Answer')}`:
   `<p>✓ The deliveries, supply order, and invoice all balance.</p>${btn('sign','Send my order →')}`}
- <details><summary>Change merchant</summary>${offers}</details>`:`<h2>Choose a merchant</h2>${offers}`}
- </div></div>
- <details ${work?.id.startsWith('bill')?'open':''}><summary>Open the itemized purchasing basket</summary>
- ${itemList(m,c,{totals:work?.id.startsWith('bill')||Boolean(m.coreDone)})}</details>
+ <details><summary>Change supplier</summary>${offers}</details>`:`<h2>Choose a supplier</h2>${firstShop?`${offer(m.a,'A',false,c)}<details><summary>Compare both suppliers</summary>${offer(m.b,'B',false,c)}</details>`:offers}`}
+ </div>${missionWorld(m,s)}</div>
+ <details><summary>See all items and price sources for this gift</summary>
+ ${itemList(m,c,{totals:invoice||Boolean(m.coreDone)})}</details>
  <details><summary>Gift notes and other ways to play</summary><p>${esc(m.background)} ${esc(c['brief'+m.n])}</p>
- <div class="actions">${btn('day:'+m.n,'More work orders for this gift')}${btn('go:course','Class plan')}</div></details>`
+ <div class="actions">${c.optionalActivities!=='no'?btn('day:'+m.n,'Extra math for this gift'):''}${btn('go:course','All gifts')}</div></details>`
 }
 export function lesson(m,s,c,o){
  if(m.catalog)return catalogLesson(m,s,c)
@@ -95,24 +116,23 @@ export function lesson(m,s,c,o){
  const index=stops.findIndex(end=>end>=m.n)
  const ready=m.qs.length&&!m.missingResearch
  const selected=s['pick'+m.n]
+ const work=m.short.find(q=>status(s,q)!=='Correct')
  const evidence=m.missingResearch?'Your teacher needs one real price. Open the research desk, choose an item and switch its evidence type to Research. Enter the real price and cite the listing or price sheet.':'Finish incomplete quotes at the research desk, then come back here.'
  return `<div class="eyebrow">Class mission · Period ${index+1} · Day ${m.n} of 12 · Stop after Day ${stops[index]}</div>
  <h1>${m.title}</h1>
  <div class="trail" aria-label="Day progress">${join(o.modules,x=>'<span class="'+(x.n===m.n?'current':x.coreDone||x.done?'filed':'')+'">'+(x.n!==m.n&&(x.coreDone||x.done)?'✓':x.n)+'</span>')}</div>
  <details><summary>Read the gift notes</summary><p>${esc(m.background)} ${esc(c['brief'+m.n])}</p></details>
- <h2>1. ${ready?'Choose an offer for '+esc(m.a.name):'Complete your research'}</h2>
- ${ready?`<div class="quoteGrid">${offer(m.a,'A',selected==='A',c)}${offer(m.b,'B',selected==='B',c)}</div>
- <details><summary>Why are we buying whole packages?</summary><p>Divide the amount you need by the package size, then round up to buy enough for every delivery.</p></details>`:`<p>${evidence}</p>`}
- <div class="actions">${btn('sources','Research or edit quotes')}${btn('go:course','Period plan')}</div>
- ${ready&&m.short.length?`<h2>2. Solve both problems for offer ${selected}</h2>
- <p>Count every delivery, including the first one. The other costs below already cover every delivery.</p>
- <details><summary>See the other costs in this verse</summary>${table(['Item','Cost including fees'],m.rows.filter(r=>r!==m.a&&r!==m.b).map(r=>[r.name,money(r.total)]))}</details>
- ${problems(m.short,s,c)}${btn('sign','3. Check answers and file this gift →')}`:'<p>Next, solve two problems and file the gift to add it to your yard.</p>'}`
+ ${ready&&m.short.length?`<div class="class-work-order"><h2 tabindex="-1">${work?.id.startsWith('units')?'Count the deliveries':work?'Total the invoice':'Order ready to send'}</h2>
+ ${work?problems([work],s,c)+btn('verify-order:'+work.id,'Check My Answer'):btn('sign','Send my order →')}
+ ${work?.id.startsWith('bill')?`<details><summary>See the other costs in this gift</summary>${table(['Item','Cost including fees'],m.rows.filter(r=>r!==m.a&&r!==m.b).map(r=>[r.name,money(r.total)]))}</details>`:''}
+ </div>`:''}
+ ${ready?`<details ${selected?'':'open'}><summary>Choose a supplier</summary><div class="quoteGrid">${offer(m.a,'A',selected==='A',c)}${offer(m.b,'B',selected==='B',c)}</div></details>`:`<p>${evidence}</p>`}
+ <details><summary>Price sources and gift notes</summary>${btn('sources','Review or edit prices')}${btn('go:course','All gifts')}</details>`
 }
 export function checkpoint(o,n){
  const m=o.modules[n-1],{next,stops,ready}=o.course
  const end=stops.includes(n)&&o.modules.slice(0,n).every(x=>x.done||x.coreDone)
- return `<div class="eyebrow">Class mission · ${o.course.count}/12</div><h1>${m.title} · ${money(m.total)}</h1>
+ return `<div class="eyebrow">Gift complete · ${o.course.count}/12</div><h1>${m.title} · ${money(m.total)}</h1>
  <p>✓ Gift filed. You budgeted for ${m.n*(13-m.n)} gift units. Your order is now in the front yard.</p>
  ${end&&stops.at(-1)!==n?'<h2>Period complete · a good place to stop</h2><p>Check the save status above. Come back with the same agent code or export your work.</p>':''}
  <div class="actions">${ready?finish():next?launch(next,'Next · Day '+next.n):''}
@@ -120,12 +140,15 @@ export function checkpoint(o,n){
 }
 export function audit(o,s,c){
  if(!o.course.ready)return planView(o,s,c)
+ const work=o.course.checks.find(q=>status(s,q)!=='Correct')
+ const costs=work?.id==='songCost'
  return `<h1>One promise, twelve invoices</h1>
- <p>Use the full order costs here. Leave out bank loans and ticket sales. Each row includes every repeat of one verse. Add down both columns. Count a partridge with its tree as one unit and each professional visit as one engagement.</p>
- ${table(['Gift','Gift units','Full cost'],o.modules.map(m=>[m.title,m.n*(13-m.n),money(m.total)]))}
- ${problems(o.course.checks,s,c)}
+ ${work?`<p>${costs?'Add the full cost of each gift order. These amounts already include every delivery.':'Add the number of gifts from each finished order.'}</p>
+ ${table(['Gift',costs?'Full cost':'Gift count'],o.modules.map(m=>[m.title,costs?money(m.total):m.n*(13-m.n)]))}
+ ${problems([work],s,c)}${btn('verify-final:'+work.id,'Check My Answer')}`:
+ `<p>✓ ${esc(s.songCount)} gifts · ${money(o.stats.total)} for all twelve orders.</p>
  ${field(s,'takeaway','What hidden cost surprised you? Explain using a number from your work (at least 20 characters).','long')}
- ${btn('submitCourse',s.receipt?'Update my class report':'Check and save my class report')}`
+ ${btn('submitCourse',s.receipt?'Update my class report':'Save my class report')}`}`
 }
 export function reportCard(s,printable=true){
  const r=submitted(s)

@@ -40,7 +40,16 @@ async function activate(locator){
   control.click()
  })
 }
-const click=action=>activate(page.locator('[data-action="'+action+'"]').first())
+async function click(action){
+ const controls=page.locator('[data-action="'+action+'"]')
+ const visible=controls.filter({visible:true}).first()
+ if(await visible.count())return activate(visible)
+ const control=controls.first()
+ await control.evaluate(button=>{
+  for(let element=button.parentElement;element;element=element.parentElement)if(element.tagName==='DETAILS')element.open=true
+ })
+ return activate(control)
+}
 const field=k=>page.locator('[data-key="'+k+'"]')
 function fillControl(locator,value){
  return locator.evaluate((control,value)=>{
@@ -125,7 +134,7 @@ try{
  await click('gift:1')
  await fill('units1','11')
  await activate(page.getByRole('button',{name:'Check my count'}))
- await page.getByText(/Try again.*first and last day/).waitFor()
+ assert.match(await page.locator('#gift-feedback').innerText(),/bird with its tree is one gift/)
  await fill('units1','12')
  await activate(page.getByRole('button',{name:'Check my count'}))
  await page.getByRole('heading',{name:'The tree is glowing!'}).waitFor()
@@ -155,7 +164,17 @@ try{
    assert.equal(await field('units1').count(),0)
    assert.equal(await page.locator('[data-action="sign"]').count(),0)
    await fill('order1','0');await click('verify-order:order1')
-   await page.getByText(/Try this one again/).waitFor()
+   assert.match(await page.locator('.answer [role=status]').innerText(),/Check the units next to the answer box/)
+   await click('go:help')
+   await page.getByRole('heading',{name:"I'm Stuck"}).waitFor()
+   await page.getByText(/Deliveries counted/).waitFor()
+   await page.getByRole('button',{name:'Take Me There'}).waitFor()
+   await page.getByRole('button',{name:'Take Me There'}).press('Enter')
+   assert.equal(await field('order1').inputValue(),'0')
+   await click('go:supplies')
+   await page.getByRole('heading',{name:'My Supplies'}).waitFor()
+   assert.equal(await page.getByText(/Swan, simulated/).count(),0)
+   await click('mission')
   }
   for(const q of m.short){
    if(status(await savedWinter(),q)==='Correct')continue
@@ -184,7 +203,9 @@ try{
   }
  }
  await click('go:audit')
- for(const q of (await working()).course.checks)await fill(q.id,String(q.expected))
+ for(const q of (await working()).course.checks){
+  await fill(q.id,String(q.expected));await click('verify-final:'+q.id)
+ }
  await fill('takeaway','The pump needed power even after Day 12.')
  await click('submitCourse')
  await page.getByRole('heading',{name:'Christmas at Holly House'}).waitFor()
@@ -218,7 +239,7 @@ try{
  await page.getByText('Village map & fast travel',{exact:true}).click()
  await page.locator('[data-travel="shop"]').click()
  await canvas.press('e')
- await page.getByRole('heading',{name:'Holly House purchasing catalog'}).waitFor()
+ await page.getByRole('heading',{name:'My Supplies'}).waitFor()
  await click('preferences')
  await click('audio-mute')
  await page.getByRole('button',{name:'Unmute all'}).waitFor()
@@ -269,7 +290,7 @@ try{
  }
  await click('day:1');await click('step:2')
  for(let i=0;i<3;i++){await fill('q1_0','3');await click('check:q1_0')}
- await page.getByText(/Almost. Try another calculation/).waitFor()
+ await page.locator('.math-work-order [role=status]').filter({hasText:/\S/}).waitFor()
  await fill('q1_0','20 ft');await click('check:q1_0')
  await page.getByText('See the calculation').waitFor()
  await click('step:1');await page.locator('#d1i7 summary').click()

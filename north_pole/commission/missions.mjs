@@ -3,6 +3,7 @@ import {status} from './questions.mjs'
 import {button,esc,field,join,table} from './ui.mjs'
 import {itemList} from './catalogview.mjs'
 import {missionWorld} from './progression.mjs'
+import {learningHelp} from './student-route.mjs'
 
 const phases=[
  ['Set the pen’s size','Mark the floor','Order the mesh','Weigh the pen supplies','Check the supports'],
@@ -79,6 +80,7 @@ export function workshopMath(m,s,c){
  const current=status(s,selected)
  const tries=Number(s[selected.id+'tries'])||0
  const hints=c.hints!=='no'&&c.difficulty!=='Challenge'&&!s.challenge
+ const help=learningHelp(selected)
  const good=current==='Correct'
  const next=m.qs.slice(index+1).find(q=>status(s,q)!=='Correct')||m.qs.find(q=>status(s,q)!=='Correct')
  const reference=m.catalog?itemList(m,c,{totals:true,override:[m.a,...m.rows.filter(r=>r!==m.a&&r!==m.b)]}):
@@ -90,8 +92,9 @@ export function workshopMath(m,s,c){
  <div class="eyebrow">Work order ${index+1} of ${m.qs.length}</div>
  <h3>${titles[index]}</h3><p>${esc(selected.prompt)}</p>${taskAid(m,selected,s)}
  <div class="actions">${field(s,selected.id,selected.unit==='USD'?'Amount in dollars':selected.unit?'Answer in '+selected.unit:'Your answer',selected.options,selected.options?'':'inputmode="decimal"')}
- ${button('check:'+selected.id,titles[index])}</div>
- <p role="status">${good?'✓ '+titles[index]+' complete. Added to the workbench.':current==='Try again'?'Almost. Try another calculation. '+(hints?esc(selected.hints.slice(0,tries).join(' ')):''):''}</p>
+ ${button('check:'+selected.id,'Check My Answer')}</div>
+ <p role="status">${good?'✓ '+titles[index]+' complete. Added to the workbench.':current==='Try again'?(hints?esc(selected.hints[0]||help[tries>1?1:0]):'Check your numbers and the unit the question asks for.') :''}</p>
+ ${hints&&!good?`<details><summary>Get a hint</summary><p>${esc(selected.hints[0]||help[0])}</p><details><summary>Show a strategy</summary><p>${esc(selected.hints[1]||help[1])}</p><details><summary>See an example</summary><p>${esc(help[2])}</p></details></details></details>`:''}
  ${good?`<details><summary>See the calculation</summary>${esc(selected.formula)} = ${esc(selected.expected)} ${selected.unit}</details>`:''}
  ${good?(next?button('task:'+m.qs.indexOf(next),'Next work order →'):button('step:3','Choose the final order →')):''}
  </article>

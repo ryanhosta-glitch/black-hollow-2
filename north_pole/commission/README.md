@@ -22,6 +22,8 @@ A new visit starts without a code. Save my visit gives the visit a private code 
 
 Use the presents or open the class plan under Explore the rest of Holly House. Set Class periods in the teacher office before exporting classroom.json. These are suggested stopping points with no timer or lockout. Allow approximately 40–50 minutes per lesson and adjust for your class. This pacing has not been tested with students.
 
+Current Mission and I'm Stuck return to the active gift and keep drafts and checked answers. The walkable Map is optional. My Supplies and the village Supply Shop show the selected gift's items, with a separate link to the full catalog. Find saved visits and the list of all gifts under More. Teachers can turn off guided directions or optional activities in classroom settings. Import the latest student exports to review saved objectives, requests for help and repeated attempts.
+
 | Periods | Suggested sequence |
 | --- | --- |
 | 3 | Days 1–4, 5–8, then 9–12 and the final calculation |

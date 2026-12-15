@@ -1,18 +1,12 @@
-import {constructionStates,progress} from './progression.mjs'
+import {constructionStates} from './progression.mjs'
 import {beside,spawnTile,villageGrid as grid,villagePlan,villageGate} from './village-map.mjs'
 import {button,esc,join} from './ui.mjs'
 
 const direction={w:[0,-1],arrowup:[0,-1],a:[-1,0],arrowleft:[-1,0],s:[0,1],arrowdown:[0,1],d:[1,0],arrowright:[1,0]}
 export function villageView(o,s,c){
- const {rank,xp}=progress(o,s)
- const next=o.course.next
  const plan=villagePlan(o,s)
  return `<section class="village-shell" aria-label="Walkable Christmas village">
- <div class="village-hud"><div><h1>${esc(s.estateName?.trim()||'Holly House Village')}</h1>
- <p>${s.alias==='visitor'?'Guest':esc(s.alias)} · ${rank} · ${xp} XP</p></div>
- <p class="village-quest">${next?'Next quest: Open present '+next.n:'Your twelve gift orders are filed'}</p>
- <div class="actions">${button('go:ledger','Ledger')}${button('go:collection','Collection')}${button('go:files','Save')}${button('preferences','Settings')}</div>
- </div>
+ <div class="village-hud"><h1>${esc(s.estateName?.trim()||'Holly House Village')}</h1></div>
  <div class="world-viewport">
   <canvas tabindex="0" aria-label="Village. Use WASD or arrow keys to walk. Press E when a place is near. Click a path to walk there."></canvas>
   <p class="world-load" role="status">Lighting the village lanterns…</p>
@@ -27,12 +21,13 @@ export function villageView(o,s,c){
  </div>
  <details class="world-map"><summary>Village map & fast travel</summary><p>Choose a building to travel to its entrance. The map also works when the 3D scene is unavailable.</p>
  <div class="map-destinations">${join(plan.locations,loc=>{
-  const closed=loc.id.startsWith('plot')&&c['off'+loc.id.slice(4)]==='yes'
+  const closed=unavailable(loc,c)
   return `<button type="button" data-travel="${loc.id}" ${closed?'disabled':''}>${esc(loc.label)}<small>${loc.id.startsWith('plot')?constructionStates[loc.stage]:'Open'}</small></button>`
  })}</div></details>
  <p class="world-controls">Walk with WASD, arrow keys, a click on the snow, or the on-screen arrows. Choose a building to inspect it. Press E or Enter when you reach its door.</p>
  </section>`
 }
+function unavailable(loc,c){return loc.id==='bank'&&c.optionalActivities==='no'||loc.id.startsWith('plot')&&c['off'+loc.id.slice(4)]==='yes'}
 export function startVillage(s,o,c,save,visit,focused,onSound){
  const shell=document.querySelector('.village-shell'),canvas=shell.querySelector('canvas')
  const load=shell.querySelector('.world-load'),heading=shell.querySelector('#world-site')
@@ -41,7 +36,7 @@ export function startVillage(s,o,c,save,visit,focused,onSound){
  let here=spawnTile(s.villageTile,blocked),path=[],selection=null,selectedNear=false,renderer,dead=false,frame
  let fraction=0,directionAngle=0,last=0,dirty=true,framingUntil=0,nearest=''
  const still=()=>document.body.classList.contains('still')
- const closed=loc=>loc.id.startsWith('plot')&&c['off'+loc.id.slice(4)]==='yes'
+ const closed=loc=>unavailable(loc,c)
  const active=()=>selection||locations.find(loc=>beside(here,loc)&&!closed(loc))
  function prompt(){
   const loc=active(),near=loc&&beside(here,loc)

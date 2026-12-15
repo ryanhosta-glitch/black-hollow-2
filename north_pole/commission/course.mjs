@@ -71,7 +71,7 @@ function catalogChecks(m,line){
  const [value,unit,prompt,formula]=data
  const signature=m.rows.map(r=>[r.id,r.p,r.pack,r.need,r.savings,r.sales,r.freight])
  return [giftCount(n),
-  question('order'+n,value,unit,[item.id,item.p,item.pack,item.need,item.rate],prompt,'Use the package size, rate or quantity shown on the order.',''+formula),
+  {...question('order'+n,value,unit,[item.id,item.p,item.pack,item.need,item.rate],prompt,'Use the package size, rate or quantity shown on the order.',''+formula),purchase:item,kind},
   question('bill'+n,m.total/100,'USD',signature,'Add the delivered prices on the itemized order. What is the full cost of this gift across the song?', 'Add each item once, including labor, supplies and transport.',m.rows.map(r=>money(r.total)).join(' + '))
  ]
 }

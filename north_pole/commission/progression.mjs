@@ -49,7 +49,7 @@ export function phaseState(m,s){
  const supply=correct.has('order'+m.n)||correct.size>=2
  return {correct,filed,supply,stage:filed?3:supply?2:correct.size?1:0}
 }
-export const constructionStates=['Undeveloped plot','Blueprint approved','Materials delivered','Construction underway','Structure completed','Structure furnished','Animals or performers arrived','Christmas decorations unlocked']
+export const constructionStates=['Undeveloped plot','Blueprint approved','Supplies planned','Order checked','Structure completed','Structure furnished','Animals or performers arrived','Christmas decorations unlocked']
 export function constructionStage(m,s){
  const current=phaseState(m,s)
  if(current.filed)return 7
@@ -92,10 +92,10 @@ export function missionWorld(m,s){
  const [label,icon,,building]=projects[m.n-1]
  const materials=m.short.find(q=>q.id==='order'+m.n)
  const detail=materials&&status(s,materials)==='Correct'?(materials.unit==='USD'?money(Math.round(materials.expected*100)):materials.expected+' '+(materials.unit||'packages')):''
- const message=state.filed?'Opened to Christmas guests':state.supply?'Materials at the site':state.stage?'Plans underway':'Snow lies over the empty site'
+ const message=state.filed?'Supplies delivered · Ready for Christmas guests':state.supply?'Supplies prepared for your order':state.stage?'Plans underway':'Snow lies over the empty site'
  return `<figure class="mission-world">${plotScene(m.n,state,s)}<figcaption><strong>${building}</strong><span>${message}${detail?' · '+detail:''}</span></figcaption></figure>`
 }
-export function collection(o,s,finale=false){
+export function collection(o,s,finale=false,optional=true){
  const {chapters,builds,rank,xp}=progress(o,s)
  const completed=chapters.filter(x=>x.filed)
  const report=submitted(s)
@@ -103,7 +103,7 @@ export function collection(o,s,finale=false){
  const designForm=join(Object.entries(designOptions),([key,options])=>field(s,key,({paint:'Building color',path:'Pathway',garden:'Landscaping',trimming:'Tree decorations',attire:'Character clothing'})[key]||key[0].toUpperCase()+key.slice(1),options))
  const estate=`<div class="estate-atlas" aria-label="Estate map">${join(chapters,x=>{
   const [label,,ornament,building]=projects[x.n-1]
-  return `<article class="estate-plot">${plotScene(x.n,x,s,finale)}<h2>${label}</h2><p>${x.filed?building+' · '+ornament:x.supply?'Materials on site':x.stage?'Site plans underway':'Awaiting a project'}</p>
+  return `<article class="estate-plot">${plotScene(x.n,x,s,finale)}<h2>${label}</h2><p>${x.filed?building+' · '+ornament:x.supply?'Supplies planned':x.stage?'Site plans underway':'Awaiting a project'}</p>
   ${!finale&&x.stage?field({...s,['plot'+x.n]:plotBays[fitForPlot(s,x.n)]},'plot'+x.n,'Placement for '+label,plotBays):''}</article>`
  })}</div>`
  if(finale&&report)return `<section class="finale"><div class="room-picture lit-tree reward-tree">${art(true)}</div>
@@ -120,5 +120,5 @@ export function collection(o,s,finale=false){
  ${completed.length?join(completed,x=>`<p>${ornaments[x.n-1]} <strong>${projects[x.n-1][2]}</strong> · ${projects[x.n-1][3]} opened ${o.modules[x.n-1].done?'· Extended investigation mastered':''}</p>`):'<p>Your first completed investigation earns an ornament for the tree.</p>'}
  ${join(masteredQuests(s),q=>'<p>✧ ' + esc(q.title) + ' · ' + esc(q.result) + '</p>')}
  </details>
- <div class="actions">${button('go:sidequests','Visit the curiosity cabinet')}${button('print','Print my estate overview')}${button('go:house','Back to the parlor')}</div></section>`
+ <div class="actions">${optional?button('go:sidequests','Visit the curiosity cabinet'):''}${button('print','Print my estate overview')}${button('go:house','Back to the parlor')}</div></section>`
 }

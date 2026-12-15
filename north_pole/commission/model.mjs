@@ -38,10 +38,12 @@ export function config(c){
  return c
 }
 export function visitRules(s,current){
- const live=Object.fromEntries(Object.entries(current).filter(([k])=>k==='closed'||/^off\d+$/.test(k)))
+ const classroomControls=['guided','optionalActivities']
+ const live=Object.fromEntries(Object.entries(current).filter(([k])=>k==='closed'||classroomControls.includes(k)||/^off\d+$/.test(k)))
  // Older files predate catalog rules. The pre-catalog classroom shipped with defaults.
  if(!s.catalogPolicy)return current.catalogVersion?live:current
  const frozen=config(JSON.parse(s.catalogPolicy))
+ for(const key of classroomControls)delete frozen[key]
  for(let day=1;day<=12;day++)delete frozen['off'+day]
  return {...frozen,...live}
 }

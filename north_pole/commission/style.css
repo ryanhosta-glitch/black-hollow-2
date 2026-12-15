@@ -316,3 +316,25 @@ main.village-page{padding:0;border-color:#b39568;background:#172c38;color:#fff0d
 .map-destinations small{display:block;font-size:.74rem}
 .world-controls{margin:10px 14px 14px;color:#f4e5ce;font-size:.87rem}
 @media(max-width:540px){.world-viewport canvas{height:58dvh}.world-prompt{bottom:63px;max-width:90%}.world-step button,.world-camera button{min-width:44px;min-height:44px}}
+
+.student-nav{gap:.35rem;justify-content:center}
+.student-nav button,.student-more summary{min-height:44px}
+.student-more{position:relative;border:0;margin:0;padding:0;background:transparent}
+.student-more summary{display:flex;align-items:center;padding:.35rem .75rem;color:#ffe4ab;cursor:pointer}
+.student-more .actions{position:absolute;right:0;width:min(19rem,85vw);max-height:70vh;overflow:auto;padding:.75rem;background:#092a25;border:1px solid #ba9956;border-radius:.6rem;z-index:5}
+.mission-strip{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin:0 0 1.1rem;padding:.65rem .9rem;background:#183934;border:1px solid #947445;border-radius:.65rem;color:#fff0cf}
+.mission-strip strong{font-size:1.02rem}
+.mission-strip small{display:inline-block;margin-inline-start:.6rem;color:#ffe0a1;font-size:.82rem}
+.mission-strip p{margin:.2rem 0}
+.mission-strip .actions{margin:0;flex-shrink:0}
+.mission-strip button[data-action=mission]{background:#ffe0a1;color:#1c392f}
+.mission-top:has(.class-work-order){grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}
+.cost-facts{display:grid;gap:.25rem;padding:.8rem;margin:.65rem 0;border-radius:.5rem;background:#193e33;color:#fff4d9}
+.price-fact{font-weight:750;font-size:1.15rem}
+.product-picture{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:.35em;background:#2a473e;font-size:1em;vertical-align:middle;margin-inline-end:.2em}
+.bill-groups details,.math-help{margin:.5rem 0}
+.bill-groups td:last-child,.bill-groups th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.gift-status{display:block;margin-top:.25rem;font-size:.76rem}
+.checked-count{margin:.5rem 0}
+@media(max-width:650px){header:has(.student-nav){position:sticky}.mission-top:has(.class-work-order){grid-template-columns:1fr}.student-more .actions{position:fixed;right:.5rem}}
+@media print{.mission-strip{display:none}}
