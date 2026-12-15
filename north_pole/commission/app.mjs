@@ -18,9 +18,11 @@ import {spec,sampleOffer,alternatives,quote,money,sum,read,validURL} from './eng
 import {status,check,matches} from './questions.mjs'
 import {overview,fields,keyFor,encode,decode,config,visitRules} from './model.mjs'
 import {helpKey,learningHelp,missionState} from './student-route.mjs'
+import {interiorPlan} from './interior-plan.mjs'
+import {roomView,startInterior} from './interior.mjs'
 import {button as btn,field,esc,join,table,download,invoice,breakdown,review} from './ui.mjs'
 const main=document.querySelector('main'),header=document.querySelector('header')
-let c,classroom,days,s={},guest=false,discovery='',activeQuest='',villageFocus=0,page='porch',n=1,stage=0,o,current,msg='',motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
+let c,classroom,days,s={},guest=false,discovery='',activeQuest='',villageFocus=0,page='porch',n=1,stage=0,o,current,room,msg='',motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
 const go=(p,label,attrs)=>btn('go:'+p,label,attrs)
 const input=(...args)=>field(s,...args)
 const disabled=d=>c['off'+d.n]==='yes'
@@ -95,7 +97,26 @@ function continueMission(){
 function visitLocation(action){
  const [kind,target]=action.split(':')
  if(kind==='gift')openGift(target)
+ else if(kind==='inside')openInterior(target)
  else if(kind==='go')navigate(target)
+}
+function openInterior(id){
+ const plan=interiorPlan(id)
+ if(!plan||plan.day&&disabled(days[plan.day-1])||id==='bank'&&c.optionalActivities==='no')return
+ room=plan;s.lastRoom=id;save();return navigate('interior')
+}
+function interiorView(){
+ if(room.id==='hall')return roomView(room,'',btn('mission','Continue my gift')+go('house','Visit the Christmas parlor'))
+ if(room.id==='bank')return roomView(room,'',go('bank','Open my play-money account'))
+ const m=o.modules[(room.day||current.day||Number(s.last)||1)-1]||o.modules[0]
+ room.filed=Boolean(room.day&&(m.done||m.coreDone))
+ if(disabled(m))return roomView(room,'',go('course','Choose an open gift'))
+ const preview={...s}
+ prepare(days[m.n-1],preview,c,fields)
+ const order=overview(preview,c).modules[m.n-1]
+ const alternatives=order.a&&order.b?[order.a,order.b,...order.rows.filter(r=>r!==order.a&&r!==order.b)]:order.rows
+ const pricing=`<h2>Prices for Day ${m.n} · ${esc(m.title)}</h2><p>These are the prices for this gift. Use your checked order to buy supplies.</p>${itemList(order,c,{override:alternatives})}`
+ return roomView(room,pricing,btn('lesson:'+m.n,'Open this gift order'))
 }
 const guided=()=>c.guided!=='no'&&s.guided!=='no'
 function studentNavigation(){
@@ -104,6 +125,7 @@ function studentNavigation(){
  <details class="student-more"><summary>More</summary><div class="actions">${go('course','All gifts')}${go('yard','Deliveries')}${go('files','Save my visit')}${guest?'':btn('save','Save now')+'<small id="saved" role="status">'+esc(msg)+'</small>'}${btn('preferences','Play settings')}${btn('motion',(!motion||s.reduced==='yes')?'Enable motion':'Reduce motion')}${go('collection','My estate')}${explore?go('bank','Bank')+go('calendar','Delivery calendar'):''}</div></details></nav>`
 }
 function missionPanel(){
+ if(page==='interior')return `<section class="mission-strip" aria-label="Current objective"><div><strong>${room.day?'Day '+room.day+' · Building visit':'Building visit'}</strong><p>Walk to the counter or look around.</p></div><div class="actions">${go('house','Home')}</div></section>`
  const inTask=['lesson','gift','day','audit'].includes(page)
  const checkpoint=page==='checkpoint'||page==='reward'
  const shownTitle=page==='reward'?'Count checked · Tree lit':page==='checkpoint'?'Gift complete · '+o.modules[n-1].title:current.title
@@ -250,26 +272,28 @@ function report(){
  <h2>Mathematical skills</h2>${table(['Skill','Correct','First try'],[...new Set(o.questions.map(q=>q.skill))].map(k=>{let qs=o.questions.filter(q=>q.skill===k);return [k,qs.length,qs.filter(q=>s[q.id+'first']==='yes').length]}))}
  ${review(o,s)}<h2>Final reflections</h2>${join(reflections,(t,i)=>input('final'+i,t,'long')+'<div class="paper"><b>'+esc(t)+'</b><p>'+esc(s['final'+i])+'</p></div>')}${btn('print','Print / Save PDF')}`
 }
-let leaveEstate,leaveVillage
+let leaveEstate,leaveVillage,leaveInterior
 const playNotes=()=>soundscape.effect('bell')
 const celebrate=(kind='complete')=>soundscape.celebrate(kind)
 function render(){
  soundscape.setWork(s)
- soundscape.enter(page,['lesson','audit','gift'].includes(page)||page==='day'&&stage===2)
+ soundscape.enter(page==='interior'?'house':page,['lesson','audit','gift'].includes(page)||page==='day'&&stage===2)
  c=s.alias?visitRules(s,classroom):classroom
  days=commissionDays(c)
  leaveEstate?.();leaveEstate=null
  leaveVillage?.();leaveVillage=null
+ leaveInterior?.();leaveInterior=null
  main.classList.toggle('living',page==='workshop'||page==='village')
  main.classList.toggle('village-page',page==='village')
  main.classList.toggle('story-main',['porch','house','gift','reward'].includes(page))
  document.body.classList.toggle('still',!motion||s.reduced==='yes')
  header.innerHTML='<a href="../../casa_game.html">← Black Hollow</a>'+(s.alias?studentNavigation():'')
  if(s.alias){o=overview(s,c);current=missionState(o,s,c)}
- const views={village:()=>villageView(o,s,c),help:missionHelp,supplies:suppliesView,settings:()=>'<h1>Play settings</h1>'+btn('motion',motion?'Reduce motion':'Enable motion')+audioSettings(s,soundscape.title,soundscape.available)+`<div class="actions">${input('graphics','Graphics quality',['low','medium','high'])}${c.guided==='no'?'<p>Guided directions are off for this class.</p>':btn('guidance',guided()?'Turn off guided directions':'Turn on guided directions')}</div>`+go('village','Return to the village')+go('house','Back to the parlor'),catalog:()=>catalogView(c),collection:()=>collection(o,s,false,c.optionalActivities!=='no'),finale:()=>collection(o,s,true),sidequests:()=>sidequests(s,activeQuest),bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o),checkpoint:()=>checkpoint(o,n)+missionWorld(o.modules[n-1],s)+btn('visitPlot:'+n,'Visit this project in the village')+go('collection','See my estate')+(c.optionalActivities==='no'?'':`<details><summary>Optional bank game</summary>${offerBank(o,s,c)}</details>`),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:()=>parlor(o,s,c,discovery,current),workshop:dashboard,gift:()=>firstGift(s,c,o.modules[n-1],false),reward:()=>firstGift(s,c,o.modules[n-1],true),welcome:()=>'<div class="banner">'+art(true)+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+go('house','Back to the parlor'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>My Spending</h1>'+assumptions()+breakdown(o),report,
+ const views={interior:interiorView,village:()=>villageView(o,s,c),help:missionHelp,supplies:suppliesView,settings:()=>'<h1>Play settings</h1>'+btn('motion',motion?'Reduce motion':'Enable motion')+audioSettings(s,soundscape.title,soundscape.available)+`<div class="actions">${input('graphics','Graphics quality',['low','medium','high'])}${c.guided==='no'?'<p>Guided directions are off for this class.</p>':btn('guidance',guided()?'Turn off guided directions':'Turn on guided directions')}</div>`+go('village','Return to the village')+go('house','Back to the parlor'),catalog:()=>catalogView(c),collection:()=>collection(o,s,false,c.optionalActivities!=='no'),finale:()=>collection(o,s,true),sidequests:()=>sidequests(s,activeQuest),bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o),checkpoint:()=>checkpoint(o,n)+missionWorld(o.modules[n-1],s)+btn('visitPlot:'+n,'Visit this project in the village')+go('collection','See my estate')+(c.optionalActivities==='no'?'':`<details><summary>Optional bank game</summary>${offerBank(o,s,c)}</details>`),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:()=>parlor(o,s,c,discovery,current),workshop:dashboard,gift:()=>firstGift(s,c,o.modules[n-1],false),reward:()=>firstGift(s,c,o.modules[n-1],true),welcome:()=>'<div class="banner">'+art(true)+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+go('house','Back to the parlor'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>My Spending</h1>'+assumptions()+breakdown(o),report,
  files:()=>guest?'<h1>Save my visit</h1><p>Pick a code to open this visit again on this device.</p>'+codeForm('keep-visit','Save my visit')+btn('exit','Back to the porch'):'<h1>Agent '+esc(s.alias)+'</h1><p>'+note+'</p>'+btn('export','Export my work')+importer()+btn('exit','Close agent file')+btn('delete','Delete local file')}
  main.innerHTML='<p role="alert" id="notice"></p>'+(s.alias?missionPanel():'')+views[page]()+((['day','calendar','lesson','audit'].includes(page))?'<aside><details><summary>Scratchpad & tools</summary>'+input('scratch','Private working notes','long')+(c.calculator==='no'?'':'<div class="actions"><label>Number<input id="left"></label><label>Operation<select id="op"><option>+</option><option>−</option><option>×</option><option>÷</option></select></label><label>Number<input id="right"></label>'+btn('calc','=')+'<output id="result"></output></div>')+'</details></aside>':'')
  if(page==='village')leaveVillage=startVillage(s,o,c,save,visitLocation,villageFocus,id=>id.startsWith('spot:')?soundscape.spot(id.slice(5)):soundscape.effect(id))
+ if(page==='interior')leaveInterior=startInterior(room,s,save,id=>soundscape.effect(id))
  if(page==='workshop')leaveEstate=startEstate(s,o,save,(day,step)=>{
   delete s.fromLesson;n=day;stage=step;s.last=String(day);s.routeMode='extended';s['stage'+day]=String(step);s['visit'+day]='yes'
   save();navigate('day')
@@ -363,6 +387,7 @@ document.onclick=e=>{
  const d=days[n-1]
  switch(action){
  case 'door':return beginVisit()
+ case 'inside':return openInterior(arg)
  case 'mission':return continueMission()
  case 'guidance':s.guided=guided()?'no':'yes';save();return render()
  case 'discover':{

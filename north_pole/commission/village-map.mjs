@@ -11,11 +11,11 @@ const plot=(id,x,z,label,action,stage=7,shift=0)=>({
 export function villagePlan(o,s){
  const next=o.course.next?.n
  const projectsOnMap=o.modules.map((m,i)=>plot('plot'+m.n,4+5*(i%4),[4,9,13][Math.floor(i/4)],
-  projects[i][0],'gift:'+m.n,constructionStage(m,s),fitForPlot(s,m.n)))
+  projects[i][0],'inside:'+m.n,constructionStage(m,s),fitForPlot(s,m.n)))
  const locations=[
-  plot('house',4,17,'Holly House','go:house'),
-  plot('shop',9,17,'Supply Shop','go:supplies'),
-  plot('bank',14,17,'Holly House Bank','go:bank'),
+  plot('house',4,17,'Grand Christmas Entrance Hall','inside:hall'),
+  plot('shop',9,17,'Supply Shop','inside:shop'),
+  plot('bank',14,17,'Holly House Bank','inside:bank'),
   plot('lantern',19,17,'Lantern Square',next?'gift:'+next:'go:collection'),
   ...projectsOnMap
  ]

@@ -95,6 +95,14 @@ The illustrated parlor is the fast-loading first visit and the village is an opt
 
 The renderer uses shared geometry and materials, instanced static scenery, one shared Kenney color atlas, simple positional lighting and authored shadows. No live shadow maps are used. Low, medium and high graphics settings set the pixel ratio cap, render cap and snowfall count. Construction reads approved math and filed invoices. Visiting a newly filed site replays the transition into furnishings, residents and decorations. Projects, the map, and the final show derive from saved data.
 
+### Visit the buildings
+
+Walk up to a door in the village and select **Go inside**, or use the map to arrive at the entrance. Each of the twelve gifts has a walkable workspace with a front desk and an object to inspect. The counter shows prices for that gift, including its two supplier options and their source links. **Open this gift order** returns to the existing math and purchasing flow. Supporting displays describe the building's purpose without revealing checked answers. The bank, general Supply Shop and Grand Christmas Entrance Hall also have interiors. The accessible counter and exhibit buttons work when 3D is unavailable.
+
+The entrance hall, dance hall and theatre reuse selected columns and chandeliers from BlackHollow's `special_main_hall.glb`. The swan conservatory reuses rear plant and ironwork geometry from `special_floor13_conservatory.glb`. Both models come from the repository's Ferres Estate geometry and are loaded only when a room uses them. Christmas decor, furniture, clerks and task displays are specific to the village. There are no haunting interactions in these scenes. Before student projects are ready, existing village offices give access to prices and examples. Completed work still determines whether the actual project is built and populated.
+
+The snowy village uses four exterior models generated with the existing Gingerlight Forge. Each uses the same centered front approach as the indoor door. The village reuses models across locations, loading them on map entry. Regenerate the committed models with `node tools/build-christmas-village-exteriors.mjs`.
+
 Sound is opt-in. The audio panel adjusts master, music, environment and interface levels separately, pauses music, changes tracks, and enables quiet math or an evening playlist. Menu navigation preserves music. Changes between musical locations use a roughly three-second crossfade. On a new browser session, Enable sound grants playback permission again. The soundtrack manifest contains 15 themes and 12 effects or ambient recordings with local paths and credits. No live MIDI synthesis or external media hosting is used in class.
 
 See [the asset manifest](assets/manifest.json) and [music provenance](assets/audio/christmas/licenses/PROVENANCE.md) for individual licenses. Actual district Chromebook performance and play with fifth-grade students still require classroom observation.
