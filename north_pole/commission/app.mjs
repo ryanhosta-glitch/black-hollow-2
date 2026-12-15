@@ -483,6 +483,13 @@ document.onclick=e=>{
   else document.querySelector('.class-work-order h2')?.focus({preventScroll:true})
   return
  }
+ case 'verify-final':{
+  const q=o.course.ready&&o.course.checks.find(item=>item.id===arg)
+  if(!q)return
+  check(s,q);save();render()
+  document.querySelector('.answer [data-key], [data-key="takeaway"]')?.focus({preventScroll:true})
+  return
+ }
  case 'sign':{
   const m=overview(s,c).modules[n-1]
   if(!m.short.length||m.missingResearch)return

@@ -134,7 +134,7 @@ try{
  await click('gift:1')
  await fill('units1','11')
  await activate(page.getByRole('button',{name:'Check my count'}))
- await page.getByText(/bird with its tree is one gift/).waitFor()
+ assert.match(await page.locator('#gift-feedback').innerText(),/bird with its tree is one gift/)
  await fill('units1','12')
  await activate(page.getByRole('button',{name:'Check my count'}))
  await page.getByRole('heading',{name:'The tree is glowing!'}).waitFor()
@@ -164,7 +164,7 @@ try{
    assert.equal(await field('units1').count(),0)
    assert.equal(await page.locator('[data-action="sign"]').count(),0)
    await fill('order1','0');await click('verify-order:order1')
-   await page.getByText(/Check the units next to the answer box/).waitFor()
+   assert.match(await page.locator('.answer [role=status]').innerText(),/Check the units next to the answer box/)
    await click('go:help')
    await page.getByRole('heading',{name:"I'm Stuck"}).waitFor()
    await page.getByText(/Deliveries counted/).waitFor()
@@ -203,7 +203,9 @@ try{
   }
  }
  await click('go:audit')
- for(const q of (await working()).course.checks)await fill(q.id,String(q.expected))
+ for(const q of (await working()).course.checks){
+  await fill(q.id,String(q.expected));await click('verify-final:'+q.id)
+ }
  await fill('takeaway','The pump needed power even after Day 12.')
  await click('submitCourse')
  await page.getByRole('heading',{name:'Christmas at Holly House'}).waitFor()

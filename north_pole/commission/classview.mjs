@@ -71,12 +71,17 @@ function offer(r,k,picked,c){
 }
 const purchaseFacts=q=>q?.purchase?`<div class="cost-facts" aria-label="Numbers for this calculation">
  <strong>${productPicture(q.purchase)} ${esc(q.purchase.product)}</strong>${q.kind==='pond'?'<span>1 cubic foot holds 7.48 gallons</span>':`<span class="price-fact">${money(q.purchase.p)} for ${esc(q.purchase.pack)} ${esc(q.purchase.unit)}</span>${['demand','trips'].includes(q.kind)?'':`<span>Amount needed · ${esc(q.purchase.need)} ${esc(q.purchase.unit)}</span>`}`}</div>`:''
-const billGroups=[['Gifts and care',['Animals','Trees','Food','Bedding','Water','Maintenance']],['Buildings and equipment',['Construction','Equipment']],['Delivery and services',[]]]
+const billGroups=[
+ ['Trees and planting',r=>r.category==='Trees'||r.catalogId?.startsWith('TR')],
+ ['Gifts and care',r=>['Animals','Food','Bedding','Water','Maintenance','Supplies'].includes(r.category)],
+ ['Buildings and equipment',r=>['Housing','Construction','Equipment'].includes(r.category)],
+ ['Delivery and services',()=>true]
+]
 function billLines(m,s){
- const known=billGroups.slice(0,-1).flatMap(([,kinds])=>kinds)
- const sections=billGroups.map(([label,kinds],i)=>({label,rows:m.rows.filter(r=>kinds.length?kinds.includes(r.category):!known.includes(r.category)),key:'subtotal'+m.n+'_'+i})).filter(g=>g.rows.length)
+ const sections=billGroups.map(([label],i)=>({label,rows:[],key:'subtotal'+m.n+'_'+i}))
+ for(const row of m.rows)sections[billGroups.findIndex(([,includes])=>includes(row))].rows.push(row)
  return `<section class="bill-groups" aria-label="What you are buying"><p>Use each delivered cost once. It already includes any fees. You can add one group at a time.</p>
- ${join(sections,({label,rows,key},i)=>`<details ${i===0?'open':''}><summary>${esc(label)} · ${rows.length} ${rows.length===1?'item':'items'}</summary>
+ ${join(sections.filter(group=>group.rows.length),({label,rows,key},i)=>`<details ${i===0?'open':''}><summary>${esc(label)} · ${rows.length} ${rows.length===1?'item':'items'}</summary>
  ${table(['Item','Delivered cost'],rows.map(r=>[r.product,money(r.total)]))}${field(s,key,'Your subtotal for '+label+' (optional)',null,'inputmode="decimal"')}</details>`)}</section>`
 }
 function catalogLesson(m,s,c){
@@ -127,7 +132,7 @@ export function lesson(m,s,c,o){
 export function checkpoint(o,n){
  const m=o.modules[n-1],{next,stops,ready}=o.course
  const end=stops.includes(n)&&o.modules.slice(0,n).every(x=>x.done||x.coreDone)
- return `<div class="eyebrow">Class mission · ${o.course.count}/12</div><h1>${m.title} · ${money(m.total)}</h1>
+ return `<div class="eyebrow">Gift complete · ${o.course.count}/12</div><h1>${m.title} · ${money(m.total)}</h1>
  <p>✓ Gift filed. You budgeted for ${m.n*(13-m.n)} gift units. Your order is now in the front yard.</p>
  ${end&&stops.at(-1)!==n?'<h2>Period complete · a good place to stop</h2><p>Check the save status above. Come back with the same agent code or export your work.</p>':''}
  <div class="actions">${ready?finish():next?launch(next,'Next · Day '+next.n):''}
@@ -135,12 +140,15 @@ export function checkpoint(o,n){
 }
 export function audit(o,s,c){
  if(!o.course.ready)return planView(o,s,c)
+ const work=o.course.checks.find(q=>status(s,q)!=='Correct')
+ const costs=work?.id==='songCost'
  return `<h1>One promise, twelve invoices</h1>
- <p>Use the full order costs here. Leave out bank loans and ticket sales. Each row includes every repeat of one verse. Add down both columns. Count a partridge with its tree as one unit and each professional visit as one engagement.</p>
- ${table(['Gift','Gift units','Full cost'],o.modules.map(m=>[m.title,m.n*(13-m.n),money(m.total)]))}
- ${problems(o.course.checks,s,c)}
+ ${work?`<p>${costs?'Add the full cost of each gift order. These amounts already include every delivery.':'Add the number of gifts from each finished order.'}</p>
+ ${table(['Gift',costs?'Full cost':'Gift count'],o.modules.map(m=>[m.title,costs?money(m.total):m.n*(13-m.n)]))}
+ ${problems([work],s,c)}${btn('verify-final:'+work.id,'Check My Answer')}`:
+ `<p>✓ ${esc(s.songCount)} gifts · ${money(o.stats.total)} for all twelve orders.</p>
  ${field(s,'takeaway','What hidden cost surprised you? Explain using a number from your work (at least 20 characters).','long')}
- ${btn('submitCourse',s.receipt?'Update my class report':'Check and save my class report')}`
+ ${btn('submitCourse',s.receipt?'Update my class report':'Save my class report')}`}`
 }
 export function reportCard(s,printable=true){
  const r=submitted(s)
