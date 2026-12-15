@@ -43,7 +43,7 @@ export function startVillage(s,o,c,save,visit,focused,onSound){
   heading.textContent=loc?.label||'Choose a place to explore'
   stage.textContent=loc?(loc.id.startsWith('plot')?constructionStates[loc.stage]:near?'You’re at the entrance.':'Walk to the entrance.'):''
   enter.disabled=!loc||!near||closed(loc)
-  enter.textContent=loc?.id.startsWith('plot')?'Open present · E':'Enter · E'
+  enter.textContent=loc?.action.startsWith('inside:')?'Go inside · E':'Enter · E'
   selectedNear=!!near
   renderer?.select(loc)
   const spot=near?loc.id:''
@@ -136,7 +136,7 @@ export function startVillage(s,o,c,save,visit,focused,onSound){
  import('./village-render.mjs').then(module=>{
   if(dead)return
   renderer=module.createVillage(canvas,plan,s,()=>{
-   canvas.dataset.ready='yes';load.hidden=true;prompt()
+   canvas.dataset.ready='yes';load.hidden=true;dirty=true;prompt()
   })
   if(requested&&!still())framingUntil=performance.now()+400
   frame=requestAnimationFrame(loop)

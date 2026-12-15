@@ -50,7 +50,7 @@ export function parlor(o,s,c,discovery,current){
   ${packages(o,c)}
   <div class="room-village-link">${button('go:village','Step out into the village →')}</div>
   <details class="room-tools"><summary>Explore the rest of Holly House</summary><div class="actions">
-   ${button('go:yard','Visit the snowy yard')}${button('go:course','Open my class plan')}${button('go:supplies','Supply Shop')}${button('go:collection','My estate & collection')}
+   ${button('inside:hall','Visit the Grand Christmas Entrance Hall')}${button('go:yard','Visit the snowy yard')}${button('go:course','Open my class plan')}${button('inside:shop','Supply Shop')}${button('go:collection','My estate & collection')}
    ${c.optionalActivities!=='no'?button('go:workshop','Walk around in 3D')+button('go:bank','Visit the bank')+button('go:calendar','Delivery calendar'):''}
   </div></details></section>`
 }

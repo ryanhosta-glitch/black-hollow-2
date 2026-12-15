@@ -8,6 +8,7 @@ const paints=[0xa84f60,0x317267,0x46628f,0x886285]
 const paths=[0xbf9294,0x9eafc0,0xdbe7f0]
 const coats=[0x34665e,0xa74058,0x294967,0xe1a95c]
 const assetRoot=new URL('./assets/kenney/',import.meta.url)
+const gingerRoot=new URL('./assets/gingerlight/',import.meta.url)
 const stone=new T.Color(0xcddce8)
 
 export function createVillage(canvas,plan,s,onFirstFrame){
@@ -29,7 +30,7 @@ export function createVillage(canvas,plan,s,onFirstFrame){
  }
  const triangle=new T.Shape().moveTo(-.5,0).lineTo(.5,0).lineTo(0,1).lineTo(-.5,0)
  geometries.roof=new T.ExtrudeGeometry(triangle,{depth:1,bevelEnabled:false}).translate(0,0,-.5)
- const materials=new Map(),batches=new Map(),staticParts=[],notes=[],models=[],hits=[]
+ const materials=new Map(),batches=new Map(),staticParts=[],notes=[],models=[],hits=[],gingerFacades=new Map()
  let zoom=1,alive=true,prev=0,first=true,overview=false,fpsFrames=0,fpsSince=0
  function material(color,lit=false){
   const key=color+':'+lit
@@ -78,7 +79,8 @@ export function createVillage(canvas,plan,s,onFirstFrame){
  }
  function facade(g,theme,stage){
   const roof=theme===0?0x66394e:theme===-1?0x254b48:0x3c4f68
-  const house=theme===0?0xa34f63:theme===-1?0x347461:theme===-2?0x7a7186:paints[design(s,'paint')]
+  const accents={5:0x75547c,7:0x597f7a,8:0x6f8794,9:0x9d5660,10:0x684b78,11:0x4e7764,12:0x8c6858}
+  const house=theme===0?0xa34f63:theme===-1?0x347461:theme===-2?0x7a7186:stage<5?accents[theme]||paints[design(s,'paint')]:paints[design(s,'paint')]
   const tall=theme<=0||theme>=8
   const h=tall?1.48:1.14
   groundShadow(g,2.52,2.15)
@@ -107,6 +109,13 @@ export function createVillage(canvas,plan,s,onFirstFrame){
    box(g,theme===-1?0x336a5c:0x5b4a64,0,1.26,.78,1.52,.15,.39)
    for(let i=0;i<7;i++)box(g,i%2?0xeedcaa:0xb46c69,(i-3)*.21,1.25,1.001,.21,.085,.04)
   }
+  if(theme===5||theme===9||theme===10){
+   for(const x of [-.86,.86])box(g,theme===5?gold:0xffdfb3,x,h*.54,.797,.097,h,.12)
+   box(g,theme===5?gold:0xffdfb3,0,h+.16,.837,1.91,.14,.21)
+   if(theme===5)part(g,'ring',gold,0,h+.37,.846,.31,.31,.31,0,true)
+   else part(g,'roof',theme===9?0xfbe0ba:0xbd8d98,0,h+.2,.846,1.32,.4,.11)
+  }
+  if(theme===7)for(const x of [-.54,0,.54])part(g,'box',ice,x,1.16,.795,.42,.61,.04,0,true)
   if(stage>=5){
    const furnishings=anchor(g);furnishings.userData.phase=5
    box(furnishings,0xc18a64,-.61,.28,.83,.40,.24,.19)
@@ -119,6 +128,15 @@ export function createVillage(canvas,plan,s,onFirstFrame){
    for(let i=0;i<9;i++)part(decorations,'ball',i%2?gold:0xffa7b0,(i-4)*.21,h+.13-.1*Math.sin(i/8*Math.PI),.85,.065,.065,.065,0,true)
    parcel(decorations,.6,.9)
   }
+ }
+ function gingerFacade(group,theme,stage,{small=false}={}){
+  const key=[0,9,10].includes(theme)?'hall':theme===7?'conservatory':[-1,-2,5].includes(theme)?'shop':'cottage'
+  const holder=anchor(group,0,0,small?-.45:0)
+  holder.userData.dynamic=true
+  holder.scale.setScalar(small?([5,7,9,10].includes(theme)?.78:.57):1)
+  facade(holder,theme,stage)
+  if(!gingerFacades.has(key))gingerFacades.set(key,[])
+  gingerFacades.get(key).push(holder)
  }
  function habitat(g,n,stage){
   groundShadow(g,2.6,2.3)
@@ -203,11 +221,13 @@ export function createVillage(canvas,plan,s,onFirstFrame){
    }
    if(stage>=2)crate(group,-.85,.62,3)
    if(stage>=3){box(group,0xc28a69,-.72,.4,-.53,.09,.8,.09);box(group,0xc28a69,.72,.7,-.53,.09,1.4,.09);box(group,0xc28a69,0,.83,-.53,1.5,.10,.10)}
+   // The township's price office is present before the student's project is built.
+   gingerFacade(group,n,0,{small:true})
   }else if(plot&&[1,2,3,4,6,7].includes(n))habitat(group,n,stage)
   else if(p.id==='lantern'){
    tree(group,0,0,1.4);crate(group,-.45,.44,3);parcel(group,.41,.51)
   }else{
-   facade(group,plot?n:p.id==='shop'?-1:p.id==='bank'?-2:0,stage)
+   gingerFacade(group,plot?n:p.id==='shop'?-1:p.id==='bank'?-2:0,stage)
    if(plot&&n>=8){
     for(let j=0;j<3;j++){
      const performer=person(coats[j],.36)
@@ -252,6 +272,23 @@ export function createVillage(canvas,plan,s,onFirstFrame){
   matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));mesh.computeBoundingSphere();scene.add(mesh)
  }
  const loader=new GLTFLoader()
+ for(const [name,holders] of gingerFacades)loader.load(new URL(name+'.glb',gingerRoot).href,gltf=>{
+  if(!alive){disposeModel(gltf.scene);return}
+  const bounds=new T.Box3().setFromObject(gltf.scene)
+  const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3())
+  const scale=Math.min(2.03/size.x,1.55/size.z,2.48/size.y)
+  gltf.scene.scale.setScalar(scale)
+  gltf.scene.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale)
+  for(const mesh of allMeshes(gltf.scene)){
+   if(s.paint&&mesh.material.name==='baked gingerbread')mesh.material.color.lerp(new T.Color(paints[design(s,'paint')]),.55)
+   models.push(mesh)
+  }
+  for(const holder of holders){holder.clear();holder.add(gltf.scene.clone(true))}
+  const loaded=(canvas.dataset.gingerlight||'').split(' ').filter(Boolean)
+  canvas.dataset.gingerlight=[...loaded,name].sort().join(' ')
+  prev=0
+  onFirstFrame?.()
+ },undefined,()=>{})
  function asset(name,places,fallback){
   loader.load(new URL(name,assetRoot).href,gltf=>{
    if(!alive){disposeModel(gltf.scene);return}

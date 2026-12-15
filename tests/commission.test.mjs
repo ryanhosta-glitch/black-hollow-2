@@ -7,6 +7,23 @@ import {check,status,matches} from '../north_pole/commission/questions.mjs'
 import {overview,config,encode,decode,keyFor,visitRules} from '../north_pole/commission/model.mjs'
 import {profile} from './commission-profile.mjs'
 import {helpKey,learningHelp,missionState,studentReview} from '../north_pole/commission/student-route.mjs'
+import {interiorPlan,roomDoor,roomGrid} from '../north_pole/commission/interior-plan.mjs'
+
+test('village interiors have distinct reachable counters and displays',()=>{
+ const ids=['hall','shop','bank',...Array.from({length:12},(_,i)=>String(i+1))]
+ const rooms=ids.map(interiorPlan)
+ assert.equal(new Set(rooms.map(room=>room.title)).size,15)
+ for(const room of rooms)for(const destination of [room.counter,room.exhibitTile]){
+  const walk=roomGrid.route(roomDoor,destination,room.blocked)
+  assert.ok(walk?.length,room.title)
+  assert.ok(walk.every(tile=>!room.blocked.has(tile)),room.title)
+  assert.equal(roomGrid.near(walk.at(-1),destination),true)
+ }
+ assert.equal(interiorPlan('9').architecture,'hall')
+ assert.equal(interiorPlan('7').architecture,'conservatory')
+ assert.equal(interiorPlan('0'),null)
+ assert.equal(interiorPlan('constructor'),null)
+})
 
 test('published student codes, signatures and reports survive later classroom editions',()=>{
  const newer={catalogVersion:'2027-01-class',catalogDate:'2027-01-01',goods:'17',care:'14',product_AN01_price:'30'}

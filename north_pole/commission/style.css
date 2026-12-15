@@ -338,3 +338,17 @@ main.village-page{padding:0;border-color:#b39568;background:#172c38;color:#fff0d
 .checked-count{margin:.5rem 0}
 @media(max-width:650px){header:has(.student-nav){position:sticky}.mission-top:has(.class-work-order){grid-template-columns:1fr}.student-more .actions{position:fixed;right:.5rem}}
 @media print{.mission-strip{display:none}}
+
+.room-visit-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(16rem,1fr);gap:1rem;align-items:start}
+.room-walk{position:relative;overflow:hidden;border-radius:.7rem;background:#344d62;color:#fff1d5}
+.room-walk canvas{display:block;width:100%;height:clamp(275px,48vh,580px);touch-action:manipulation}
+.room-walk canvas[hidden]{display:none}
+.room-render-status{margin:.8rem;color:#fff1d5}
+.room-arrows{display:flex;flex-wrap:wrap;gap:.4rem;padding:.55rem}
+.room-arrows button{min-width:44px;min-height:44px}
+.room-guide{padding:.9rem;border:1px solid #977349;border-radius:.65rem}
+.room-guide p:first-child{margin-top:0}
+.room-counter{border-top:1px solid #a58a65;margin-top:.65rem;padding-top:.55rem}
+.room-counter h2{margin:.3rem 0}
+.room-visit [data-room-prices]{margin-top:1.3rem}
+@media(max-width:760px){.room-visit-grid{grid-template-columns:1fr}.room-walk canvas{height:340px}}
