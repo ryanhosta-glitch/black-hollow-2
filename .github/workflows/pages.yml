@@ -80,6 +80,9 @@ jobs:
           cp index.html casa_game.html casa_admin.html _site/
           cp -R casa_game casa_admin _site/
           cp -R north_pole _site/
+          mkdir -p _site/node_modules/three/build
+          cp node_modules/three/LICENSE _site/node_modules/three/
+          cp node_modules/three/build/three.module.js _site/node_modules/three/build/
           touch _site/.nojekyll
           node --input-type=module -e 'import {writeFileSync} from "node:fs"; writeFileSync("_site/release-build.json",JSON.stringify({commit:process.env.RELEASE_SHA,archivesRebuilt:false,mode:"Haunted Midway Beta release or recorded rollback"},null,2)+"\n")'
           sha256sum --check /tmp/release-archives.sha256

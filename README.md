@@ -21,3 +21,5 @@ See [the Game guide](CASA_GAME_README.md), [House Office guide](casa_admin/READM
 ## Historical engine
 
 The pre-CASA v8 engine is retained in `archive/black-hollow-v8.html` for reference. It and its old root assets are not deployed. `npm run test:legacy` runs its historical source checks separately. The explicit option to resume an existing original investigation save in the current Game remains supported; it is independent of that retired standalone engine.
+
+See [The True Cost](north_pole/commission/README.md) for Christmas House setup, classroom research approvals, local saves and review.
