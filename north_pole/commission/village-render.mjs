@@ -128,7 +128,7 @@ export function createVillage(canvas,plan,s,onFirstFrame){
     const water=part(g,'cylinder',0x4f8fac,0,.108,0,2.01,.08,1.56)
     for(let n=0;n<3;n++){
      const ring=part(g,'ring',0xbde5ed,0,.157,0,.38+n*.3,.38+n*.3,.38+n*.3,0,true)
-     ring.rotation.x=-Math.PI/2
+     ring.rotation.x=-Math.PI/2;ring.userData.dynamic=true
      notes.push(t=>{ring.scale.setScalar((.37+n*.38)*(.95+.07*Math.sin(t/440+n)))})
     }
     notes.push(t=>{water.material.color.setHex(0x588ea8).lerp(stone,(Math.sin(t/900)+1)*.035)})
@@ -145,7 +145,7 @@ export function createVillage(canvas,plan,s,onFirstFrame){
    facade(barn,n,stage)
   }
   if(stage>=6)for(let i=0;i<3;i++){
-   const bird=anchor(g,.45-i*.42,.17,.29);bird.userData.phase=6
+   const bird=anchor(g,.45-i*.42,.17,.29);bird.userData.phase=6;bird.userData.dynamic=true
    const plumage=n===1?0xcf8368:n===3?0xb65c48:0xfff4e1
    ball(bird,plumage,0,.1,0,.34,.24,.41)
    ball(bird,plumage,.09,n===7?.32:.23,.15,.17,.18,.17)
@@ -211,20 +211,20 @@ export function createVillage(canvas,plan,s,onFirstFrame){
    if(plot&&n>=8){
     for(let j=0;j<3;j++){
      const performer=person(coats[j],.36)
-     performer.body.userData.phase=6;group.add(performer.body);performer.body.position.set((j-1)*.53,.02,.99)
+     performer.body.userData.phase=6;performer.body.userData.dynamic=true;group.add(performer.body);performer.body.position.set((j-1)*.53,.02,.99)
      notes.push(t=>{performer.body.rotation.y=.16*Math.sin(t/450+j);performer.body.position.y=.025+.025*Math.sin(t/230+j)})
     }
    }
   }
   if(stage>=4&&n!==7&&(!plot||![1,2,3,4,6].includes(n))){
    const smoke=ball(group,0xc6c3d4,.61,2.52,-.38,.24,.26,.23)
+   smoke.userData.dynamic=true
    notes.push(t=>{const drift=(t/1600)%1;smoke.position.y=2.48+drift*.42;smoke.position.x=.64+drift*.24})
   }
-  // Batch ground, unfinished plots, and masonry. Keep animated actors in their own scene groups.
-  if(plot&&stage>=4)scene.add(group)
-  else if(!plot&&p.id!=='lantern')scene.add(group)
-  else staticParts.push(group)
+  // Batch finished walls and decorations as well as empty lots. Keep the moving parts
+  // in a carrier with the same origin so their animation stays in local coordinates.
   if(plan.focusId===p.id&&stage===7){
+   scene.add(group)
    let started=0
    const pieces=[]
    group.traverse(o=>{if(o.userData.phase)pieces.push(o)})
@@ -234,6 +234,13 @@ export function createVillage(canvas,plan,s,onFirstFrame){
     group.scale.y=Math.min(1,.72+seconds*.71)
     for(const piece of pieces)piece.visible=seconds>=(piece.userData.phase-4)*.42
    })
+  }else{
+   const moving=group.children.filter(obj=>obj.userData.dynamic)
+   if(moving.length){
+    const carrier=anchor(scene,group.position.x,group.position.y,group.position.z)
+    carrier.add(...moving)
+   }
+   staticParts.push(group)
   }
   const hit=new T.Mesh(geometries.box,material(0xffffff))
   hit.position.set(p.x,.87,p.z);hit.scale.set(2.35,1.75,2.24);hit.userData.loc=p

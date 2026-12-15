@@ -265,7 +265,7 @@ try{
  await page.getByRole('link',{name:/Black Hollow/}).click()
  await page.locator('#storyChoice').waitFor()
  await page.route('**/classroom.json',r=>r.fulfill({json:{off1:'yes',care:'10',calculator:'no',evidence2:'yes',links2:'https://example.org/teacher-test'}}))
- await page.goto(base+path);await open()
+ await page.goto(base+path);await open('NewRules')
  assert.ok(await page.locator('[data-action="gift:1"]').isDisabled())
  await workshop()
  await click('day:2');await click('step:1')
