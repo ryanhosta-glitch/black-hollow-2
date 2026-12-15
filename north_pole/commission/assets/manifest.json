@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "name": "Snow-covered fir, standing lantern, and wrapped cube present",
+      "creator": "Kenney",
+      "source": "https://kenney.nl/assets/holiday-kit",
+      "downloadMirror": "https://github.com/shorepine/kenney/tree/main/3d/holiday",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "files": ["kenney/tree-snow-a.glb", "kenney/lantern.glb", "kenney/present-a-cube.glb", "kenney/Textures/colormap.png"],
+      "modifications": "Unmodified model files and color atlas. Runtime placement, scale and render instancing."
+    },
+    {
+      "name": "Village terrain, architecture, characters, animals, interface and environmental animation",
+      "creator": "BlackHollow project",
+      "source": "../village-render.mjs",
+      "license": "Original project assets",
+      "files": ["../village-render.mjs", "../art.mjs", "../parlor.mjs", "../progression.mjs"],
+      "modifications": "Original procedural mesh, shape and SVG work."
+    },
+    {
+      "name": "Christmas soundtrack and effects",
+      "creator": "See soundtrack manifest",
+      "source": "audio/christmas/manifest.json",
+      "license": "See individual entries",
+      "files": ["audio/christmas/manifest.json", "audio/christmas/licenses/PROVENANCE.md"],
+      "modifications": "Original performances and timbre arrangements with offline audio rendering."
+    }
+  ]
+}

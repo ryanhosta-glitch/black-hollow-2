@@ -1,4 +1,5 @@
 import {days} from './content.mjs'
+import {classroomProduct,pricedProduct} from './catalog.mjs'
 export const sum=(a,key)=>a.reduce((s,r)=>s+r[key],0)
 export const money=c=>(c/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
 export function read(input,unit=''){
@@ -22,6 +23,13 @@ export function alternatives(d){
 }
 export function sampleOffer(d,i,c,alt=false){
  const x=spec(i,c),data=simulated(x)
+ if(c.catalogVersion){
+  const product=pricedProduct(offerProduct(d,i,alt),c)
+  return {vendor:product.vendor,product:product.name,price:product.price,pack:product.pack,source:'Catalog',
+   date:product.date,ship:'0',discount:d.n===5&&i===d.focus&&alt?'5':'0',
+   url:product.url,dimensions:product.dimensions,catalogId:product.id,pricing:product.pricing,
+   basis:alt&&[8,11].includes(d.n)?'once':x.basis}
+ }
  if(!alt)return data
  const purchase=[8,11].includes(d.n)
  const bulk=['Food','Construction','Water','Equipment'].includes(x.category)
@@ -31,6 +39,17 @@ export function sampleOffer(d,i,c,alt=false){
  data.price=c[i.id+'Bprice']||String(roundDiv(fixed(x.price)*factor,100)/100)
  data.pack=c[i.id+'Bpack']||(bulk?String(fixed(x.pack,5)*2/1e5):x.pack)
  return data
+}
+export function offerProduct(d,item,alt=false){
+ if(!alt&&item.product)return item.product
+ if(alt&&d.shop)return d.shop
+ const bulk=['Food','Construction','Water','Equipment'].includes(item.category)
+ const purchase=[8,11].includes(d.n)
+ const faculty=alt&&purchase
+ const price=alt?String(roundDiv(fixed(item.price)*(purchase?(d.n===11?1800:375):bulk?175:115),100)/100):item.price
+ const pack=alt&&bulk?String(fixed(item.pack,5)*2/1e5):item.pack
+ const name=faculty?'Buy the full '+item.name.toLowerCase()+' set':item.name+(alt?(bulk?' · larger pack':' · alternate quote'):'')
+ return classroomProduct('BH-'+item.id.toUpperCase()+(alt?'-B':''),name,price,pack,item.unit,item.name)
 }
 export function spec(item,c){
  const id=item.id
@@ -42,11 +61,11 @@ export function simulated(item){
 export const taxClass=cat=>['Services','Transportation','Labor'].includes(cat)?'service':['Maintenance','Rental','Water'].includes(cat)?'other':'goods'
 export function quote(d,item,s,c,alt=false){
  const x=spec(item,c),id=x.id+(alt?'B':'')
- const fields=Object.fromEntries(['vendor','product','url','price','pack','ship','date','notes','source','discount','dimensions','basis'].map(k=>[k,(s[id+k]||'').trim()]))
+ const fields=Object.fromEntries(['vendor','product','url','price','pack','ship','date','notes','source','discount','dimensions','basis','catalogId','pricing'].map(k=>[k,(s[id+k]||'').trim()]))
  let {price,pack,ship,discount,vendor,product,date,source,url}=fields
  const basis=alt&&alternatives(d).includes(fields.basis)?fields.basis:x.basis
  const p=fixed(price),size=fixed(pack,5),shipping=fixed(ship||0),off=fixed(discount||0),tax=fixed(c[taxClass(x.category)]||0)
- if(!(vendor&&product&&/^\d{4}-\d\d-\d\d$/.test(date)&&Number.isFinite(Date.parse(date))&&['Simulation','Teacher','Research'].includes(source)&&(!url||validURL(url))&&(source!=='Research'||url||fields.notes)&&p>=0&&p<=100000000&&size>0&&shipping>=0&&off>=0&&off<=10000&&tax>=0&&tax<=10000))return null
+ if(!(vendor&&product&&/^\d{4}-\d\d-\d\d$/.test(date)&&Number.isFinite(Date.parse(date))&&['Simulation','Teacher','Research','Catalog'].includes(source)&&(!url||validURL(url))&&(source!=='Research'||url||fields.notes)&&p>=0&&p<=100000000&&size>0&&shipping>=0&&off>=0&&off<=10000&&tax>=0&&tax<=10000))return null
  if(['each','kit','pair','sheet','trip','tile','show','visit','job'].includes(x.unit)&&size%100000)return null
  if(size<1||p*1e5/size>1e12)return null
  const category=alt&&x.category==='Rental'&&basis==='once'?'Equipment':x.category

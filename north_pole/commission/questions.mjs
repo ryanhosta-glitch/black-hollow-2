@@ -113,7 +113,7 @@ export function questions(d,{a,b,rows,total},c){
  break
  }
  usd('divide','Offer A · price per '+a.unit+' of '+a.name+' before fees?',a.unitPrice,money(a.p)+' ÷ '+a.pack,[a])
- if(n<=3)usd('divide','A · price per ounce of feed before fees?',roundDiv(a.p*1e5,a.size*16),money(a.p)+' ÷ ('+a.pack+' × 16)',[a])
+ if(n<=3){const feed=n===1&&d.catalog?food:a;usd('divide',d.catalog?'Price per ounce of feed before fees?':'A · price per ounce of feed before fees?',roundDiv(feed.p*1e5,feed.size*16),money(feed.p)+' ÷ ('+feed.pack+' × 16)',[feed])}
  packs('A · whole packages for '+a.need+' '+a.unit+' across '+repeats+' deliveries at '+a.pack+' per package?',a.packages,a.need+' ÷ '+a.pack+' rounded up')
  q('add','A · unused amount after meeting that demand?',a.unused,a.packages+' × '+a.pack+' − '+a.need,a.unit,5)
  if(![1,3,8,12].includes(n))usd('percent','A · sales tax after discount?',a.sales,'('+money(a.extended)+' − '+money(a.savings)+') × '+a.rate/100+'%',[a])
@@ -121,7 +121,17 @@ export function questions(d,{a,b,rows,total},c){
  q('compare','Which full offer costs less including fees?',a.total===b.total?'Equal':a.total<b.total?'A':'B',money(a.total)+' vs '+money(b.total),'',0,[a,b],['A','B','Equal'])
  const others=rows.filter(r=>r.id!==a.id&&r.id!==b.id)
  const rest=others.reduce((v,r)=>v+r.total,0)
- usd('add','Budget check · Use offer A even if you intend to pick B. The other items together cost '+money(rest)+' after fees. What is the entire investigation cost with A, including its tax and shipping?',rest+a.total,money(rest)+' + '+money(a.total),[...others,a])
+ const budget=d.catalog?'Add each delivered line above. Use offer A for the comparison item. What is the total purchase order?':'Budget check · Use offer A even if you intend to pick B. The other items together cost '+money(rest)+' after fees. What is the entire investigation cost with A, including its tax and shipping?'
+ usd('add',budget,rest+a.total,d.catalog?[...others,a].map(r=>money(r.total)).join(' + '):money(rest)+' + '+money(a.total),[...others,a])
+ if(d.catalog&&n===1){
+  const lumber=rows.find(r=>r.id==='d1i5')
+  usd('product','Place the lumber order. What do '+lumber.packages+' packs of framing boards cost at '+money(lumber.p)+' each before fees?',lumber.extended,lumber.packages+' × '+money(lumber.p),[lumber])
+ }
+ if(d.catalog&&n===12){
+  const van=rows.findLast(r=>r.category==='Transportation')
+  usd('product','Book the equipment van. What do '+van.need+' trips cost at '+money(van.p)+' for '+van.pack+' trip packages?',van.extended,van.packages+' × '+money(van.p),[van])
+ }
+
  return out
 }
 export function matches(q,v){

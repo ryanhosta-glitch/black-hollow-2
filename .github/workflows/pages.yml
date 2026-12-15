@@ -81,6 +81,9 @@ jobs:
           cp -R casa_game casa_admin _site/
           cp -R north_pole _site/
           mkdir -p _site/node_modules/three/build
+          mkdir -p _site/node_modules/three/examples/jsm/{loaders,utils}
+          cp node_modules/three/examples/jsm/loaders/GLTFLoader.js _site/node_modules/three/examples/jsm/loaders/
+          cp node_modules/three/examples/jsm/utils/BufferGeometryUtils.js _site/node_modules/three/examples/jsm/utils/
           cp node_modules/three/LICENSE _site/node_modules/three/
           cp node_modules/three/build/three.module.js _site/node_modules/three/build/
           touch _site/.nojekyll

@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "tracks": [
+    {
+      "id": "twelve",
+      "title": "The Twelve Days of Christmas",
+      "composer": "Traditional / Frederic Austin",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://imslp.org/wiki/Twelve_Days_of_Christmas_(Austin,_Frederic)",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/twelve.mid",
+      "audio": "music/twelve.mp3",
+      "duration": 45.306,
+      "locations": [
+        "parlor",
+        "village"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "deck",
+      "title": "Deck the Halls",
+      "composer": "Traditional",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://doi.org/10.3288/1/book2",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/deck.mid",
+      "audio": "music/deck.mp3",
+      "duration": 75.846,
+      "locations": [
+        "shop",
+        "village",
+        "celebration"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "jingle",
+      "title": "Jingle Bells",
+      "composer": "James Lord Pierpont",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://doi.org/10.3288/1/book2",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/jingle.mid",
+      "audio": "music/jingle.mp3",
+      "duration": 70.391,
+      "locations": [
+        "village",
+        "shop",
+        "celebration"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "wenceslas",
+      "title": "Good King Wenceslas",
+      "composer": "Traditional",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://doi.org/10.3288/1/book2",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/wenceslas.mid",
+      "audio": "music/wenceslas.mp3",
+      "duration": 89.862,
+      "locations": [
+        "village",
+        "parlor"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "tree",
+      "title": "O Christmas Tree",
+      "composer": "Traditional",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://doi.org/10.3288/1/book2",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/tree.mid",
+      "audio": "music/tree.mp3",
+      "duration": 89.53,
+      "locations": [
+        "parlor",
+        "village"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "wish",
+      "title": "We Wish You a Merry Christmas",
+      "composer": "Traditional",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://doi.org/10.3288/1/book2",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/wish.mid",
+      "audio": "music/wish.mp3",
+      "duration": 58.09,
+      "locations": [
+        "finale",
+        "celebration",
+        "shop"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "bells",
+      "title": "Carol of the Bells (Shchedryk)",
+      "composer": "Mykola Leontovych",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://imslp.org/wiki/Carol_of_the_Bells_(Leontovych,_Mykola)",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/bells.mid",
+      "audio": "music/bells.mp3",
+      "duration": 41.605,
+      "locations": [
+        "evening",
+        "village"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "wassail",
+      "title": "Here We Come A-Wassailing",
+      "composer": "Traditional",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://doi.org/10.3288/1/book2",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/wassail.mid",
+      "audio": "music/wassail.mp3",
+      "duration": 50.315,
+      "locations": [
+        "village",
+        "shop"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "gentlemen",
+      "title": "God Rest Ye Merry, Gentlemen",
+      "composer": "Traditional",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://doi.org/10.3288/1/book2",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/gentlemen.mid",
+      "audio": "music/gentlemen.mp3",
+      "duration": 87.389,
+      "locations": [
+        "evening",
+        "parlor",
+        "quest"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "holly",
+      "title": "The Holly and the Ivy",
+      "composer": "Traditional",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://doi.org/10.3288/1/book2",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/holly.mid",
+      "audio": "music/holly.mp3",
+      "duration": 51.187,
+      "locations": [
+        "parlor",
+        "village"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "sugar",
+      "title": "Dance of the Sugar Plum Fairy",
+      "composer": "Pyotr Ilyich Tchaikovsky",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://imslp.org/wiki/The_Nutcracker_(ballet),_Op.71_(Tchaikovsky,_Pyotr)",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/sugar.mid",
+      "audio": "music/sugar.mp3",
+      "duration": 23.894,
+      "locations": [
+        "quest",
+        "shop",
+        "evening"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "greensleeves",
+      "title": "Greensleeves",
+      "composer": "Traditional",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://doi.org/10.3288/1/book2",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/greensleeves.mid",
+      "audio": "music/greensleeves.mp3",
+      "duration": 126.934,
+      "locations": [
+        "parlor",
+        "quest",
+        "evening"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "auld",
+      "title": "Auld Lang Syne",
+      "composer": "Traditional",
+      "arranger": "BlackHollow original instrumental arrangement",
+      "source": "https://doi.org/10.3288/1/book2",
+      "license": "Original project arrangement of public-domain music",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/auld.mid",
+      "audio": "music/auld.mp3",
+      "duration": 92.072,
+      "locations": [
+        "finale",
+        "evening",
+        "parlor"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "march",
+      "title": "March from The Nutcracker",
+      "composer": "Pyotr Ilyich Tchaikovsky",
+      "arranger": "Stepan Esipoff / Clefsight transcription; BlackHollow timbre and excerpt edit",
+      "source": "https://clefsight.com/pieces/tchaikovsky-march-from-the-nutcracker-acab48",
+      "license": "CC0-1.0 transcription; public-domain composition and arrangement",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/march.mid",
+      "audio": "music/march.mp3",
+      "duration": 89.375,
+      "locations": [
+        "celebration",
+        "village"
+      ],
+      "volume": 0.58
+    },
+    {
+      "id": "waltz",
+      "title": "Waltz of the Flowers",
+      "composer": "Pyotr Ilyich Tchaikovsky",
+      "arranger": "Stepan Esipoff / Clefsight transcription; BlackHollow timbre and excerpt edit",
+      "source": "https://clefsight.com/pieces/tchaikovsky-waltz-of-the-flowers-from-the-nutcracker-16f626",
+      "license": "CC0-1.0 transcription; public-domain composition and arrangement",
+      "attribution": "Credits in the soundtrack manifest",
+      "midi": "midi/waltz.mid",
+      "audio": "music/waltz.mp3",
+      "duration": 157.397,
+      "locations": [
+        "finale",
+        "village"
+      ],
+      "volume": 0.58
+    }
+  ],
+  "sounds": [
+    {
+      "id": "wind",
+      "file": "ambient/wind.mp3",
+      "duration": 6.0,
+      "kind": "ambient",
+      "creator": "BlackHollow procedural sound design",
+      "license": "Original project asset"
+    },
+    {
+      "id": "hearth",
+      "file": "ambient/hearth.mp3",
+      "duration": 6.0,
+      "kind": "ambient",
+      "creator": "BlackHollow procedural sound design",
+      "license": "Original project asset"
+    },
+    {
+      "id": "water",
+      "file": "ambient/water.mp3",
+      "duration": 6.0,
+      "kind": "ambient",
+      "creator": "BlackHollow procedural sound design",
+      "license": "Original project asset"
+    },
+    {
+      "id": "step",
+      "file": "effects/step.mp3",
+      "duration": 0.22,
+      "kind": "effects",
+      "creator": "BlackHollow procedural sound design",
+      "license": "Original project asset"
+    },
+    {
+      "id": "bell",
+      "file": "effects/bell.mp3",
+      "duration": 0.71,
+      "kind": "effects",
+      "creator": "BlackHollow procedural sound design",
+      "license": "Original project asset"
+    },
+    {
+      "id": "page",
+      "file": "effects/page.mp3",
+      "duration": 0.33,
+      "kind": "effects",
+      "creator": "BlackHollow procedural sound design",
+      "license": "Original project asset"
+    },
+    {
+      "id": "coins",
+      "file": "effects/coins.mp3",
+      "duration": 0.48,
+      "kind": "effects",
+      "creator": "BlackHollow procedural sound design",
+      "license": "Original project asset"
+    },
+    {
+      "id": "build",
+      "file": "effects/build.mp3",
+      "duration": 0.65,
+      "kind": "effects",
+      "creator": "BlackHollow procedural sound design",
+      "license": "Original project asset"
+    },
+    {
+      "id": "complete",
+      "file": "effects/complete.mp3",
+      "duration": 1.38,
+      "kind": "effects",
+      "creator": "BlackHollow procedural sound design",
+      "license": "Original project asset"
+    },
+    {
+      "id": "bird",
+      "file": "effects/bird.mp3",
+      "duration": 0.69,
+      "kind": "effects",
+      "creator": "BlackHollow procedural sound design",
+      "license": "Original project asset"
+    },
+    {
+      "id": "goose",
+      "file": "effects/goose.mp3",
+      "duration": 0.57,
+      "kind": "effects",
+      "creator": "BlackHollow procedural sound design",
+      "license": "Original project asset"
+    },
+    {
+      "id": "hen",
+      "file": "effects/hen.mp3",
+      "duration": 0.62,
+      "kind": "effects",
+      "creator": "BlackHollow procedural sound design",
+      "license": "Original project asset"
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+import {tileGrid} from './tile-grid.mjs'
+
 // Each square is one workstation or a walkable tile. The gate stays clear.
 export const gate=38
 export const furniture=[
@@ -6,21 +8,7 @@ export const furniture=[
  ['tree','Trim the tree',31],['piano','Play a carol',16],['basket','Care for Pip',32],
  ['lamp','Light the lantern',27,1],['gift','Wrap a present',26,3],['snowman','Build a snowman',39,6]
 ]
-export const tiles=Array.from({length:48},(_,i)=>i)
-export const near=(a,b)=>Math.abs(a%8-b%8)+Math.abs((a>>3)-(b>>3))===1
-export function route(start,target,occupied){
- const paths=[[start]],seen=new Set([start])
- for(const path of paths){
-  const here=path.at(-1)
-  if(occupied.has(target)?near(here,target):here===target)return path.slice(1)
-  for(const next of tiles){
-   if(!seen.has(next)&&near(here,next)&&!occupied.has(next)){
-    paths.push([...path,next]);seen.add(next)
-   }
-  }
- }
- return null
-}
+export const {tiles,near,route}=tileGrid(8,6)
 export function valid(layout){
  const cells=Object.values(layout),blocked=new Set(cells)
  if(cells.length!==blocked.size||blocked.has(gate)||cells.some(x=>!tiles.includes(x)))return false
