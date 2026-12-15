@@ -92,7 +92,7 @@ export function createHollyAudio(onTitle){
   el.preload='auto';el.volume=0
   el.onended=()=>{if(playing?.el===el)play(nextTrack())}
   el.ontimeupdate=()=>{
-   if(playing?.el===el&&!fade&&Number.isFinite(el.duration)&&el.duration-el.currentTime<3.2&&el.currentTime>5)play(nextTrack())
+   if(playing?.el===el&&!fade&&!pending&&Number.isFinite(el.duration)&&el.duration-el.currentTime<3.2&&el.currentTime>5)play(nextTrack())
   }
   try{await el.play()}catch{if(id===serial)pending=null;halt({el});return}
   if(id!==serial){halt({el});return}

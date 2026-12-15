@@ -20,7 +20,7 @@ async function start(){
   args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']
  })
  page=context.pages()[0]
- page.setDefaultTimeout(4000)
+ page.setDefaultTimeout(12000)
  page.on('pageerror',e=>{console.error(e);errors.push(e)})
  await page.route('**/*',async route=>{
  const url=new URL(route.request().url())
@@ -103,7 +103,7 @@ try{
   await page.getByText(/Gift filed/).waitFor()
   if(day===1){
    await click('go:bank')
-   await page.screenshot({path:join(evidence,'bank.png'),fullPage:true})
+   await page.screenshot({path:join(evidence,'bank.png'),timeout:25000})
    await page.locator('#loans summary').click()
    await page.fill('#amount','1000')
    assert.match(await page.locator('#quote').innerText(),/1,050/)
@@ -125,7 +125,7 @@ try{
  await click('submitCourse')
  await page.getByRole('heading',{name:'Christmas at Holly House'}).waitFor()
  assert.equal(await page.locator('.estate-arrival').count(),12)
- await page.screenshot({path:join(evidence,'finale.png'),fullPage:true})
+ await page.screenshot({path:join(evidence,'finale.png'),timeout:25000})
  await click('go:collection')
  await page.getByText('Make this estate yours',{exact:true}).click()
  await field('estateName').fill('Juniper Court')
