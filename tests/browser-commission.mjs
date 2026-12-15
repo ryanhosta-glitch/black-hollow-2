@@ -31,7 +31,13 @@ async function start(){
  catch{await route.abort()}
  })
 }
-const click=a=>page.locator('[data-action="'+a+'"]').first().click()
+// Keyboard activation tests the native button and avoids waiting on unrelated canvas repaints.
+async function click(action){
+ const control=page.locator('[data-action="'+action+'"]').first()
+ await control.waitFor({state:'visible'})
+ assert.ok(await control.isEnabled(),action+' should be available')
+ await control.press('Enter')
+}
 const field=k=>page.locator('[data-key="'+k+'"]')
 const open=async(alias='Elf123')=>{
  await page.getByText('Continue a saved visit',{exact:true}).click()
