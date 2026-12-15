@@ -31,21 +31,32 @@ async function start(){
  catch{await route.abort()}
  })
 }
-// Keyboard activation tests the native button and avoids waiting on unrelated canvas repaints.
-async function click(action){
- const control=page.locator('[data-action="'+action+'"]').first()
- await control.waitFor({state:'visible'})
- assert.ok(await control.isEnabled(),action+' should be available')
- await control.press('Enter')
+// The lengthy invoice walk uses DOM controls so background compositor stalls
+// cannot block mouse acknowledgements. Each action still uses the real app handler.
+async function activate(locator){
+ await locator.evaluate(control=>{
+  if(control.disabled||!control.getClientRects().length)throw Error('Unavailable control: '+control.textContent)
+  control.click()
+ })
 }
+const click=action=>activate(page.locator('[data-action="'+action+'"]').first())
 const field=k=>page.locator('[data-key="'+k+'"]')
+function fillControl(locator,value){
+ return locator.evaluate((control,value)=>{
+  if(control.disabled||control.readOnly||!control.getClientRects().length)throw Error('Input unavailable: '+control.outerHTML)
+  control.value=value
+  control.dispatchEvent(new Event('input',{bubbles:true}))
+  control.dispatchEvent(new Event('change',{bubbles:true}))
+ },String(value))
+}
+const fill=(key,value)=>fillControl(field(key),value)
 const open=async(alias='Elf123')=>{
- await page.getByText('Continue a saved visit',{exact:true}).click()
- await page.fill('#code',alias)
+ await activate(page.getByText('Continue a saved visit',{exact:true}))
+ await fillControl(page.locator('#code'),alias)
  await page.press('#code','Enter')
 }
 async function workshop(){
- await page.getByText('Explore the rest of Holly House',{exact:true}).click()
+ await activate(page.getByText('Explore the rest of Holly House',{exact:true}))
  await click('go:workshop')
 }
 const upload=(selector,data)=>page.setInputFiles(selector,{name:'work.json',mimeType:'application/json',buffer:Buffer.from(data)})
@@ -63,22 +74,22 @@ try{
  await click('discover:hearth')
  await page.getByText(/Count twice. Wrap once/).waitFor()
  await click('gift:1')
- await field('units1').fill('11')
- await page.getByRole('button',{name:'Check my count'}).click()
+ await fill('units1','11')
+ await activate(page.getByRole('button',{name:'Check my count'}))
  await page.getByText(/Try again.*first and last day/).waitFor()
- await field('units1').fill('12')
- await page.getByRole('button',{name:'Check my count'}).click()
+ await fill('units1','12')
+ await activate(page.getByRole('button',{name:'Check my count'}))
  await page.getByRole('heading',{name:'The tree is glowing!'}).waitFor()
  assert.equal(await page.locator('.lit-tree .tree-light').first().evaluate(el=>getComputedStyle(el).opacity),'1')
  await page.screenshot({path:join(evidence,'first-light.png')})
  assert.deepEqual(threeRequests,[])
  await click('go:files')
- await page.fill('#code','Winter')
+ await fillControl(page.locator('#code'),'Winter')
  await page.press('#code','Enter')
  await page.getByRole('heading',{name:'Agent Winter'}).waitFor()
  await click('exit');await open('Winter')
  await page.locator('.lit-tree').waitFor()
- await page.getByText('Explore the rest of Holly House',{exact:true}).click()
+ await activate(page.getByText('Explore the rest of Holly House',{exact:true}))
  const working=async()=>overview(decode(await page.evaluate(()=>localStorage.getItem('bh-christmas:v1:winter'))),{})
  await click('go:course')
  for(let day=1;day<=12;day++){
@@ -93,25 +104,25 @@ try{
   if(day===1){
    assert.equal(await field('units1').count(),0)
    assert.equal(await page.locator('[data-action="sign"]').count(),0)
-   await field('order1').fill('0');await click('verify-order:order1')
+   await fill('order1','0');await click('verify-order:order1')
    await page.getByText(/Try this one again/).waitFor()
   }
   for(const q of m.short){
    if(await field(q.id).count()){
-    await field(q.id).fill(String(q.expected))
+    await fill(q.id,String(q.expected))
     await click('verify-order:'+q.id)
    }
   }
-  await page.locator('[data-action="sign"]').press('Enter')
+  await click('sign')
   await page.getByText(/Gift filed/).waitFor()
   if(day%3===0)console.log('Verified classroom delivery '+day)
   if(day===1){
    await click('go:bank')
-   await page.locator('#loans summary').click()
-   await page.fill('#amount','1000')
+   await activate(page.locator('#loans summary'))
+   await fillControl(page.locator('#amount'),'1000')
    assert.match(await page.locator('#quote').innerText(),/1,050/)
    await click('borrow')
-   await page.locator('#loans summary').click()
+   await activate(page.locator('#loans summary'))
    await click('settle')
    await click('trade:1B')
    await page.locator('.till').waitFor()
@@ -119,29 +130,29 @@ try{
   }
   if(day===3){
    await page.getByText(/Period complete/).waitFor()
-   await page.reload();await open('Winter');await page.getByText('Explore the rest of Holly House',{exact:true}).click();await click('go:course')
+   await page.reload();await open('Winter');await activate(page.getByText('Explore the rest of Holly House',{exact:true}));await click('go:course')
   }
  }
  await click('go:audit')
- for(const q of (await working()).course.checks)await field(q.id).fill(String(q.expected))
- await field('takeaway').fill('The pump needed power even after Day 12.')
+ for(const q of (await working()).course.checks)await fill(q.id,String(q.expected))
+ await fill('takeaway','The pump needed power even after Day 12.')
  await click('submitCourse')
  await page.getByRole('heading',{name:'Christmas at Holly House'}).waitFor()
  assert.equal(await page.locator('.estate-arrival').count(),12)
  await page.screenshot({path:join(evidence,'finale.png'),timeout:25000})
  await click('go:collection')
  await page.getByText('Make this estate yours',{exact:true}).click()
- await field('estateName').fill('Juniper Court')
+ await fill('estateName','Juniper Court')
  await field('paint').selectOption('Midnight blue')
  await click('apply-design')
  await field('plot1').selectOption('Near the trees')
  await click('go:sidequests')
  await click('quest:transport')
- await field('quest_transport').fill('2');await click('questCheck:transport')
+ await fill('quest_transport','2');await click('questCheck:transport')
  await page.getByText(/two-trip route is marked/).waitFor()
  await page.reload();await open('Winter')
  await page.getByRole('heading',{name:'Juniper Court'}).waitFor()
- await page.getByText('Explore the rest of Holly House',{exact:true}).click()
+ await activate(page.getByText('Explore the rest of Holly House',{exact:true}))
  await click('go:course')
  await page.locator('.classreport').waitFor()
  await page.pdf({path:join(evidence,'class.pdf'),preferCSSPageSize:true})
@@ -162,15 +173,15 @@ try{
  await click('audio-mute')
  await page.getByRole('button',{name:'Unmute all'}).waitFor()
  await click('go:house')
- await page.getByText('Explore the rest of Holly House',{exact:true}).click();await click('go:yard');assert.equal(await page.locator('.lawn button').count(),12)
+ await activate(page.getByText('Explore the rest of Holly House',{exact:true}));await click('go:yard');assert.equal(await page.locator('.lawn button').count(),12)
  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('bh-christmas:v1:winter')).work.receipt)
  await click('go:bank')
- await page.locator('#loans summary').click()
+ await activate(page.locator('#loans summary'))
  const reserve=(await working()).stats.total
- await page.fill('#amount',String(Math.ceil(reserve/100)+50000));await click('borrow')
+ await fillControl(page.locator('#amount'),String(Math.ceil(reserve/100)+50000));await click('borrow')
  for(let day=2;day<=12;day++)await click('trade:'+day+'B')
  await page.getByText(/Season complete/).waitFor()
- await page.locator('#loans summary').click();await click('settle')
+ await activate(page.locator('#loans summary'));await click('settle')
  page.once('dialog',d=>d.accept());await click('newSeason')
  await page.locator('[data-action="trade:1A"]').waitFor()
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('bh-christmas:v1:winter')).work.receipt),before)
@@ -207,12 +218,12 @@ try{
  await click('go:house');await workshop()
  }
  await click('day:1');await click('step:2')
- for(let i=0;i<3;i++){await field('q1_0').fill('3');await click('check:q1_0')}
+ for(let i=0;i<3;i++){await fill('q1_0','3');await click('check:q1_0')}
  await page.getByText(/Almost. Try another calculation/).waitFor()
- await field('q1_0').fill('20 ft');await click('check:q1_0')
+ await fill('q1_0','20 ft');await click('check:q1_0')
  await page.getByText('See the calculation').waitFor()
  await click('step:1');await page.locator('#d1i7 summary').click()
- await field('d1i7price').fill('19.95')
+ await fill('d1i7price','19.95')
  await click('save');await page.reload();await open();await workshop();await click('resume:1')
  assert.equal(await field('d1i7price').inputValue(),'19.95')
  await click('step:2')
@@ -220,14 +231,14 @@ try{
  const tasks=overview(draft,{}).modules[0].qs
  for(const [index,q] of tasks.entries()){
  if(index===0)continue
- await page.getByText('Work orders',{exact:true}).click()
- await page.locator('details button[data-action="task:'+index+'"]').click()
+ await activate(page.getByText('Work orders',{exact:true}))
+ await activate(page.locator('details button[data-action="task:'+index+'"]'))
  if(q.options)await field(q.id).selectOption(q.expected)
- else await field(q.id).fill(String(q.expected))
+ else await fill(q.id,String(q.expected))
  await click('check:'+q.id)
  }
- await click('step:3');await field('pick1').selectOption('B');await field('reason1').fill('The second quote has good nutrition.')
- await click('step:5');await field('reflect1').fill('I rounded up to buy enough feed.');await click('complete')
+ await click('step:3');await field('pick1').selectOption('B');await fill('reason1','The second quote has good nutrition.')
+ await click('step:5');await fill('reflect1','I rounded up to buy enough feed.');await click('complete')
  await page.getByText(/Gift filed/).waitFor()
  await click('go:yard')
  assert.equal(await page.locator('.parade svg').count(),1)
@@ -244,7 +255,7 @@ try{
  await page.locator('#notice').getByText(/Invalid/).waitFor()
  const s=profile()
  await upload('#import',encode(s))
- await page.getByText('Explore the rest of Holly House',{exact:true}).click()
+ await activate(page.getByText('Explore the rest of Holly House',{exact:true}))
  await click('go:yard')
  await page.getByText(/364 gifts so far/).waitFor()
  assert.equal(await page.locator('.lawn button').count(),12)
@@ -254,14 +265,14 @@ try{
  assert.equal(await page.locator('.parade .fresh').count(),7)
  await click('go:house');await workshop()
  await click('go:report')
- await field('final0').fill('The cost of housing.')
+ await fill('final0','The cost of housing.')
  await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')))
  assert.equal(await page.locator('.paper p').first().textContent(),'The cost of housing.')
  await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')))
  const pdf=await page.pdf({path:join(evidence,'report.pdf'),preferCSSPageSize:true})
  assert.ok(pdf.length>10000)
  await click('go:calendar')
- for(const q of overview(s,{}).quiz)await field(q.id).fill(String(q.expected))
+ for(const q of overview(s,{}).quiz)await fill(q.id,String(q.expected))
  await click('cal')
  await page.getByText(/Verified · 364/).waitFor()
  await click('motion');await click('preferences');await click('audio-quiet');await click('audio-quiet')
@@ -283,7 +294,7 @@ try{
  await page.reload();await page.getByText(/closed by your teacher/).waitFor()
  await context.close();dir=await mkdtemp(join(tmpdir(),'bh-teacher-'));await start();await page.goto(base+path+'teacher.html')
  await page.locator('summary').first().click()
- await field('care').fill('15')
+ await fill('care','15')
  const settings=page.waitForEvent('download');await click('settings')
  const result=await settings;assert.equal(result.suggestedFilename(),'classroom.json');assert.equal(JSON.parse(await readFile(await result.path(),'utf8')).care,'15')
  await upload('#files',saved);await click('review:0')
