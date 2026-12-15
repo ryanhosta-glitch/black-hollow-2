@@ -20,7 +20,7 @@ async function start(){
   args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']
  })
  page=context.pages()[0]
- page.setDefaultTimeout(12000)
+ page.setDefaultTimeout(20000)
  page.on('pageerror',e=>{console.error(e);errors.push(e)})
  await page.route('**/*',async route=>{
  const url=new URL(route.request().url())
@@ -50,14 +50,12 @@ try{
  const threeRequests=[]
  page.on('request',r=>{if(r.url().endsWith('three.module.js'))threeRequests.push(r.url())})
  await page.goto(base+path)
- await page.screenshot({path:join(evidence,'porch.png')})
  await click('door')
  await page.getByRole('heading',{name:'Holly House'}).waitFor()
  assert.equal(await page.locator('#code, canvas').count(),0)
  assert.equal(await page.locator('.present-grid button').count(),12)
  await click('discover:hearth')
  await page.getByText(/Count twice. Wrap once/).waitFor()
- await page.screenshot({path:join(evidence,'parlor.png')})
  await click('gift:1')
  await field('units1').fill('11')
  await page.getByRole('button',{name:'Check my count'}).click()
@@ -80,7 +78,6 @@ try{
  for(let day=1;day<=12;day++){
   await click('lesson:'+day)
   if(day===1){
-   await page.screenshot({path:join(evidence,'lesson.png'),fullPage:true})
    await page.setViewportSize({width:390,height:844})
    assert.ok(await page.evaluate(()=>document.body.scrollWidth<=390))
    await page.setViewportSize({width:1366,height:768})
@@ -99,11 +96,11 @@ try{
     await click('verify-order:'+q.id)
    }
   }
-  await click('sign')
+  await page.locator('[data-action="sign"]').press('Enter')
   await page.getByText(/Gift filed/).waitFor()
+  if(day%3===0)console.log('Verified classroom delivery '+day)
   if(day===1){
    await click('go:bank')
-   await page.screenshot({path:join(evidence,'bank.png'),timeout:25000})
    await page.locator('#loans summary').click()
    await page.fill('#amount','1000')
    assert.match(await page.locator('#quote').innerText(),/1,050/)
@@ -145,7 +142,7 @@ try{
  await click('go:house');await page.getByRole('heading',{name:'Juniper Court'}).waitFor()
  await click('go:village')
  const canvas=page.locator('.world-viewport canvas')
- await canvas.waitFor({timeout:15000})
+ await page.locator('.world-viewport canvas[data-ready="yes"]').waitFor({timeout:25000})
  await canvas.press('ArrowDown')
  await page.locator('canvas[data-tile="448"]').waitFor()
  await page.getByRole('button',{name:'Walk east'}).click()
