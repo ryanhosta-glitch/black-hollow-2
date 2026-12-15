@@ -10,6 +10,9 @@ on:
         description: Restore the recorded production revision from before Midway Beta
         type: boolean
         default: false
+      certified_commit:
+        description: Use a tested main revision if only this deployment workflow has changed
+        type: string
 permissions:
   contents: read
   actions: read
@@ -37,6 +40,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
           ROLLBACK: ${{ inputs.rollback_midway }}
+          CERTIFIED_COMMIT: ${{ inputs.certified_commit }}
         run: |
           set -euo pipefail
           current_main=$(git rev-parse origin/main)
@@ -50,7 +54,13 @@ jobs:
               exit 0
             fi
           else
-            target="$current_main"
+            target="${CERTIFIED_COMMIT:-$current_main}"
+            [[ "$target" =~ ^[0-9a-f]{40}$ ]] || { echo 'Specify a full commit SHA.'; exit 1; }
+            git merge-base --is-ancestor "$target" "$current_main"
+            git diff --quiet "$target" "$current_main" -- . ':(exclude).github/workflows/pages.yml' || {
+              echo 'The certified revision differs from current main outside this deployment workflow.'
+              exit 1
+            }
             passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/forge-tests.yml/runs?branch=main&head_sha=$target&status=completed&per_page=100" --jq '[.workflow_runs[] | select(.head_sha == "'"$target"'" and .conclusion == "success")] | length')
             test "$passed" -gt 0 || { echo 'This revision has no successful full regression run.'; exit 1; }
           fi
@@ -91,11 +101,56 @@ jobs:
           sha256sum --check /tmp/release-archives.sha256
           sha256sum --check /tmp/release-catalog.sha256
           (cd _site && sha256sum --check /tmp/release-archives.sha256 && sha256sum --check /tmp/release-catalog.sha256)
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
+        id: site
         if: steps.release.outputs.publish == 'true'
         with:
           path: _site
       - name: Deploy
         if: steps.release.outputs.publish == 'true'
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/github-script@v7
+        env:
+          PAGES_ARTIFACT_ID: ${{ steps.site.outputs.artifact_id }}
+        with:
+          script: |
+            const artifact_id = Number(process.env.PAGES_ARTIFACT_ID);
+            if (!Number.isSafeInteger(artifact_id) || artifact_id <= 0) {
+              throw new Error('The site upload returned no artifact ID.');
+            }
+            const wait = () => new Promise(resolve => setTimeout(resolve, 5000));
+            for (let attempt = 0; ; attempt++) {
+              try {
+                const { data: artifact } = await github.rest.actions.getArtifact({ ...context.repo, artifact_id });
+                if (artifact.expired || artifact.name !== 'github-pages' || artifact.workflow_run?.id !== context.runId) {
+                  throw new Error('The artifact does not belong to this release.');
+                }
+                break;
+              } catch (error) {
+                if (error.status !== 404 || attempt >= 11) throw error;
+                await wait();
+              }
+            }
+            const { data: deployment } = await github.request('POST /repos/{owner}/{repo}/pages/deployments', {
+              ...context.repo,
+              artifact_id,
+              pages_build_version: context.sha,
+              oidc_token: await core.getIDToken()
+            });
+            const id = deployment.id ?? deployment.status_url?.split('/').pop() ?? context.sha;
+            const deploymentPath = '/repos/{owner}/{repo}/pages/deployments/{deployment_id}';
+            const params = { ...context.repo, deployment_id: id };
+            core.info(`Requested Pages deployment ${id} for artifact ${artifact_id}.`);
+            for (let attempt = 0; attempt < 120; attempt++) {
+              const { data } = await github.request(`GET ${deploymentPath}`, params);
+              if (data.status === 'succeed') {
+                core.setOutput('page_url', deployment.page_url);
+                return;
+              }
+              if (['deployment_failed', 'deployment_perms_error', 'deployment_content_failed', 'deployment_cancelled', 'deployment_lost'].includes(data.status)) {
+                throw new Error(`Pages reported ${data.status} for deployment ${id}.`);
+              }
+              await wait();
+            }
+            await github.request(`POST ${deploymentPath}/cancel`, params);
+            throw new Error(`Pages deployment ${id} timed out.`);
