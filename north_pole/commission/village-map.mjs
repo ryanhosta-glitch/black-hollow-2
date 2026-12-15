@@ -14,7 +14,7 @@ export function villagePlan(o,s){
   projects[i][0],'gift:'+m.n,constructionStage(m,s),fitForPlot(s,m.n)))
  const locations=[
   plot('house',4,17,'Holly House','go:house'),
-  plot('shop',9,17,'The Merchants','go:catalog'),
+  plot('shop',9,17,'Supply Shop','go:supplies'),
   plot('bank',14,17,'Holly House Bank','go:bank'),
   plot('lantern',19,17,'Lantern Square',next?'gift:'+next:'go:collection'),
   ...projectsOnMap

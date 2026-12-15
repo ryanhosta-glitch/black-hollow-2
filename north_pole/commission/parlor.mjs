@@ -2,6 +2,7 @@ import {design} from './progression.mjs'
 import {art} from './art.mjs'
 import {giftCount} from './course.mjs'
 import {button,esc,field,join} from './ui.mjs'
+import {learningHelp} from './student-route.mjs'
 
 const portrait=`<svg viewBox="0 0 104 104" aria-hidden="true">
  <circle cx="52" cy="52" r="50" fill="#633247" stroke="#edbb72" stroke-width="3"/>
@@ -28,9 +29,9 @@ function packages(o,c){
    (closed?'disabled aria-label="Present '+m.n+', closed by your teacher"':'')+(o.course.next?.n===m.n?' class="next-gift"':''))
  })}</div></section>`
 }
-export function parlor(o,s,c,discovery){
+export function parlor(o,s,c,discovery,current){
  const first=!s.firstLight&&!o.course.count
- const next=o.course.next
+ const next=o.modules[current.day-1]
  const speech=first?(next?'“I promised every gift in the carol. All twelve verses! Help me count what to send. Start with the bright ribbon.”':'“Someone has put all the presents away for now. Come sit by the fire.”'):
   (next?'“Choose another ribbon whenever you’re ready. You can look around first.”':'“You’ve counted every gift. Shall we add up what Christmas costs?”')
  return `<section class="parlor" aria-labelledby="room-title">
@@ -45,12 +46,12 @@ export function parlor(o,s,c,discovery){
    <p class="object-story" role="status" ${discovery?'':'hidden'}>${discovery?esc(discovery):''}</p>
   </div>
   <div class="holly-talk">${portrait}<div><h1 id="room-title">${esc(s.estateName?.trim()||'Holly House')}</h1><p><strong>Aunt Holly</strong> ${speech}</p></div>
-  <div class="room-cta">${next?open(next):o.course.ready?button('go:audit','Add up the invoices'):''}</div></div>
+  <div class="room-cta">${next?first?open(next):button('mission','Continue your gift order →'):o.course.ready?button('mission',s.receipt?'Read your Christmas report':'Add up the invoices'):''}</div></div>
   ${packages(o,c)}
   <div class="room-village-link">${button('go:village','Step out into the village →')}</div>
   <details class="room-tools"><summary>Explore the rest of Holly House</summary><div class="actions">
-   ${button('go:workshop','Walk around in 3D')}${button('go:yard','Visit the snowy yard')}${button('go:course','Open my class plan')}
-   ${button('go:bank','Visit the bank')}${button('go:catalog','Purchasing catalog')}${button('go:collection','My estate & collection')}${button('go:calendar','Delivery calendar')}${button('go:ledger','View expenses')}
+   ${button('go:yard','Visit the snowy yard')}${button('go:course','Open my class plan')}${button('go:supplies','Supply Shop')}${button('go:collection','My estate & collection')}
+   ${c.optionalActivities!=='no'?button('go:workshop','Walk around in 3D')+button('go:bank','Visit the bank')+button('go:calendar','Delivery calendar'):''}
   </div></details></section>`
 }
 
@@ -61,19 +62,20 @@ export function firstGift(s,c,m,reward){
  const markers=join(Array.from({length:13-start},(_,i)=>i+start),day=>`<li>${day}</li>`)
  if(reward)return `<section class="first-reward" aria-labelledby="reward-title"><div class="room-picture lit-tree reward-tree">${art(true)}</div>
   <div class="gift-slip"><h1 id="reward-title">The tree is glowing!</h1><p><strong>${q.formula} = ${q.expected} gift units.</strong> Your count is written on the gift tag.</p>
-  <div class="actions">${button('lesson:'+m.n,'Work out the cost →')}${button('go:house','Explore Holly House')}</div></div></section>`
+  <div class="actions">${button('lesson:'+m.n,m.n===1?'Buy supplies for the pear tree gift →':'Buy supplies for this gift →')}${button('go:house','Explore Holly House')}</div></div></section>`
  const tried=s[q.id+'checked']===s[q.id]&&s[q.id+'tries']
  const hint=c.hints!=='no'&&c.difficulty!=='Challenge'
  return `<section class="first-mission" aria-labelledby="gift-title">
   <div class="gift-slip">
    <div class="eyebrow">Present ${m.n} · A note from Aunt Holly</div><h1 id="gift-title">${esc(m.title)}</h1>
-   <p>${m.n===1?'Wrap one gift of '+label:'Send '+m.n+' gifts of '+esc(label)+' each day'} from Day ${start} through Day 12.</p>
+   <p>${m.n===1?'The bird and its tree share one ribbon. That makes one gift each day':'Send '+m.n+' gifts of '+esc(label)+' each day'} from Day ${start} through Day 12.</p>
    <ol class="delivery-tags" aria-label="Delivery days" start="${start}">${markers}</ol>
    <form id="gift-check">
-    ${field(s,q.id,'How many gift units altogether?',null,'inputmode="numeric" autocomplete="off" required')}
+    ${field(s,q.id,'How many whole gifts will you send?',null,'inputmode="numeric" autocomplete="off" required')}
     <button>Check my count</button>
    </form>
-   <p id="gift-feedback" role="status">${tried?'Try again. '+(hint?esc(q.hint):''):''}</p>
+   <p id="gift-feedback" role="status">${tried&&hint?esc(learningHelp(q)[Number(tried)>1?1:0]):''}</p>
+   ${hint?`<details><summary>Get a hint</summary><p>${esc(learningHelp(q)[0])}</p><details><summary>Show a strategy</summary><p>${esc(learningHelp(q)[1])}</p><details><summary>See an example</summary><p>${esc(learningHelp(q)[2])}</p></details></details></details>`:''}
    ${button('go:house','Back to the parlor')}
   </div></section>`
 }

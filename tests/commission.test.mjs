@@ -6,6 +6,7 @@ import {money,read,calendar,simulated,roundDiv,plan} from '../north_pole/commiss
 import {check,status,matches} from '../north_pole/commission/questions.mjs'
 import {overview,config,encode,decode,keyFor,visitRules} from '../north_pole/commission/model.mjs'
 import {profile} from './commission-profile.mjs'
+import {helpKey,learningHelp,missionState,studentReview} from '../north_pole/commission/student-route.mjs'
 
 test('published student codes, signatures and reports survive later classroom editions',()=>{
  const newer={catalogVersion:'2027-01-class',catalogDate:'2027-01-01',goods:'17',care:'14',product_AN01_price:'30'}
@@ -35,6 +36,36 @@ test('published student codes, signatures and reports survive later classroom ed
  assert.equal(catalog.estateName,'Juniper Court')
  assert.equal(catalog.plot1,'1')
  for(const work of [legacy,catalog])assert.deepEqual(decode(encode(work)),work)
+})
+
+test('guided recovery follows each real order and survives reload without clearing a draft',async()=>{
+ const {commissionDays}=await import('../north_pole/commission/content.mjs')
+ const c={catalogVersion:'2026-12-15',goods:'6'}
+ const s={alias:'GuideTest',catalogPolicy:JSON.stringify(c)}
+ assert.equal(missionState(overview(s,c),s,c).action,'gift:1')
+ s.routeMode='class'
+ for(const day of commissionDays(c)){
+  s.last=String(day.n)
+  prepare(day,s,c,fields)
+  s['pick'+day.n]='A'
+  const questions=overview(s,c).modules[day.n-1].short
+  for(const q of questions){
+   const draft=decode(encode({...s,[q.id]:'1.25'}))
+   const o=overview(draft,c),step=missionState(o,draft,c)
+   assert.equal(step.action,'lesson:'+day.n)
+   assert.equal(step.question,q.id)
+   assert.equal(draft[q.id],'1.25')
+   assert.equal(learningHelp(q).length,3)
+   draft.needsHelp=helpKey(step)
+   assert.equal(studentReview(o,draft,c).askedForHelp,true)
+   s[q.id]=String(q.expected);check(s,q)
+  }
+  s['signed'+day.n]='yes'
+ }
+ assert.equal(missionState(overview(s,c),s,c).action,'go:audit')
+ const live=visitRules(s,{...c,guided:'no',optionalActivities:'no'})
+ assert.equal(live.guided,'no')
+ assert.equal(live.optionalActivities,'no')
 })
 test('two complete purchasing profiles and repeated deliveries',()=>{
  const a=overview(profile(),{}),b=overview(profile(true),{})

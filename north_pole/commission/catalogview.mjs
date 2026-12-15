@@ -16,9 +16,13 @@ export function catalogProducts(c){
 export function sourceLink(url){
  return validURL(url)?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Source ↗</a>`:'<a href="#classroom-quote">Classroom source</a>'
 }
+export function productPicture(item){
+ const glyph={Animals:'🐦',Food:'🌾',Water:'💧',Transportation:'🛷',Construction:'🪵',Bedding:'🌿',Labor:'🎵',Equipment:'🧰',Maintenance:'🧹',Rental:'🧾',Services:'✉️'}[item.category]||'🎁'
+ return `<span class="product-picture" aria-hidden="true">${glyph}</span>`
+}
 export function catalogView(c,teacher){
  const productData=catalogProducts(c)
- return `<h1>${teacher?'Publish a catalog edition':'Holly House purchasing catalog'}</h1>
+ return `<h1>${teacher?'Publish a catalog edition':'Supply Shop · All products'}</h1>
  <p>Edition ${esc(c.catalogVersion||catalogEdition)} · Package prices in USD. Supplier links are optional reading. All information needed to finish the adventure is here.</p>
  <p id="classroom-quote">Holly House classroom prices are fictional quotes for the game. A benchmark divides the published group value into individual units. A reference link may show a different product or price. Verified prices reflect the listed source and location when checked.</p>
  ${teacher?`<div class="grid">${field(c,'catalogVersion','New version')}${field(c,'catalogDate','Publication date',null,'type="date"')}</div>`:''}
@@ -33,7 +37,7 @@ export function itemList(m,c,{totals=false,override}={}){
  const rows=override||m.rows
  return `<p id="classroom-quote">Classroom quotations cover practice supplies and services. Care allowance is ${Number(c.care||7)} days per delivery.</p>
  <div class="scroll"><table><thead><tr><th>Item</th><th>Package price</th><th>Order</th><th>Vendor</th>${totals?'<th>Delivered cost</th>':''}</tr></thead><tbody>
- ${join(rows,r=>`<tr><td>${esc(r.name)}<br><small>${esc(r.catalogId)} · ${esc(r.dimensions)}</small></td>
+ ${join(rows,r=>`<tr><td>${productPicture(r)} ${esc(r.name)}<br><small>${esc(r.catalogId)} · ${esc(r.dimensions)}</small></td>
  <td>${money(r.p)} / ${esc(r.pack)} ${esc(r.unit)}</td><td>${r.packages} packages for ${r.need} ${esc(r.unit)}</td>
  <td>${esc(r.vendor)} · ${sourceLink(r.url)}<br><small>${esc(priceTypes[r.pricing]||r.source)} · ${r.pricing==='reference'?'Price unverified':esc(r.date)}</small></td>
  ${totals?'<td>'+money(r.total)+'</td>':''}</tr>`)}
