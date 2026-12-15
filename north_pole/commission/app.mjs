@@ -300,7 +300,7 @@ main.onchange=async e=>{
  const file=e.target.files[0]
  if(file.size>4000000)throw Error()
  const incoming=decode(await file.text())
- overview(incoming,c)
+ overview(incoming,visitRules(incoming,classroom))
  if(localStorage.getItem(keyFor(incoming.alias))&&!confirm('Replace the saved file for '+incoming.alias+'?'))return
  s=incoming;save();navigate('house')
  }catch{notice('Invalid or unreadable student file. Check the version and browser storage.')}

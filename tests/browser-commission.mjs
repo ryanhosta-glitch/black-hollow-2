@@ -4,6 +4,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
 import {overview,decode,encode} from '../north_pole/commission/model.mjs'
+import {status} from '../north_pole/commission/questions.mjs'
 import {profile} from './commission-profile.mjs'
 const evidence='tests/artifacts/commission'
 await mkdir(evidence,{recursive:true})
@@ -105,6 +106,7 @@ async function verifyPublishedSaves(){
   ['Winter_Elf-02','2026-12-15',1,null,0,0]
  ])
  await page.unroute('**/classroom.json',serveNewer)
+ console.log('Verified published student codes, legacy import and teacher review')
 }
 try{
  await start()
@@ -137,7 +139,8 @@ try{
  await click('exit');await open('Winter')
  await page.locator('.lit-tree').waitFor()
  await activate(page.getByText('Explore the rest of Holly House',{exact:true}))
- const working=async()=>overview(decode(await page.evaluate(()=>localStorage.getItem('bh-christmas:v1:winter'))),{})
+ const savedWinter=async()=>decode(await page.evaluate(()=>localStorage.getItem('bh-christmas:v1:winter')))
+ const working=async()=>overview(await savedWinter(),{})
  await click('go:course')
  for(let day=1;day<=12;day++){
   await click('lesson:'+day)
@@ -155,10 +158,10 @@ try{
    await page.getByText(/Try this one again/).waitFor()
   }
   for(const q of m.short){
-   if(await field(q.id).count()){
-    await fill(q.id,String(q.expected))
-    await click('verify-order:'+q.id)
-   }
+   if(status(await savedWinter(),q)==='Correct')continue
+   await fill(q.id,String(q.expected))
+   await click('verify-order:'+q.id)
+   assert.equal(status(await savedWinter(),q),'Correct','Day '+day+' failed to verify '+q.id)
   }
   await click('sign')
   await page.getByText(/Gift filed/).waitFor()
