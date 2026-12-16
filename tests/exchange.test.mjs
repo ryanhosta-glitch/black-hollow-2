@@ -1,6 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {randomBytes} from 'node:crypto'
+import {once} from 'node:events'
+import {mkdtemp,rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import {act,manage,view,events,enroll,newRoom,sync,value} from '../north_pole/winter/exchange.mjs'
+import {classroom} from '../tools/christmas-exchange.mjs'
 const order=(n,finished=false)=>({cash:30000,bills:500,debt:2500,sales:8000,assets:4000,accuracy:95,finished,plots:[],days:Array.from({length:n},(_,i)=>({n:i+1,demand:[4,1,0,1,0,0,0,1,0]}))})
 test('order demand, revisions, trade limits, correction, dividends and loans',()=>{
  const r=newRoom(),p=enroll(r),q=enroll(r)
@@ -54,4 +60,65 @@ test('teacher awards, anonymous groups, admission, opt-out and new season',()=>{
  teacher({op:'season'})
  assert.equal(JSON.stringify(p.work),data);assert.equal(r.season,2)
  assert.throws(()=>act(r,p,ticket))
+})
+
+test('classroom host shares purchases, tickets and news across seats and preserves work across seasons', async()=>{
+ const directory=await mkdtemp(join(tmpdir(),'blackhollow-exchange-'))
+ const teacher=randomBytes(24).toString('hex')
+ let server
+ const start=async()=>{
+  server=classroom(directory,teacher).listen(0,'127.0.0.1')
+  await once(server,'listening')
+ }
+ const stop=()=>new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()))
+ const request=async(key,op,fields={},status=200)=>{
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/north_pole/commission/exchange-api',{
+   method:'POST',
+   headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
+   body:JSON.stringify({room:'CLASS',op,...fields}),
+  })
+  assert.equal(response.status,status)
+  return response.json()
+ }
+ const manageClass=async(op,fields={})=>{
+  const {revision}=await request(teacher,'read')
+  return request(teacher,op,{revision,...fields})
+ }
+ try{
+  await start()
+  const {codes:[investor,neighbor]}=await request(teacher,'create',{count:2})
+  const market=await request(investor.key,'read')
+  assert.equal(market.prices.length,9)
+  const invested=await request(investor.key,'buy',{season:1,seq:0,i:0,qty:10,price:market.prices[0]})
+  assert.equal(invested.me.shares[0],10)
+  await request(neighbor.key,'sync',{work:order(1)})
+  const affected=await request(investor.key,'read')
+  assert.ok(affected.prices[0]>market.prices[0])
+  assert.ok(affected.total.gain>0)
+  assert.equal(affected.hosts[0].name,neighbor.name)
+  const hostBefore=await request(neighbor.key,'read')
+  const ticketed=await request(investor.key,'visit',{season:1,seq:1,host:neighbor.name,i:0})
+  assert.equal(ticketed.me.cash,affected.me.cash-200)
+  assert.equal((await request(neighbor.key,'read')).me.cash,hostBefore.me.cash+200)
+  await request(investor.key,'bonus',{target:'all',amount:5000},400)
+  await manageClass('bonus',{target:'all',amount:5000})
+  await manageClass('bonus',{target:investor.name,amount:1500})
+  await manageClass('event',{event:'Blizzard'})
+  await manageClass('event',{event:'Dividend'})
+  const saved=await request(investor.key,'read')
+  assert.equal(saved.me.bonus,6500)
+  assert.ok(saved.me.dividends>0)
+  assert.match(saved.news.join(' '),/Blizzard!/)
+  await stop()
+  await start()
+  assert.deepEqual(await request(investor.key,'read'),saved)
+  await manageClass('season')
+  const newSeason=await request(neighbor.key,'read')
+  assert.equal(newSeason.season,2)
+  assert.deepEqual(newSeason.me.work,hostBefore.me.work)
+  assert.deepEqual((await request(investor.key,'read')).me.shares,Array(9).fill(0))
+ }finally{
+  if(server?.listening)await stop()
+  await rm(directory,{recursive:true,force:true})
+ }
 })
