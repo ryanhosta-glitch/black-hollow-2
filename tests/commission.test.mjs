@@ -8,6 +8,28 @@ import {overview,config,encode,decode,keyFor,visitRules} from '../north_pole/com
 import {profile} from './commission-profile.mjs'
 import {helpKey,learningHelp,missionState,studentReview} from '../north_pole/commission/student-route.mjs'
 import {interiorPlan,roomDoor,roomGrid} from '../north_pole/commission/interior-plan.mjs'
+import {creditAccount,discoverStory,purchaseEquipment,recordCredits,validIdentity,weatherAt} from '../north_pole/commission/headquarters.mjs'
+
+test('Commission credits are earned once and keep player rewards separate from orders',()=>{
+ const work={alias:'SnowAgent'}
+ const order={modules:[{n:1,coreDone:true},{n:2,done:false}]}
+ assert.equal(validIdentity('Agent Snowflake'),true)
+ assert.equal(validIdentity('<script>'),false)
+ recordCredits(order,work);recordCredits(order,work)
+ assert.equal(creditAccount(order,work).balance,25)
+ assert.equal(purchaseEquipment(order,work,'lantern'),false)
+ const finished={modules:[{n:1,coreDone:true},{n:2,done:true}]}
+ recordCredits(finished,work)
+ assert.equal(purchaseEquipment(finished,work,'lantern'),true)
+ assert.equal(purchaseEquipment(finished,work,'lantern'),false)
+ assert.equal(creditAccount(order,decode(encode(work))).balance,20)
+ assert.equal(discoverStory(finished,work,1),false)
+ assert.equal(discoverStory(finished,work,0),true)
+ assert.equal(discoverStory(finished,work,1),true)
+ assert.equal(discoverStory(finished,work,2),false)
+ assert.equal(decode(encode(work)).commissionClues,'0,1')
+ assert.notEqual(weatherAt(new Date(0)),weatherAt(new Date(900000)))
+})
 
 test('village interiors have distinct reachable counters and displays',()=>{
  const ids=['hall','shop','bank',...Array.from({length:12},(_,i)=>String(i+1))]

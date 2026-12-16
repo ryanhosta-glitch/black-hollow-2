@@ -21,7 +21,7 @@ export const discoveries={
  bell:'The little brass bell rings once. Aunt Holly calls back, “One ring per delivery, dear!”',
  window:'Your breath fogs the window. The snowy path leads to the yard where your orders will arrive.'
 }
-const open=m=>button('gift:'+m.n,'Open present '+m.n)
+const open=m=>button('gift:'+m.n,'Buy Day '+m.n+' of Christmas')
 function packages(o,c){
  return `<section class="present-pile" aria-labelledby="present-title"><h2 id="present-title">Under the tree</h2><div class="present-grid">${join(o.modules,m=>{
   const filed=m.coreDone||m.done,closed=c['off'+m.n]==='yes'
@@ -45,10 +45,10 @@ export function parlor(o,s,c,discovery,current){
    </div>
    <p class="object-story" role="status" ${discovery?'':'hidden'}>${discovery?esc(discovery):''}</p>
   </div>
-  <div class="holly-talk">${portrait}<div><h1 id="room-title">${esc(s.estateName?.trim()||'Holly House')}</h1><p><strong>Aunt Holly</strong> ${speech}</p></div>
-  <div class="room-cta">${next?first?open(next):button('mission','Continue your gift order →'):o.course.ready?button('mission',s.receipt?'Read your Christmas report':'Add up the invoices'):''}</div></div>
+  <div class="holly-talk">${portrait}<div><h1 id="room-title">${esc(s.estateName?.trim()||'Holly House')}</h1>${s.commissionName?'<p class="agent-welcome">Welcome, '+esc(s.commissionName)+'.</p>':''}<p><strong>Aunt Holly</strong> ${speech}</p></div>
+  <div class="room-cta">${next?first?open(next):button('mission','Buy Day '+next.n+' of Christmas →'):o.course.ready?button('mission',s.receipt?'Read your Christmas report':'Add up the invoices'):''}</div></div>
   ${packages(o,c)}
-  <div class="room-village-link">${button('go:village','Step out into the village →')}</div>
+  <div class="room-village-link">${button('go:village','Step out into the village →')} ${button('go:gazette','Read the North Pole Gazette')}</div>
   <details class="room-tools"><summary>Explore the rest of Holly House</summary><div class="actions">
    ${button('inside:hall','Visit the Grand Christmas Entrance Hall')}${button('go:yard','Visit the snowy yard')}${button('go:course','Open my class plan')}${button('inside:shop','Supply Shop')}${button('go:collection','My estate & collection')}
    ${c.optionalActivities!=='no'?button('go:workshop','Walk around in 3D')+button('go:bank','Visit the bank')+button('go:calendar','Delivery calendar'):''}

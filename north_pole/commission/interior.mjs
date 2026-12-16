@@ -21,7 +21,7 @@ export function startInterior(plan,s,save,sound){
  const prices=section.querySelector('[data-room-prices]')
  const key='room_'+plan.id,stored=Number(s[key])
  let here=s[key]&&grid.tiles.includes(stored)&&!plan.blocked.has(stored)?stored:roomDoor
- let path=[],purpose=null,renderer,disposed=false,frame=0,previous=0,elapsed=0,dirty=true
+ let path=[],purpose=null,renderer,disposed=false,frame=0,previous=0,elapsed=0,dirty=true,lastDraw=0
  const reduced=()=>document.body.classList.contains('still')
  function arrive(kind){
   if(!kind)return
@@ -81,7 +81,11 @@ export function startInterior(plan,s,save,sound){
    }
    dirty=true
   }
-  if(dirty){renderer.draw(here,path[0],elapsed/130);dirty=false}
+  const animate=renderer.animated&&!reduced()
+  if(dirty||animate&&now-lastDraw>=40){
+   renderer.draw(here,path[0],elapsed/130,animate?now:0)
+   dirty=false;lastDraw=now
+  }
  }
  import('./interior-render.mjs').then(({createInterior})=>{
   if(disposed)return

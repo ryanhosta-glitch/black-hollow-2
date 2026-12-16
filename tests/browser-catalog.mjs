@@ -31,7 +31,7 @@ import {keyFor} from '../north_pole/winter/model.mjs'
 const state=async()=>decode(await page.evaluate(key=>localStorage.getItem(key),keyFor('Elf123')))
 try{
  await start()
- await page.goto(base+path)
+ await page.goto(base+path+'?resume=1')
  await page.screenshot({timeout:20000,path:'/tmp/gate.png'})
  const time=Date.now()
  await open()

@@ -2,6 +2,7 @@ import * as T from '../../node_modules/three/build/three.module.js'
 import {GLTFLoader} from '../../node_modules/three/examples/jsm/loaders/GLTFLoader.js'
 import {villageGrid as grid,villageWidth as width,villageHeight as height} from './village-map.mjs'
 import {design} from './progression.mjs'
+import {weatherAt} from './headquarters.mjs'
 
 const wood=0x52354a,gold=0xffce7b,pine=0x23584e,snow=0xe5eff4,ice=0x96b8cc
 const paints=[0xa84f60,0x317267,0x46628f,0x886285]
@@ -360,7 +361,9 @@ export function createVillage(canvas,plan,s,onFirstFrame){
   focus.lerp(target,first||still?1:1-Math.exp(-dt/110))
   camera.position.copy(focus).add(offset);camera.lookAt(focus)
   if(!still)notes.forEach(update=>update(t))
-  flakes.visible=!still
+  const weather=weatherAt()
+  flakes.visible=!still&&weather!=='Clear skies'
+  flakeGeometry.setDrawRange(0,weather==='Flurries'?flakeCount:Math.ceil(flakeCount/2))
   if(!still){
    for(let i=0;i<flakeCount;i++){
     flakeData[i*3]=(i*7.317+t*.0004)%23
@@ -391,6 +394,11 @@ export function createVillage(canvas,plan,s,onFirstFrame){
  }
  return {
   frame,pick,
+  photo(){
+   renderer.render(scene,camera)
+   const link=document.createElement('a')
+   link.download='North-Pole-Village.png';link.href=canvas.toDataURL('image/png');link.click()
+  },
   select(loc){marker.visible=!!loc;if(loc)marker.position.set(grid.x(loc.entry),.056,grid.z(loc.entry))},
   zoom(direction){zoom=Math.min(1.75,Math.max(.63,zoom+(direction*.16)));resize()},
   overview(){overview=!overview;resize();return overview},

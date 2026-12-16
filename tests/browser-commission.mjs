@@ -60,10 +60,18 @@ function fillControl(locator,value){
  },String(value))
 }
 const fill=(key,value)=>fillControl(field(key),value)
+async function createIdentity(){
+ if(!await page.locator('#commission-identity').count())return
+ await fill('commissionName','Agent Snowflake')
+ await fill('commissionDepartment','Workshop')
+ await fill('attire','Claret coat')
+ await activate(page.getByRole('button',{name:'Start my adventure'}))
+}
 const open=async(alias='Elf123')=>{
  await activate(page.getByText('Continue a saved visit',{exact:true}))
  await fillControl(page.locator('#code'),alias)
  await page.press('#code','Enter')
+ await createIdentity()
 }
 async function workshop(){
  await activate(page.getByText('Explore the rest of Holly House',{exact:true}))
@@ -88,7 +96,9 @@ async function verifyPublishedSaves(){
  await page.getByRole('heading',{name:'$122,005.43 for 364 gift units'}).waitFor()
  await page.getByText('Class mission · 12/12 gifts priced',{exact:true}).waitFor()
  const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('bh-christmas:v1:archive_elf-01')).work)
- assert.deepEqual(restored,JSON.parse(legacy).work)
+ const {creditAwards,...legacyWork}=restored
+ assert.equal(creditAwards,'1,2,3,4,5,6,7,8,9,10,11,12')
+ assert.deepEqual(legacyWork,JSON.parse(legacy).work)
  await page.reload()
  await open('winter_elf-02')
  await activate(page.getByText('Explore the rest of Holly House',{exact:true}))
@@ -122,11 +132,21 @@ try{
  await page.emulateMedia({reducedMotion:'reduce'})
  await page.setViewportSize({width:1280,height:720})
  await verifyPublishedSaves()
+ await page.goto(base+'north_pole/winter/')
+ await page.waitForURL(base+path)
+ await page.evaluate(raw=>localStorage.setItem('bh-christmas-catalog:v1:earlierwinter',raw),
+  encode({alias:'EarlierWinter',entered:'yes',villageVersion:'1',scratch:'My first winter notes'}))
+ await open('EarlierWinter')
+ await page.waitForURL(base+'north_pole/winter/?resume=1')
+ await page.getByRole('button',{name:'Agent · EarlierWinter'}).waitFor()
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('bh-christmas-catalog:v1:earlierwinter')).work.scratch),'My first winter notes')
  const threeRequests=[]
  page.on('request',r=>{if(r.url().endsWith('three.module.js'))threeRequests.push(r.url())})
  await page.goto(base+path)
  await click('door')
+ await createIdentity()
  await page.getByRole('heading',{name:'Holly House'}).waitFor()
+ await page.getByText('Welcome, Agent Snowflake.').waitFor()
  assert.equal(await page.locator('#code, canvas').count(),0)
  assert.equal(await page.locator('.present-grid button').count(),12)
  await click('discover:hearth')
@@ -186,6 +206,9 @@ try{
   await page.getByText(/Gift filed/).waitFor()
   if(day%3===0)console.log('Verified classroom delivery '+day)
   if(day===1){
+   assert.equal(await page.locator('#commission-credits').textContent(),'25')
+   await click('go:gazette');await click('clue:0')
+   await page.getByText(/A brass key is taped/).waitFor()
    await click('go:bank')
    await activate(page.locator('#loans summary'))
    await fillControl(page.locator('#amount'),'1000')

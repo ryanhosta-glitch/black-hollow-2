@@ -40,6 +40,12 @@ try{
  for(const code of codes){
   const p=await page()
   await p.goto(url());await p.click('.arrival summary');await p.fill('#code','Winter');await p.press('#code','Enter')
+  if(await p.locator('#commission-identity').count()){
+   await p.fill('[data-key=commissionName]','Agent Snowflake')
+   await p.selectOption('[data-key=commissionDepartment]','Workshop')
+   await p.selectOption('[data-key=attire]','Claret coat')
+   await p.click('#commission-identity button')
+  }
   await p.click('[data-action="go:exchange"]')
   await p.click('#buy');await p.waitForSelector('#exchangeStatus:not(:empty)')
   await p.click('#connect summary');await p.fill('#room','TEST');await p.fill('#seat',code);await p.click('#join button')

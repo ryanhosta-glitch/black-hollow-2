@@ -21,7 +21,9 @@ const gifts=[
 ]
 const civic={
  hall:['Grand Christmas Entrance Hall','Aunt Holly','Welcome in. I can help you find your next present.','Christmas tree','The white marble and chandelier came from BlackHollow’s grand hall. The garlands are for Christmas.','lobby',0x7e414d,'hall'],
- shop:['Holly House Supply Shop','Kit, the shopkeeper','Tell me which gift you’re working on. I’ll bring out the prices for that order.','Wrapping station','The parcels here are the shop’s samples. Check your gift order to send real supplies in the game.','shop',0x5e6d4e],
+ records:['Hidden Records Room','Pip, the night clerk','The old route maps are safe here. Rose is looking for the festival programme.','Sealed document drawer','The night courier left a note about the extra delivery. Look for the story in the North Pole Gazette.','records',0x364f53],
+ quarters:['Agent Quarters','Aunt Holly','The desk, cupboard and window are yours. The equipment you earn goes here.','Agent’s desk','This is where your department keeps notes between deliveries. Use the locker to see what you own.','quarters',0x654659],
+ shop:['Holly House Supply Shop','Mr. Ledger','I keep every gift on its own page. Tell me which day you’re buying, and I’ll open that page for you.','Wrapping station','Look at the wrapping rollers. They turn paper into a sleeve for each parcel. Check your gift order to send your supplies.','shop',0x5e6d4e],
  bank:['Holly House Bank','Ada, the cashier','I can show you your play-money account and the balance for your gift orders.','Bank vault','The bank records gift expenses in play money. Loans and events are optional.','bank',0x365a61]
 }
 
