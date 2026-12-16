@@ -78,7 +78,7 @@ $('imports').onchange=async()=>{
    if(names.includes(s.alias.toLowerCase()))throw Error('Use one file per player.')
    names.push(s.alias.toLowerCase())
    const p=enroll(group),local=practice(s,w).players[0]
-   for(const k of ['cash','debt','bonus','shares','capital','trend'])p[k]=local[k]
+   for(const k of ['cash','debt','bonus','shares','capital','trend','subtotalAwardValue'])p[k]=local[k]
    sync(group,p,w)
   }
   out.innerHTML=table(['Private agent','Round name'],group.players.map((p,i)=>[names[i],p.name]))+

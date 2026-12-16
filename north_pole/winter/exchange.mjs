@@ -4,6 +4,7 @@ export const stocks=[
  ['FEED','Holly Hollow Feed',1520],['GOLD','Golden Goose Jewelers',6340],['POND','Frostwater Pond Supply',3110],
  ['TUNE','Jingle Bell Music',2780],['SLED','Sleigh Freight',3650],['SHOW','Christmas Costume Co.',2200]
 ]
+export const giftStock=[0,1,3,1,4,2,5,7,8,8,6,6]
 export const events={
  Blizzard:['Blizzard! Sleigh deliveries surge. Outdoor shows face delays.',{SLED:8,SHOW:-6,FEED:3}],
  Harvest:['A bumper harvest brings down feed prices. Nurseries have more to sell.',{FEED:-7,TREE:4}],
@@ -36,7 +37,7 @@ export function enroll(r){
 }
 export function value(r,p){
  const w=p.work,shares=p.shares.map((n,i)=>n*r.prices[i]).reduce(add,0)
- const gain=p.cash+shares-p.debt-p.capital-p.bonus
+ const gain=p.cash+shares-p.debt-p.capital-p.bonus-(p.subtotalAwardValue||0)
  const total=w.cash+w.assets+p.cash+shares-w.debt-w.bills-p.debt
  return {total,shares,gain,scores:[total,gain,w.sales,w.assets,w.accuracy,total-(p.trend[0]??total)]}
 }
@@ -44,6 +45,18 @@ function note(r,text){r.news=[text,...r.news].slice(0,8)}
 function record(r,p,text){
  r.log=[{name:p?.name||'Teacher',text,turn:r.turn,season:r.season},...r.log].slice(0,500)
  if(p)p.actions=[text,...p.actions].slice(0,24)
+}
+export function grantSubtotalShare(r,day){
+ check(r.players.length===1&&bounded(day,12)&&day>0)
+ if(r.subtotalAwards?.includes(day))return false
+ const p=r.players[0],i=giftStock[day-1]
+ check(p.shares[i]<10000,'This company already has the maximum of 10,000 shares in your wallet.')
+ p.shares[i]++
+ p.subtotalAwardValue=(p.subtotalAwardValue||0)+r.prices[i]
+ r.subtotalAwards=[...(r.subtotalAwards||[]),day]
+ record(r,p,'Day '+day+' subtotal reward · 1 '+stocks[i][1]+' share')
+ r.revision++
+ return true
 }
 function tick(r,effects,dividend=false){
  r.turn++
@@ -188,7 +201,9 @@ export function validateExchange(s){
  const prices=a=>Array.isArray(a)&&a.length===stocks.length&&a.every(n=>bounded(n,100000))
  check(r&&Array.isArray(r.players)&&r.players.length===1&&bounded(r.turn)&&r.season===1&&prices(r.prices)&&Array.isArray(r.history)&&r.history.length<=24&&r.history.every(prices))
  if(r.practiceEdition!==undefined)check(bounded(r.practiceEdition))
+ if(r.subtotalAwards!==undefined)check(Array.isArray(r.subtotalAwards)&&r.subtotalAwards.length<=12&&new Set(r.subtotalAwards).size===r.subtotalAwards.length&&r.subtotalAwards.every(day=>bounded(day,12)&&day>0))
  const p=r.players[0]
+ if(p.subtotalAwardValue!==undefined)check(bounded(p.subtotalAwardValue))
  check(prices(p.shares)&&['cash','capital','debt','bonus','dividends','seq'].every(k=>bounded(p[k]))&&Array.isArray(p.trend)&&p.trend.every(Number.isSafeInteger))
  check(Array.isArray(r.news)&&Array.isArray(r.log)&&Array.isArray(p.actions)&&Array.isArray(p.seen)&&typeof r.settings.trading==='boolean'&&bounded(r.settings.interest,25))
  validateWork(p.work)

@@ -170,7 +170,11 @@ try{
  for(const label of ['Window','Hearth','Bell']){
   assert.equal(await page.getByRole('button',{name:label,exact:true}).count(),0)
  }
+ await page.locator('.next-step[open]').waitFor()
+ await click('minimize-step')
+ await page.locator('.next-step:not([open]) > summary').waitFor()
  await click('gift:1')
+ await page.locator('.next-step[open]').waitFor()
  await fill('units1','11')
  await activate(page.getByRole('button',{name:'Check my count'}))
  assert.match(await page.locator('#gift-feedback').innerText(),/bird with its tree is one gift/)
@@ -227,14 +231,38 @@ try{
   for(const q of m.short){
    if(status(await savedWinter(),q)==='Correct')continue
    if(q.id==='bill1'){
+    await page.getByText(/Optional · Check the subtotals/).waitFor()
     await page.getByRole('button',{name:'Show every price',exact:true}).waitFor()
     await click('show-bill')
-    assert.equal(await page.locator('.bill-groups details:not([open])').count(),0)
+    assert.equal(await page.locator('.class-work-order > .bill-groups details:not([open])').count(),0)
    }
    assert.equal(await field(q.id).count(),1,'Day '+day+' expected '+q.id+' on screen')
    await field(q.id).fill(String(q.expected))
    await click('verify-order:'+q.id)
    assert.equal(status(await savedWinter(),q),'Correct','Day '+day+' failed to verify '+q.id)
+  }
+  if(day===1){
+   await activate(page.locator('.optional-subtotals > summary'))
+   await click('check-subtotals')
+   await page.getByText(/Check your addition for/).waitFor()
+   const challenge=page.locator('.optional-subtotals')
+   for(const group of await challenge.locator('.bill-groups details').all()){
+    if(!await group.getAttribute('open'))await group.evaluate(detail=>detail.open=true)
+    const amounts=await group.locator('tbody td:last-child').allTextContents()
+    const subtotal=amounts.reduce((total,price)=>total+Math.round(Number(price.replace(/[^0-9.]/g,''))*100),0)
+    await fillControl(group.locator('input'),(subtotal/100).toFixed(2))
+   }
+   await click('check-subtotals')
+   await page.getByText('Share earned. Find it in your practice portfolio.').waitFor()
+   const practice=JSON.parse((await savedWinter()).practiceMarket)
+   assert.deepEqual(practice.subtotalAwards,[1])
+   assert.equal(practice.players[0].shares[0],1)
+   assert.ok(!(await savedWinter()).signed1)
+   await click('go:collection')
+   await page.getByRole('heading',{name:'Calculated orders'}).waitFor()
+   await click('ledger-day:1')
+   await page.locator('#day-receipt-1[open] .purchase-receipt').waitFor()
+   await page.locator('#day-receipt-1').getByRole('button',{name:'Review and pay'}).click()
   }
   assert.ok(!(await savedWinter())['signed'+day])
   await activate(page.locator('#pay-order summary'))

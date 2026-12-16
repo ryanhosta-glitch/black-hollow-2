@@ -110,6 +110,7 @@ export function openExchange(o,s,c,save){
   $('portfolio').innerHTML=`<h2>My Christmas empire · ${money(v.total)}</h2><p>Exchange cash stays separate from your Christmas card. Loans add debt. Bonuses never count as investing skill.</p>
   ${table(['Asset or debt','Value'],[['Estate cash',w.cash],['Buildings and equipment at cost',w.assets],['Exchange cash',p.cash],['Shares',v.shares],['Unpaid bills',-w.bills],['Estate loans',-w.debt],['Exchange loans',-p.debt],['Net worth',v.total]].map(([k,n])=>[k,money(n)]))}
   <p>Investment gain ${money(v.gain)} · Dividends ${money(p.dividends)} · Teacher bonuses ${money(p.bonus)} · Ticket sales ${money(w.sales)}</p>
+  ${!link&&local.subtotalAwards?.length?'<p>Subtotal rewards earned · '+local.subtotalAwards.length+' practice '+(local.subtotalAwards.length===1?'share':'shares')+'</p>':''}
   ${table(['Shares','Owned','Current value','Portfolio'],stocks.map(([code],i)=>[code,p.shares[i],money(p.shares[i]*prices[i]),v.shares?Math.round(p.shares[i]*prices[i]*100/v.shares)+'%':'—']))}
   ${bars}${trend(p.trend,'Net worth at market bells')}
   <details><summary>Recent wallet activity</summary>${join(p.actions,x=>'<p>'+esc(x)+'</p>')}</details>`

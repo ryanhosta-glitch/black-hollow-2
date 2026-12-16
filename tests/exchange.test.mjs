@@ -5,11 +5,29 @@ import {once} from 'node:events'
 import {mkdtemp,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {act,manage,view,events,enroll,newRoom,sync,value,validateExchange} from '../north_pole/winter/exchange.mjs'
+import {act,manage,view,events,enroll,newRoom,sync,value,validateExchange,giftStock} from '../north_pole/winter/exchange.mjs'
 import {applyDailyMarket,dailyGazette} from '../north_pole/winter/daily-gazette.mjs'
+import {awardSubtotalShare,practice,subtotalAwarded} from '../north_pole/winter/market-work.mjs'
 import {agentTag} from '../north_pole/winter/exchange-client.mjs'
 import {classroom} from '../tools/christmas-exchange.mjs'
 const order=(n,finished=false)=>({cash:30000,bills:500,debt:2500,sales:8000,assets:4000,accuracy:95,finished,plots:[],days:Array.from({length:n},(_,i)=>({n:i+1,demand:[4,1,0,1,0,0,0,1,0]}))})
+test('a subtotal reward persists as one tradeable practice share without creating investment gain',()=>{
+ const s={alias:'Student',bill1:'125.50'}
+ assert.ok(awardSubtotalShare(s,order(0),1))
+ validateExchange(s)
+ const restored=JSON.parse(JSON.stringify(s))
+ const room=practice(restored,order(0)),player=room.players[0],company=giftStock[0]
+ assert.equal(player.shares[company],1)
+ assert.equal(value(room,player).gain,0)
+ assert.equal(restored.bill1,'125.50')
+ assert.ok(subtotalAwarded(restored,1))
+ assert.equal(awardSubtotalShare(restored,order(0),1),false)
+ act(room,player,{op:'sell',i:company,qty:1,price:room.prices[company],season:1,seq:0})
+ restored.practiceMarket=JSON.stringify(room)
+ assert.equal(awardSubtotalShare(restored,order(0),1),false)
+ assert.equal(value(room,player).gain,0)
+ assert.equal(newRoom().subtotalAwards,undefined)
+})
 test('the fictional Gazette moves practice prices once per edition and never catches up missed days',()=>{
  const room=newRoom()
  const player=enroll(room)

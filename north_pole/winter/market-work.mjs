@@ -1,8 +1,7 @@
 import {account} from './bank.mjs'
 import {layout,store} from './village.mjs'
-import {stocks,enroll,newRoom,check,sync} from './exchange.mjs'
+import {stocks,enroll,newRoom,check,sync,giftStock,grantSubtotalShare} from './exchange.mjs'
 const indexes=[1,0,2,3,4,5,8,6,7]
-const defaultStock=[0,1,3,1,4,2,5,7,8,8,6,6]
 export function snapshot(o,s,c){
  const a=account(o,s,c)
  let assets=0,first=0,attempts=0
@@ -16,7 +15,7 @@ export function snapshot(o,s,c){
     demand[i]=Math.min(5,demand[i]+1)
    }
   }
-  const i=defaultStock[m.n-1]
+  const i=giftStock[m.n-1]
   demand[i]=Math.max(3,demand[i])
   for(const q of m.qs){
    const result=s[q.id+(s.edition?'First':'first')]
@@ -33,4 +32,16 @@ export function practice(s,w){
  const p=r.players[0]||enroll(r)
  sync(r,p,w)
  return r
+}
+export function subtotalAwarded(s,day){
+ return Boolean(s.practiceMarket&&JSON.parse(s.practiceMarket).subtotalAwards?.includes(day))
+}
+export function awardSubtotalShare(s,w,day){
+ if(subtotalAwarded(s,day))return false
+ const room=practice(s,w)
+ grantSubtotalShare(room,day)
+ const raw=JSON.stringify(room)
+ check(raw.length<=32000,'Your practice wallet is full. Export your work to keep a copy.')
+ s.practiceMarket=raw
+ return true
 }
