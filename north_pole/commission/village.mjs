@@ -1,16 +1,17 @@
 import {constructionStates} from './progression.mjs'
 import {beside,spawnTile,villageGrid as grid,villagePlan,villageGate} from './village-map.mjs'
 import {button,esc,join} from './ui.mjs'
+import {weatherAt} from './headquarters.mjs'
 
 const direction={w:[0,-1],arrowup:[0,-1],a:[-1,0],arrowleft:[-1,0],s:[0,1],arrowdown:[0,1],d:[1,0],arrowright:[1,0]}
 export function villageView(o,s,c){
  const plan=villagePlan(o,s)
  return `<section class="village-shell" aria-label="Walkable Christmas village">
- <div class="village-hud"><h1>${esc(s.estateName?.trim()||'Holly House Village')}</h1></div>
+ <div class="village-hud"><h1>${esc(s.estateName?.trim()||'Holly House Village')}</h1><p class="village-weather">${weatherAt()}</p></div>
  <div class="world-viewport">
   <canvas tabindex="0" aria-label="Village. Use WASD or arrow keys to walk. Press E when a place is near. Click a path to walk there."></canvas>
   <p class="world-load" role="status">Lighting the village lanterns…</p>
-  <div class="world-camera"><button type="button" data-world="out" aria-label="Zoom out">−</button><button type="button" data-world="in" aria-label="Zoom in">+</button><button type="button" data-world="overview">Overview</button></div>
+  <div class="world-camera"><button type="button" data-world="out" aria-label="Zoom out">−</button><button type="button" data-world="in" aria-label="Zoom in">+</button><button type="button" data-world="overview">Overview</button><button type="button" data-world="photo" disabled>Save photo</button></div>
   <div class="world-step">
   <button type="button" data-world="w" aria-label="Walk north">↑</button>
   <button type="button" data-world="a" aria-label="Walk west">←</button>
@@ -102,6 +103,7 @@ export function startVillage(s,o,c,save,visit,focused,onSound){
   const loc=locations.find(p=>p.id===control.dataset.travel)
   if(loc){choose(loc,true);return}
   const world=control.dataset.world
+  if(world==='photo'){renderer?.photo();return}
   if(world==='enter')interact()
   else if(world==='in'||world==='out'){renderer?.zoom(world==='in'?1:-1);dirty=true}
   else if(world==='overview'){control.setAttribute('aria-pressed',String(renderer?.overview()||false));dirty=true}
@@ -137,6 +139,7 @@ export function startVillage(s,o,c,save,visit,focused,onSound){
   if(dead)return
   renderer=module.createVillage(canvas,plan,s,()=>{
    canvas.dataset.ready='yes';load.hidden=true;dirty=true;prompt()
+   shell.querySelector('[data-world=photo]').disabled=false
   })
   if(requested&&!still())framingUntil=performance.now()+400
   frame=requestAnimationFrame(loop)

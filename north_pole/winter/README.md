@@ -1,6 +1,6 @@
 # The True Cost
 
-This optional catalog route has separate local progress from the original Holly House. Use /north_pole/winter/ for this adventure and /north_pole/commission/ for existing production work. The live host serves both routes. Use the matching teacher office and separate class IDs.
+The ordinary Winter link opens the unified North Pole Commission. Existing Winter visits keep their original worksheet and catalog under their saved student code. Use the Commission porch to reopen that code. The private teacher office remains available for reviewing those earlier visits.
 
 ## Integration and release
 

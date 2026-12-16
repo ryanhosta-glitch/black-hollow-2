@@ -472,4 +472,11 @@ window.onbeforeprint=()=>{
  document.querySelectorAll('.paper p').forEach((p,i)=>p.textContent=s['final'+i]||'')
 }
 window.onafterprint=()=>{folded.forEach(d=>d.open=false);folded=[]}
-if(c)render()
+if(c){
+ const alias=sessionStorage.getItem('bh-christmas:resume-winter')
+ if(alias){
+  sessionStorage.removeItem('bh-christmas:resume-winter')
+  render()
+  if(localStorage.getItem(keyFor(alias)))openWork(alias)
+ }else render()
+}

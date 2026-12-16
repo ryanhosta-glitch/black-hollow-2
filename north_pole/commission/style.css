@@ -352,3 +352,24 @@ main.village-page{padding:0;border-color:#b39568;background:#172c38;color:#fff0d
 .room-counter h2{margin:.3rem 0}
 .room-visit [data-room-prices]{margin-top:1.3rem}
 @media(max-width:760px){.room-visit-grid{grid-template-columns:1fr}.room-walk canvas{height:340px}}
+
+.credential-panel{max-width:53rem;margin:0 auto 1.5rem;padding:clamp(1rem,4vw,2.5rem);border:1px solid #b79759;border-radius:1rem;background:#14332f;color:#f8e8bf}
+.credential-panel h1,.credential-panel h2,.credential-panel .eyebrow{color:#f8e8bf}
+.credential-panel dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:1.2rem;border-top:1px solid #b79759;padding-top:1.2rem}
+.credential-panel dd{margin:.2rem 0;font-weight:700;color:#ffdc91}
+.credential-panel form{display:grid;gap:1rem;max-width:31rem}.credential-panel form button{justify-self:start}
+.agent-seal{float:right;display:grid;place-items:center;background:#284842;border:1px solid #b79759;border-radius:50%;color:#ffdc91;width:3.4rem;aspect-ratio:1;font-size:1.7rem}
+.approval-panel{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;margin:1.3rem 0}
+.approval-panel strong{border:2px solid #42684b;color:#284b34;border-radius:.35rem;padding:.42rem .7rem;text-transform:uppercase;letter-spacing:.06em;animation:commission-stamp .32s ease-out}
+.gazette{max-width:53rem;margin:auto}.gazette h1{border-bottom:double 5px #714851;padding-bottom:.5rem}.gazette article{padding:1rem 0;border-bottom:1px solid #b79759}
+.secret-note{border-left:.25rem solid #927332;padding:.6rem 1rem;background:#fae8bb;animation:commission-stamp .35s ease-out}
+.agent-welcome{font-weight:700}.village-weather{margin:.2rem 0;color:#294744}
+.owlGuide{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1rem;padding:1rem;margin-bottom:1rem;border:1px solid #b79759;border-radius:.8rem;background:#fff0cf}
+.owlGuide h1{margin:.25rem 0}.owlGuide p{margin:.4rem 0}
+.owlFace{width:clamp(3.5rem,13vw,6rem);aspect-ratio:1;border:1px solid #b79759;border-radius:.75rem;background:url('../winter/ledger.webp') 0 0/400% 300% no-repeat}
+button:is(.hotspot,[data-room-target],[data-travel]):hover{filter:brightness(1.15)}
+button:active{transform:translateY(1px)}
+@keyframes commission-stamp{from{opacity:.28;transform:scale(1.08)}to{opacity:1;transform:scale(1)}}
+.still .approval-panel strong,.still .secret-note{animation:none}.still button:active{transform:none}
+@media(prefers-reduced-motion:reduce){.approval-panel strong,.secret-note{animation:none}button:active{transform:none}}
+@media print{.promotion-certificate{color:#172d23;background:white;border:2px solid #8a7343}.promotion-certificate h1,.promotion-certificate h2{color:#172d23}}

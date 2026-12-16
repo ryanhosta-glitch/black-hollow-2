@@ -6,6 +6,7 @@ import {itemList,productPicture} from './catalogview.mjs'
 import {priceTypes} from './catalog.mjs'
 import {missionWorld} from './progression.mjs'
 import {learningHelp} from './student-route.mjs'
+import {guide} from '../winter/guide.mjs'
 
 const launch=(m,label)=>btn('lesson:'+m.n,label)
 const finish=()=>btn('go:audit','Calculate the final cost →')
@@ -95,7 +96,8 @@ function catalogLesson(m,s,c){
  const unitCheck=m.short.find(q=>q.id.startsWith('units')&&status(s,q)==='Correct')
  const birdPrice=m.n===1&&m.short.find(q=>q.id==='order1'&&status(s,q)==='Correct')
  return `<div class="eyebrow">Aunt Holly’s gift orders · Present ${m.n}</div>
- <h1>${m.title}</h1><div class="mission-top">
+ ${selected?`<h1>${m.title}</h1>`:guide(m,'choose','Find the supplies for this gift, compare the offers, and check the order.')}
+ <p class="order-loop">Explore the village · Check the prices · Send the order · Collect your reward</p><div class="mission-top">
  <div class="class-work-order">
  ${selected&&m.short.length?`<h2 tabindex="-1">${work?heading:'Order ready to send'}</h2>
  ${unitCheck?`<p class="checked-count">✓ ${esc(s[unitCheck.id])} gifts planned across the deliveries.</p>`:''}

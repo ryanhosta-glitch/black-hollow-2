@@ -121,9 +121,20 @@ export function createInterior(canvas,plan,s,invalidate){
  case 'pipers':table(show);for(let i=-1;i<=1;i++){ball(show,red,i*.52,1.25,0,.46,.27,.43);for(let k=0;k<3;k++)round(show,walnut,i*.52-.12+k*.11,1.54,-.11,.053,.52+k*.09,.053)}table(second);box(second,cream,0,1.17,.08,.69,.034,.45);break
  case 'drums':drum(show,-.46,0,red);drum(show,.49,.18,pine,.78);box(second,oak,0,.38,0,1.56,.76,.91);box(second,cream,0,.6,.465,.64,.24,.021);break
  case 'bank':box(show,0x4c636b,0,.93,0,1.66,1.86,.73);loop(show,gold,0,1.05,.39,.65,.65,.48);table(second);jars(second,[gold,0xcfbcaa,gold]);break
+ case 'records':
+  table(show);box(show,cream,0,1.17,.1,1.15,.045,.61);box(show,red,.37,1.205,.21,.15,.028,.14)
+  box(second,walnut,0,1,0,1.35,2,.65)
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++)box(second,i%2?oak:0x95694f,(j-1)*.44,.31+i*.45,.35,.39,.38,.075)
+  break
  default:table(show);parcel(show,-.55,.08,red);parcel(show,.57,-.11,pine);table(second);break
  }
  const agent=actor(scene,0,0,[0x34665e,red,0x294967,0xd39348][Number(s.coat)]||pine)
+ const rollers=plan.theme==='shop'?[-.28,.26].map(z=>{
+  const roller=object(second,0,1.35,z)
+  round(roller,cream,0,0,0,.29,1.15,.29).rotation.z=Math.PI/2
+  box(roller,red,0,.145,0,1.12,.026,.055)
+  return roller
+ }):[]
  function disposeAsset(object){
   object.traverse(node=>{if(!node.isMesh)return;node.geometry.dispose();node.material.dispose()})
  }
@@ -164,10 +175,12 @@ export function createInterior(canvas,plan,s,invalidate){
  const observer=new ResizeObserver(resize);observer.observe(canvas);resize()
  const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0),position=new T.Vector3()
  return {
-  draw(here,next,fraction){
+  animated:rollers.length>0,
+  draw(here,next,fraction,time=0){
    const [x,z]=coords(here),[nx,nz]=coords(next??here)
    agent.position.set(x+(nx-x)*fraction,0,z+(nz-z)*fraction)
    if(next!=null)agent.rotation.y=Math.atan2(nx-x,nz-z)
+   rollers.forEach(roller=>{roller.rotation.x=time*.0018})
    canvas.dataset.tile=String(here);renderer.render(scene,camera)
   },
   pick(event){
