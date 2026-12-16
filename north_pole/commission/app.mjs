@@ -680,7 +680,10 @@ document.onclick=e=>{
   const day=Number(arg.slice(0,-1))
   if(!trade(o,s,c,day,arg.slice(-1)))return notice('This event is unavailable. Check the day and your balance.')
   s.yardFocus=s.yardDay=String(day)
-  save();return navigate('bank')
+  save();navigate('bank')
+  const events=document.getElementById('business-events')
+  if(events)events.open=true
+  return
  }
  case 'borrow':case 'repay':case 'settle':{
   const a=account(o,s,c)

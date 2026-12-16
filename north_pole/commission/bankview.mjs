@@ -89,6 +89,6 @@ export function bankPage(o,s,c){
  ${last?`<p class="till" role="status">Day ${last.day} · ${last.name} drew ${last.guests} visitors × ${money(last.admission)}. Earned ${money(last.sales)} − ${money(last.cost)} spent = <b>${money(last.net)}</b>.</p>`:''}
  ${loanPanel(a,shortfall)}
  <div class="actions">${btn('mission','Return to my gift')}${c.optionalActivities==='no'?'':btn('go:exchange','Buy or sell shares')}</div>
- ${c.optionalActivities==='no'?'':`<details><summary>Optional income · Host estate events</summary>${trading(a,c,s)}</details>`}${statement(a)}
+ ${c.optionalActivities==='no'?'':`<details id="business-events" ${a.finished?'open':''}><summary>Optional income · Host estate events</summary>${trading(a,c,s)}</details>`}${statement(a)}
  <div class="actions">${btn('go:course','Class mission')}${btn('go:yard','View the yard')}</div>`
 }
