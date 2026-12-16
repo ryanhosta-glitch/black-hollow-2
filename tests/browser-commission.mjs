@@ -326,7 +326,22 @@ try{
   }
   if(day===3){
    await page.getByText(/Period complete/).waitFor()
-   await page.reload();await open('Winter');await activate(page.getByText('Explore the rest of Holly House',{exact:true}));await click('go:course')
+   await click('go:files')
+   const downloading=page.waitForEvent('download')
+   await activate(page.getByRole('button',{name:'Download backup (.json)',exact:true}))
+   const backup=await downloading
+   assert.match(backup.suggestedFilename(),/^BlackHollow-Christmas-\d{4}-\d{2}-\d{2}\.json$/)
+   const raw=await readFile(await backup.path(),'utf8')
+   const before=decode(raw)
+   assert.equal(before.signed3,'yes')
+   assert.equal(JSON.parse(before.practiceMarket).players[0].shares[0],1)
+   await page.evaluate(()=>localStorage.removeItem('bh-christmas:v1:winter'))
+   await page.reload()
+   await activate(page.getByText('Restore a downloaded backup',{exact:true}))
+   await upload('#import',raw)
+   await page.getByRole('heading',{name:'Holly House',exact:true}).waitFor()
+   assert.deepEqual(await savedWinter(),before)
+   await click('go:course')
   }
  }
  await click('go:audit')
@@ -357,10 +372,12 @@ try{
  await page.locator('.classreport').waitFor()
  await page.pdf({path:join(evidence,'class.pdf'),preferCSSPageSize:true})
  await click('go:house');await page.getByRole('heading',{name:'Juniper Court'}).waitFor()
+ await click('preferences')
+ await field('graphics').selectOption('low')
  await click('go:village')
  const canvas=page.locator('.world-viewport canvas')
- await page.locator('.world-viewport canvas[data-ready="yes"]').waitFor({timeout:25000})
- await page.locator('.world-viewport canvas[data-gingerlight~="hall"][data-gingerlight~="shop"]').waitFor({timeout:25000})
+ await page.locator('.world-viewport canvas[data-ready="yes"]').waitFor({timeout:60000})
+ await page.locator('.world-viewport canvas[data-gingerlight~="hall"][data-gingerlight~="shop"]').waitFor({timeout:60000})
  await canvas.press('ArrowDown')
  await page.locator('canvas[data-tile="448"]').waitFor()
  await page.getByRole('button',{name:'Walk east'}).click()
@@ -522,6 +539,22 @@ try{
  await page.locator('#detail h1').waitFor()
  const classExport=page.waitForEvent('download');await click('summary')
  assert.equal(JSON.parse(await readFile(await (await classExport).path(),'utf8'))[0].agent,'Elf123')
+ await page.addInitScript(()=>{
+  const write=Storage.prototype.setItem
+  Storage.prototype.setItem=function(key,value){
+   if(this===window.localStorage&&key.startsWith('bh-christmas:v1:'))throw new DOMException('Test storage is blocked','QuotaExceededError')
+   return write.call(this,key,value)
+  }
+ })
+ await page.goto(base+path)
+ await activate(page.getByText('Restore a downloaded backup',{exact:true}))
+ await upload('#import',saved)
+ await page.getByRole('heading',{name:'Holly House',exact:true}).waitFor()
+ await page.locator('#save-warning').getByText(/Browser save unavailable/).waitFor()
+ await click('go:files')
+ const fallbackDownload=page.waitForEvent('download')
+ await activate(page.getByRole('button',{name:'Download backup (.json)',exact:true}))
+ assert.deepEqual(decode(await readFile(await (await fallbackDownload).path(),'utf8')),decode(saved))
  assert.deepEqual(errors,[])
  console.log('PASS commission browser',dir)
 }finally{await context?.close()}

@@ -37,32 +37,53 @@ const soundscape=createHollyAudio(title=>{
  if(node)node.textContent=title||'Nothing playing'
 })
 const draftKey='bh-christmas:visit'
-const note='Device only · Use a private agent code, not your name. Anyone with the code in this browser profile can open the work. Export before changing devices or clearing browser data.'
+const backupHint='Keep the downloaded file private. To use it on another device, open Holly House and choose Restore a downloaded backup.'
 try{
  const r=await fetch('./classroom.json',{cache:'no-store'})
  if(!r.ok)throw Error()
  classroom=c=config(await r.json());days=commissionDays(c)
 }catch{main.textContent='Classroom settings could not be loaded. Check classroom.json and reload.'}
 function save(){
- if(!s.alias)return
- if(guest){
-  try{sessionStorage.setItem(draftKey,encode(s))}catch{}
-  return
- }
+ if(!s.alias)return false
+ const data=encode(s)
  try{
- const data=encode(s),key=keyFor(s.alias)
- decode(data)
- localStorage.setItem(key,data)
- if(c.optionalActivities!=='no')queueMarket(s,()=>overview(s,c),c,()=>account(overview(s,c),s,c))
- msg='Saved on this browser · '+new Date().toLocaleTimeString()
- }catch{msg='Not saved · export now'}
+  if(guest){
+   sessionStorage.setItem(draftKey,data)
+   if(sessionStorage.getItem(draftKey)!==data)throw Error()
+   msg='Draft kept in this tab. Save progress to keep it for later.'
+  }else{
+   decode(data)
+   const key=keyFor(s.alias)
+   localStorage.setItem(key,data)
+   if(localStorage.getItem(key)!==data)throw Error()
+   if(c.optionalActivities!=='no')queueMarket(s,()=>overview(s,c),c,()=>account(overview(s,c),s,c))
+   msg='Saved in this browser.'
+  }
+ }catch{
+  msg='Browser save unavailable. Download a backup before closing this tab.'
+ }
  const el=document.querySelector('#saved')
  if(el)el.textContent=msg
+ const warning=document.querySelector('#save-warning')
+ if(warning){
+  warning.hidden=!msg.startsWith('Browser save unavailable')
+  warning.querySelector('span').textContent=warning.hidden?'':msg
+ }
+ return !msg.startsWith('Browser save unavailable')
+}
+function downloadVisit(){
+ try{
+  const data=encode(s)
+  decode(data)
+  const date=new Date().toISOString().slice(0,10)
+  download('BlackHollow-Christmas-'+date+'.json',data)
+  document.querySelector('#backup-status').textContent='Backup download started. Look for the JSON file in Downloads.'
+ }catch{notice('This visit could not be downloaded. Keep this tab open.')}
 }
 function openWork(alias){
  if(!/^[-a-z0-9_]{3,32}$/i.test(alias))return notice('Enter 3–32 letters, numbers, underscores or dashes.')
  let data,winter
- try{data=localStorage.getItem(keyFor(alias));winter=localStorage.getItem(winterKeyFor(alias))}catch{return notice('Storage unavailable. Enable browser storage or import a file.')}
+ try{data=localStorage.getItem(keyFor(alias));winter=localStorage.getItem(winterKeyFor(alias))}catch{return notice('Browser storage is unavailable. Choose Restore a downloaded backup to reopen your work.')}
  if(!data&&winter)return resumeWinter(alias,winter)
  try{s=data?decode(data):{alias,catalogPolicy:JSON.stringify(classroom)}
  if(keyFor(alias)!==keyFor(s.alias))throw Error()
@@ -81,10 +102,17 @@ function resumeWinter(alias,raw){
  }catch{return notice('That earlier winter file could not be opened. Your saved work was left untouched.')}
 }
 function agentFiles(){
- if(guest)return '<h1>Save my visit</h1><p>Pick a code to open this visit again on this device.</p>'+codeForm('keep-visit','Save my visit')+btn('exit','Back to the porch')
+ if(guest)return `<h1>Save my visit</h1><p>Choose a private agent code. Save here for this device, or download a file to keep a copy.</p>
+ ${codeForm('keep-visit','Save my visit',true)}<p id="saved" role="status">${esc(msg)}</p>${go('house','Back to Holly House')}`
  let older=null
  try{older=localStorage.getItem(winterKeyFor(s.alias))}catch{}
- return '<h1>Agent '+esc(s.alias)+'</h1><p>'+note+'</p>'+btn('export','Export my work')+importer()+(older?btn('resumeWinter','Open my earlier winter work'):'')+btn('exit','Close agent file')+btn('delete','Delete local file')
+ return `<div class="eyebrow">Save progress</div><h1>Agent ${esc(s.alias)}</h1>
+ <p id="saved" role="status">${esc(msg)}</p>
+ <p>Download a JSON backup of your checked math, receipts, estate and market wallet. ${backupHint}</p>
+ <div class="actions">${btn('export','Download backup (.json)','class="primary-backup"')}${btn('save','Save on this device')}${go('house','Return to Holly House')}</div>
+ <p id="backup-status" role="status"></p>
+ <details><summary>Restore a downloaded backup</summary>${importer()}</details>
+ <details><summary>Manage this visit</summary>${older?btn('resumeWinter','Open my earlier winter work'):''}${btn('exit','Close agent file')}${btn('delete','Delete local file')}</details>`
 }
 function approvalPanel(){
  return '<section class="approval-panel"><strong>Order approved</strong><span><b id="commission-credits">'+creditAccount(o,s).balance+'</b> Christmas Credits</span>'+btn('go:quarters','Visit my quarters')+'</section>'
@@ -169,8 +197,8 @@ function studentNavigation(){
  const explore=c.optionalActivities!=='no'
  const elapsed=Math.max(o.course.count,(s.creditAwards||'').split(',').filter(Boolean).length)
  const bank=account(o,s,c)
- return `<nav class="student-nav" aria-label="Main controls">${btn('mission','Buy The Day of Christmas')}${go('village','Map')}${go('supplies','My Supplies')}${go('help',"I'm Stuck")}${go('house','Holly House')}
- <details class="student-more"><summary>More</summary><div class="actions">${go('profile','Agent card')}${go('course','All gifts')}${go('yard','Deliveries')}${go('files','Save my visit')}${guest?'':btn('save','Save now')+'<small id="saved" role="status">'+esc(msg)+'</small>'}${btn('preferences','Play settings')}${btn('motion',(!motion||s.reduced==='yes')?'Enable motion':'Reduce motion')}${go('collection','My estate')}${explore?go('calendar','Delivery calendar'):''}</div></details></nav>
+ return `<nav class="student-nav" aria-label="Main controls">${btn('mission','Buy The Day of Christmas')}${go('village','Map')}${go('supplies','My Supplies')}${go('help',"I'm Stuck")}${go('house','Holly House')}${go('files','Save progress','class="save-progress-link"')}
+ <details class="student-more"><summary>More</summary><div class="actions">${go('profile','Agent card')}${go('course','All gifts')}${go('yard','Deliveries')}${btn('preferences','Play settings')}${btn('motion',(!motion||s.reduced==='yes')?'Enable motion':'Reduce motion')}${go('collection','My estate')}${explore?go('calendar','Delivery calendar'):''}</div></details></nav>
  <nav class="commission-finance-nav" aria-label="Christmas clock and money">
  <span class="christmas-clock">${elapsed===12?'Day 12 of 12':'Day '+(elapsed+1)+' of 12'} · ${12-o.course.count} gifts left</span>
  <span class="estate-cash-glance">Estate card ${money(bank.balance)}</span>
@@ -217,15 +245,16 @@ function notice(x){
 function navigate(p){
  page=p;render();main.focus({preventScroll:true});scrollTo(0,0)
 }
-function codeForm(id,label){
- return `<form id="${id}"><label>Private agent code<input id="code" required maxlength="32" autocomplete="off" pattern="[-a-zA-Z0-9_]{3,32}" aria-describedby="code-help"></label><button>${label}</button></form><p id="code-help">Use 3–32 letters, numbers, dashes or underscores. Keep your code private.</p>`
+function codeForm(id,label,backup=false){
+ return `<form id="${id}"><label>Private agent code<input id="code" required maxlength="32" autocomplete="off" pattern="[-a-zA-Z0-9_]{3,32}" aria-describedby="code-help"></label><button>${label}</button>${backup?'<button name="download" value="yes">Save &amp; download backup</button>':''}</form><p id="code-help">Use 3–32 letters, numbers, dashes or underscores. Keep your code private.</p>`
 }
 function porch(){
  return `<section class="arrival"><div class="porch-art"><img src="../winter/holly.webp" width="1672" height="941" fetchpriority="high" alt="Snow-covered Holly House, with amber windows and a wreath on its red Victorian door"></div>
  <div class="arrival-copy"><div class="eyebrow">North Pole Commission</div><h1>Holly House</h1>
  <p>A golden light in the snow. Twelve gifts under the tree.</p>
  ${c.closed==='yes'?'<p>The house is closed by your teacher.</p>':`${btn('door','Step inside →','class="arrival-enter"')}
- <details><summary>Continue a saved visit</summary>${codeForm('agent','Open my visit')}${importer()}</details>`}</div></section>`
+ <details><summary>Continue a saved visit</summary>${codeForm('agent','Open my visit')}</details>
+ <details><summary>Restore a downloaded backup</summary><p>Choose the JSON file from Downloads to reopen the visit.</p>${importer()}</details>`}</div></section>`
 }
 function beginVisit(){
  if(c.closed==='yes')return
@@ -234,22 +263,22 @@ function beginVisit(){
   const saved=sessionStorage.getItem(draftKey)
   if(saved)s=decode(saved)
  }catch{}
- guest=true;navigate(s.commissionIdentity==='yes'||s.firstLight?'house':'identity')
+ guest=true;save();navigate(s.commissionIdentity==='yes'||s.firstLight?'house':'identity')
 }
 function keepVisit(alias,showFiles=true){
  if(!/^[-a-z0-9_]{3,32}$/i.test(alias))return notice('Enter a valid private code.')
  try{
-  const key=keyFor(alias)
-  if(localStorage.getItem(key)||localStorage.getItem(winterKeyFor(alias)))return notice('That code already has a visit. Choose a different code to keep this one.')
-  const work={...s,alias},data=encode(work)
-  decode(data);localStorage.setItem(key,data)
-  s=work;guest=false
-  try{sessionStorage.removeItem(draftKey)}catch{}
-  save();if(showFiles)navigate('files')
-  return true
- }catch{notice('Could not save this visit on this device. Your work is still open.')}
+  if(localStorage.getItem(keyFor(alias))||localStorage.getItem(winterKeyFor(alias)))return notice('That code already has a visit. Choose a different code to keep this one.')
+ }catch{}
+ const work={...s,alias}
+ try{decode(encode(work))}catch{return notice('This visit could not be prepared for saving. Keep this tab open.')}
+ s=work;guest=false
+ const stored=save()
+ if(stored)try{sessionStorage.removeItem(draftKey)}catch{}
+ if(showFiles)navigate('files')
+ return true
 }
-function importer(){return '<label>Restore student JSON<input type="file" id="import" accept=".json"></label>'}
+function importer(){return '<label>Choose a BlackHollow backup (.json)<input type="file" id="import" accept=".json,application/json"></label>'}
 function dashboard(){
  const last=o.modules[+s.last-1],resume=last&&!last.done&&!disabled(last)?last:o.modules.find(m=>!m.done&&!disabled(m))
  const count=o.attempted.length
@@ -359,7 +388,7 @@ function render(){
  header.innerHTML='<a href="../../casa_game.html">← Black Hollow</a>'+(s.alias&&!onboarding?studentNavigation():'')
  const views={identity:()=>identityView(s,designOptions),profile:()=>profileView(o,s),quarters:()=>quartersView(o,s),certificate:()=>certificateView(o,s),gazette:()=>gazetteView(o,s,c.optionalActivities!=='no'),exchange:exchangePage,interior:interiorView,village:()=>villageView(o,s,c),help:missionHelp,supplies:suppliesView,settings:()=>'<h1>Play settings</h1>'+btn('motion',motion?'Reduce motion':'Enable motion')+audioSettings(s,soundscape.title,soundscape.available)+`<div class="actions">${input('graphics','Graphics quality',['low','medium','high'])}${c.guided==='no'?'<p>Guided directions are off for this class.</p>':btn('guidance',guided()?'Turn off guided directions':'Turn on guided directions')}</div>`+go('village','Return to the village')+go('house','Back to the parlor'),catalog:()=>catalogView(c),collection:()=>collection(o,s,false,c.optionalActivities!=='no',c),finale:()=>collection(o,s,true),sidequests:()=>sidequests(s,activeQuest),bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o,guest),checkpoint:()=>checkpoint(o,n)+approvalPanel()+(o.modules[n-1].catalog?'<p class="commission-pay-notice">Commission pay posted · '+money(commissionDayPay)+'</p>':'')+(guest?'<p>Keep this order for next time. '+go('files','Save my visit')+'</p>':'')+missionWorld(o.modules[n-1],s)+btn('visitPlot:'+n,'Visit this project in the village')+go('collection','See my estate')+(c.optionalActivities==='no'?'':`<details><summary>Optional bank game</summary>${offerBank(o,s,c)}</details>`),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:()=>parlor(o,s,c,current),workshop:dashboard,gift:()=>firstGift(s,c,o.modules[n-1],false),reward:()=>firstGift(s,c,o.modules[n-1],true),welcome:()=>'<div class="banner">'+parlorArtwork()+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+go('house','Back to the parlor'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>My Spending</h1>'+ordersLedger(o,s)+'<details><summary>Full cost breakdown</summary>'+assumptions()+breakdown(o)+'</details>',report,
  files:agentFiles}
- main.innerHTML='<p role="alert" id="notice"></p>'+(s.alias&&!onboarding?missionPanel():'')+views[page]()+((['day','calendar','lesson','audit'].includes(page))?'<aside><details><summary>Scratchpad & tools</summary>'+input('scratch','Private working notes','long')+(c.calculator==='no'?'':'<div class="actions"><label>Number<input id="left"></label><label>Operation<select id="op"><option>+</option><option>−</option><option>×</option><option>÷</option></select></label><label>Number<input id="right"></label>'+btn('calc','=')+'<output id="result"></output></div>')+'</details></aside>':'')
+ main.innerHTML='<p role="alert" id="notice"></p>'+((s.alias&&!onboarding)?'<p id="save-warning" role="status" '+(msg.startsWith('Browser save unavailable')?'':'hidden')+'><span>'+esc(msg.startsWith('Browser save unavailable')?msg:'')+'</span> '+go('files','Save progress')+'</p>':'')+(s.alias&&!onboarding?missionPanel():'')+views[page]()+((['day','calendar','lesson','audit'].includes(page))?'<aside><details><summary>Scratchpad & tools</summary>'+input('scratch','Private working notes','long')+(c.calculator==='no'?'':'<div class="actions"><label>Number<input id="left"></label><label>Operation<select id="op"><option>+</option><option>−</option><option>×</option><option>÷</option></select></label><label>Number<input id="right"></label>'+btn('calc','=')+'<output id="result"></output></div>')+'</details></aside>':'')
  const nextStep=main.querySelector('.next-step')
  nextStep?.addEventListener('toggle',()=>{
   if(!nextStep.isConnected)return
@@ -459,7 +488,9 @@ main.onsubmit=e=>{
   return
  }
  const alias=document.querySelector('#code').value.trim()
- if(e.target.id==='keep-visit')keepVisit(alias)
+ if(e.target.id==='keep-visit'){
+  if(keepVisit(alias)&&e.submitter?.name==='download')downloadVisit()
+ }
  else if(c.closed!=='yes')openWork(alias)
 }
 main.oninput=e=>{
@@ -495,18 +526,23 @@ main.onchange=async e=>{
  if(e.target.id!=='import'||!e.target.files.length)return
  try{
  const file=e.target.files[0]
+ e.target.value=''
  if(file.size>4000000)throw Error()
  const raw=await file.text()
- const incoming=decode(raw)
- if(incoming.edition||incoming.villageVersion){
+ const work=JSON.parse(raw).work
+ if(work?.edition||work?.villageVersion){
   const archive=decodeWinter(raw)
   const key=winterKeyFor(archive.alias)
   if(localStorage.getItem(key)&&!confirm('Replace the earlier winter file for '+archive.alias+'?'))return
   localStorage.setItem(key,raw);return resumeWinter(archive.alias,raw)
  }
+ const incoming=decode(raw)
  overview(incoming,visitRules(incoming,classroom))
- if(localStorage.getItem(keyFor(incoming.alias))&&!confirm('Replace the saved file for '+incoming.alias+'?'))return
- disconnect();s=incoming;save();navigate('house')
+ let existing=null
+ try{existing=localStorage.getItem(keyFor(incoming.alias))}catch{}
+ if(existing&&existing!==raw&&!confirm('Replace the saved visit for '+incoming.alias+' with this backup?'))return
+ disconnect();s=incoming;guest=false
+ save();navigate('house')
  }catch{notice('Invalid or unreadable student file. Check the version and browser storage.')}
 }
 document.onclick=e=>{
@@ -712,7 +748,7 @@ document.onclick=e=>{
  case 'day':case 'resume':return openExtended(arg,action==='resume')
  case 'step':stage=+arg;s['stage'+n]=arg;save();return navigate('day')
  case 'save':return save()
- case 'export':return download('commission-'+s.alias+'.json',encode(s))
+ case 'export':return downloadVisit()
  case 'delete':if(!confirm('Permanently delete this agent file from this browser?'))return
  disconnect();localStorage.removeItem(keyFor(s.alias));s={};return navigate('porch')
  case 'exit':save();disconnect();s={};guest=false;return navigate('porch')

@@ -6,6 +6,10 @@ header{background:#092a25;color:#ffedc4;padding:10px 3vw;border-bottom:1px solid
 header a,header button{color:#ffe4ab;font-size:.92rem}
 header button{border:1px solid #ba9956;background:transparent;padding:8px 13px}
 header button:hover{background:#215648}
+header .save-progress-link,.primary-backup{background:#f2c982;color:#1b3529;border-color:#ffe2aa}
+header .save-progress-link:hover,.primary-backup:hover{background:#ffe5b5;color:#1b3529}
+#save-warning:not([hidden]){margin:0 0 .65rem;padding:.45rem .65rem;border:1px solid #c38a49;border-radius:.4rem;background:#fff0cc;color:#452d17}
+#save-warning button{padding:.35rem .55rem}
 .commission-finance-nav{flex-basis:100%;justify-content:center;gap:.4rem}
 .commission-finance-nav button{padding:.35rem .65rem}
 .christmas-clock{display:inline-block;padding:.2rem .5rem;color:#ffe1a1;font-weight:700;font-variant-numeric:tabular-nums}
