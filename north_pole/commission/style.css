@@ -279,11 +279,32 @@ main.story-main{max-width:1150px;width:min(96%,1150px);margin:16px auto;padding:
 @keyframes fill-pond{from{scale:1 .05;opacity:.35}to{scale:1;opacity:1}}
 @keyframes site-arrival{from{translate:12px 5px;opacity:0}to{translate:0;opacity:1}}
 @keyframes festival-jig{0%,100%{translate:0 0}50%{translate:0 -7px}}
-.estate-atlas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,186px),1fr));gap:10px}
-.estate-plot{margin:0;padding:8px}
-.estate-plot h2{font-size:1.12rem;margin:.45em 0}
-.estate-plot p{margin:.15em 0}
+.estate-cover{display:grid;align-content:end;min-height:16rem;padding:clamp(1rem,3vw,2rem);border-radius:.8rem;color:#fff4da;background:linear-gradient(90deg,#0d2924f2 12%,#102822bf 48%,#0d292420 100%),url(../winter/holly.webp) center 52%/cover}
+.estate-cover h1,.estate-cover .eyebrow{color:#ffe0a1}
+.estate-cover p{margin:.35rem 0}
+.estate-atlas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}
+.estate-plot{margin:0;padding:0;overflow:hidden;background:#fff9eb}
+.estate-plot-scene{position:relative;border-bottom:3px solid var(--plot-accent)}
+.estate-plot-scene .gift-artwork{filter:saturate(.7) brightness(.82)}
+.plot-checked .gift-artwork{filter:saturate(.85)}
+.plot-delivered .gift-artwork{filter:none}
+.plot-day,.estate-plot-scene .estate-arrival{position:absolute;top:.55rem;padding:.15rem .55rem;border-radius:.35rem;background:#152f28;color:#ffecc0}
+.plot-day{left:.55rem}
+.estate-plot-scene .estate-arrival{right:.55rem;background:#f5d48e;color:#21422b}
+.estate-plot-scene .pond-fill{position:absolute;inset:48% 10% 12% 4%;border-radius:50%;background:radial-gradient(ellipse at center,#88c8e431,transparent 70%);pointer-events:none}
+.estate-plot-body{padding:.65rem .8rem .85rem}
+.estate-plot h2{font-size:1.2rem;margin:0 0 .4rem}
+.estate-plot p{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .65rem;margin:.35em 0}
+.estate-plot button{margin:.4rem 0;padding:.55rem .7rem}
+.plot-status,.plot-ornament{font-size:.87rem}
 .estate-plot label{font-size:.9rem}
+.estate-ledger{margin:1.25rem 0}
+.ledger-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.6rem}
+.ledger-totals>div{display:grid;gap:.15rem;padding:.65rem .8rem;border:1px solid #c9a25e;border-radius:.55rem;background:#fff9ec}
+.ledger-totals strong{font:700 1.45rem/1.2 Georgia,serif}
+.ledger-order summary{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:1rem}
+.subtotal-reward{margin:.8rem 0;padding:.7rem .9rem;border:1px solid #c6a060;border-radius:.55rem;background:#f7ecd3}
+.subtotal-feedback:empty{display:none}
 .fraction-model{display:grid;grid-template-columns:repeat(var(--cells),1fr);max-width:480px;border:2px solid #8a5945;border-radius:4px;overflow:hidden}
 .fraction-model i{height:24px;border-right:1px solid #8a5945;background:#fff3d8}
 .fraction-model i.filled{background:#c8934d}
@@ -342,6 +363,11 @@ main.village-page{padding:0;border-color:#b39568;background:#172c38;color:#fff0d
 .mission-strip p{margin:.2rem 0}
 .mission-strip .actions{margin:0;flex-shrink:0}
 .mission-strip button[data-action=mission]{background:#ffe0a1;color:#1c392f}
+.next-step{margin:0 0 1rem;padding:.45rem .65rem;border-color:#a47e46;background:#183934;color:#fff0cf}
+.next-step>summary{padding:.25rem .4rem;color:#ffe0a1}
+.next-step .mission-strip{margin:0;padding:.55rem .4rem;border:0;align-items:start}
+.next-reward{color:#ffe0a1}
+.story-main>.next-step{margin:.5rem clamp(.6rem,3vw,1.5rem)}
 .mission-top:has(.class-work-order){grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}
 .cost-facts{display:grid;gap:.25rem;padding:.8rem;margin:.65rem 0;border-radius:.5rem;background:#193e33;color:#fff4d9}
 .price-fact{font-weight:750;font-size:1.15rem}
@@ -359,7 +385,7 @@ main.village-page{padding:0;border-color:#b39568;background:#172c38;color:#fff0d
 .gift-status{display:block;margin-top:.25rem;font-size:.76rem}
 .checked-count{margin:.5rem 0}
 @media(max-width:650px){header:has(.student-nav){position:sticky}.mission-top:has(.class-work-order){grid-template-columns:1fr}.student-more .actions{position:fixed;right:.5rem}}
-@media print{.mission-strip{display:none}}
+@media print{.next-step{display:none}}
 
 .room-visit-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(16rem,1fr);gap:1rem;align-items:start}
 .room-walk{position:relative;overflow:hidden;border-radius:.7rem;background:#344d62;color:#fff1d5}

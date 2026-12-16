@@ -29,7 +29,7 @@ export function missionState(o, s, c) {
  if(!s.firstLight&&!o.course.count&&!s['pick'+m.n]&&(!s.routeMode||s.routeMode==='present'))return {...base,complete,action:'gift:'+m.n,instruction:'Open the present and count the deliveries.'}
  if(!m.qs.length||!s['pick'+m.n]||m.missingResearch)return {...base,complete,step:2,instruction:m.missingResearch?'Review the prices with your teacher.':'Choose where to buy the supplies.'}
  const work=m.short.find(q=>status(s,q)!=='Correct')
- if(!work)return {...base,complete,step:5,instruction:'Send the checked order to finish the gift.'}
+ if(!work)return {...base,complete,step:5,instruction:'Review the itemized order and enter your agent code to pay with the Christmas Card.'}
  const step=work.id.startsWith('units')?3:work.id.startsWith('order')?4:5
  return {...base,complete,step,question:work.id,instruction:work.prompt}
 }

@@ -3,6 +3,7 @@ import {money} from './engine.mjs'
 import {submitted} from './course.mjs'
 import {masteredQuests} from './sidequests.mjs'
 import {giftArtwork,parlorArtwork} from './illustrations.mjs'
+import {checkedOrders,ordersLedger} from './order-receipt.mjs'
 import {button,esc,field,join} from './ui.mjs'
 
 export const projects=[
@@ -30,9 +31,7 @@ export const designOptions={
  attire:['Pine coat','Claret coat','Midnight cape','Golden scarf']
 }
 const artTone=['#ae4757','#37816a','#4a66a3','#94618c']
-const laneTone=['#a96852','#979b9e','#e4ebef']
-const glowTone=['#ffd577','#ffacba','#fff2c6']
-const shape=['♠','✿','❄'],trim=['✦','♢','◉'],attire=['🧥','🧣','🎩','🧤']
+const attire=['🧥','🧣','🎩','🧤']
 const ornaments=['✦','♢','✧','♪','◉','❋','❅','◇','❀','✶','♫','❂']
 const plotBays=['Along the path','Near the trees']
 
@@ -65,28 +64,6 @@ export function progress(o,s){
  const xp=(solved+Number(firstRecorded))*5+builds*25+masteredQuests(s).length*10
  return {chapters,builds,xp,rank:ranks[builds===12?3:builds>=6?2:builds>=2?1:0]}
 }
-function plotScene(n,state,s,fete=false){
- const [label,icon,,building,incoming]=projects[n-1]
- const lane=fitForPlot(s,n)
- const paint=artTone[design(s,'paint')]
- const habitat=state.stage>=2
- const filed=state.filed
- const pond=n===7
- const roof=pond?'M29 89q53-53 118-14t55 30H29Z':'M46 80 115 30l70 50v7H46Z'
- const pondFill=pond&&filed?'<ellipse class="pond-fill" cx="112" cy="102" rx="85" ry="31" fill="#4f9cc0"/><path d="M46 109q21-8 42 0t41 0 48 0" fill="none" stroke="#b5e4e5" stroke-width="3"/>':''
- return `<svg viewBox="0 0 230 158" role="img" aria-label="${esc(label)}, ${filed?'completed':habitat?'materials ready':state.stage?'plans ready':'snow-covered'}">
- <rect width="230" height="158" rx="10" fill="#193b42"/><circle cx="185" cy="33" r="15" fill="#f5dcb1"/>
- <path d="M0 112q53-22 108 4t122-18v60H0Z" fill="#e2eaf1"/>
- <path d="M94 158 108 119H${lane?159:126}l42 39Z" fill="${laneTone[design(s,'path')]}"/>
- <text x="${lane?42:195}" y="103" fill="#386950" font-size="53" text-anchor="middle">${shape[design(s,'garden')]}</text>
- <g class="${filed?'built-installation':''}" transform="translate(${lane?22:-14} 0)">
-  <path d="${roof}" fill="${habitat?paint:'#78959b'}" opacity="${state.stage?.98:.3}"/>
-  ${pond?pondFill:`<path d="M56 84h116v49H56Z" fill="${habitat?paint:'#acbbc0'}" opacity="${state.stage?1:.45}"/><path d="M69 96h27v24H69zm62 0h28v24h-28z" fill="${filed?glowTone[design(s,'lantern')]:'#427173'}"/><path d="M107 102q10-13 20 0v31h-20z" fill="#253b3c"/><text x="116" y="91" text-anchor="middle" fill="#ffddba" font-size="18">${['◎','♢','◉'][design(s,'wreath')]}</text>`}
-  ${habitat&&!filed?'<path class="material-crates" d="M144 117h22v19h-22Zm-107 3h24v18H37Z" fill="#d5945c" stroke="#65413b" stroke-width="2"/>':''}
-  ${filed?`<text class="estate-arrival ${fete?'festival-move':''}" x="118" y="136" font-size="29" text-anchor="middle">${incoming}</text>
-  <text x="183" y="50" text-anchor="middle" fill="#ffe69c" font-size="19">${trim[design(s,'trimming')]}</text>`:''}
- </g></svg>`
-}
 export function missionWorld(m,s){
  const state=phaseState(m,s)
  const [,,,building]=projects[m.n-1]
@@ -95,24 +72,35 @@ export function missionWorld(m,s){
  const message=state.filed?'Supplies delivered · Ready for Christmas guests':state.supply?'Supplies prepared for your order':'Project preview · Send your order to bring it to life'
  return `<figure class="mission-world${state.filed?' gift-delivered':''}">${giftArtwork(m.n)}<figcaption><strong>${building}</strong><span>${message}${detail?' · '+detail:''}</span></figcaption></figure>`
 }
-export function collection(o,s,finale=false,optional=true){
+export function collection(o,s,finale=false,optional=true,c={}){
  const {chapters,builds,rank,xp}=progress(o,s)
  const completed=chapters.filter(x=>x.filed)
  const report=submitted(s)
  const name=(s.estateName||'Holly House').trim()||'Holly House'
  const designForm=join(Object.entries(designOptions),([key,options])=>field(s,key,({paint:'Building color',path:'Pathway',garden:'Landscaping',trimming:'Tree decorations',attire:'Character clothing'})[key]||key[0].toUpperCase()+key.slice(1),options))
+ const {calculated}=checkedOrders(o,s)
+ const awaiting=new Set(calculated.map(m=>m.n))
+ const expenseByDay=new Map(o.modules.map(m=>[m.n,m.total]))
  const estate=`<div class="estate-atlas" aria-label="Estate map">${join(chapters,x=>{
-  const [label,,ornament,building]=projects[x.n-1]
-  return `<article class="estate-plot">${plotScene(x.n,x,s,finale)}<h2>${label}</h2><p>${x.filed?building+' · '+ornament:x.supply?'Supplies planned':x.stage?'Site plans underway':'Awaiting a project'}</p>
-  ${!finale&&x.stage?field({...s,['plot'+x.n]:plotBays[fitForPlot(s,x.n)]},'plot'+x.n,'Placement for '+label,plotBays):''}</article>`
+  const [label,,ornament]=projects[x.n-1]
+  const checked=awaiting.has(x.n),closed=c['off'+x.n]==='yes'
+  const phase=x.filed?'Delivered':checked?'Cost checked':x.supply?'Supplies planned':x.stage?'Plans underway':closed?'Closed':'Project preview'
+  const price=x.filed||checked?money(expenseByDay.get(x.n)):''
+  return `<article class="estate-plot ${x.filed?'plot-delivered':checked?'plot-checked':''}" style="--plot-accent:${artTone[design(s,'paint')]}">
+  <div class="estate-plot-scene">${giftArtwork(x.n)}${x.n===7&&x.filed?'<span class="pond-fill" aria-hidden="true"></span>':''}<span class="plot-day">Day ${x.n}</span>${x.filed?'<span class="estate-arrival'+(finale?' festival-move':'')+'" aria-hidden="true">✦</span>':''}</div>
+  <div class="estate-plot-body"><h2>${label}</h2><p><span class="plot-status">${phase}</span>${price?' <strong>'+price+'</strong>':''}</p>
+  ${x.filed?'<p class="plot-ornament">'+ornament+'</p>':''}
+  ${finale?'':price?button('ledger-day:'+x.n,'View itemized order'):closed?'':button('lesson:'+x.n,x.stage?'Continue this gift':'Open this gift')}
+  ${!finale&&x.stage?field({...s,['plot'+x.n]:plotBays[fitForPlot(s,x.n)]},'plot'+x.n,'Placement for '+label,plotBays):''}</div></article>`
  })}</div>`
  if(finale&&report)return `<section class="finale"><div class="room-picture lit-tree reward-tree">${parlorArtwork(true)}</div>
  <h1>Christmas at ${esc(name)}</h1><p>The lamps are lit. The band is here. You made all twelve deliveries possible.</p>
  <p class="finale-cost">${money(report.total)} <span>for ${report.rows.reduce((a,r)=>a+r[1],0)} gifts</span></p>
  <div class="actions">${button('go:collection','Skip the celebration')}${button('go:course','View my report')}${button('go:certificate','View certificate')}${button('go:village','Visit and photograph my village')}</div>${estate}</section>`
- return `<section class="estate-book"><div class="eyebrow">Estate & collection</div><h1>${esc(name)}</h1>
+ return `<section class="estate-book"><div class="estate-cover"><div class="eyebrow">Estate & collection</div><h1>${esc(name)}</h1>
  <p><strong>${rank}</strong> · ${builds} of 12 projects opened · ${xp} XP <span aria-label="Your chosen outfit">${attire[design(s,'attire')]}</span></p>
- ${report?button('go:finale','Play the Christmas finale'):''}
+ <div class="actions">${button('go:village','Walk around my estate')}${report?button('go:finale','Play the Christmas finale'):''}</div></div>
+ ${ordersLedger(o,s)}
  <details><summary>Make this estate yours</summary><div class="grid">${field(s,'estateName','Estate name',null,'maxlength="36"')}${designForm}</div>${button('apply-design','Save and show my design')}</details>
  ${estate}
  <details><summary>Collected ornaments and mastery</summary>

@@ -1,5 +1,5 @@
 import {esc,button as btn,field,join,table} from './ui.mjs'
-import {money,sum} from './engine.mjs'
+import {money} from './engine.mjs'
 import {status} from './questions.mjs'
 import {submitted} from './course.mjs'
 import {itemList,productPicture} from './catalogview.mjs'
@@ -7,6 +7,7 @@ import {priceTypes} from './catalog.mjs'
 import {missionWorld} from './progression.mjs'
 import {learningHelp} from './student-route.mjs'
 import {guide} from '../winter/guide.mjs'
+import {billLines,purchaseReceipt} from './order-receipt.mjs'
 
 const launch=(m,label)=>btn('lesson:'+m.n,label)
 const finish=()=>btn('go:audit','Calculate the final cost →')
@@ -74,33 +75,8 @@ function offer(r,k,picked,c){
 }
 const purchaseFacts=q=>q?.purchase?`<div class="cost-facts" aria-label="Numbers for this calculation">
  <strong>${productPicture(q.purchase)} ${esc(q.purchase.product)}</strong>${q.kind==='pond'?'<span>1 cubic foot holds 7.48 gallons</span>':`<span class="price-fact">${money(q.purchase.p)} for ${esc(q.purchase.pack)} ${esc(q.purchase.unit)}</span>${['demand','trips'].includes(q.kind)?'':`<span>Amount needed · ${esc(q.purchase.need)} ${esc(q.purchase.unit)}</span>`}`}</div>`:''
-const billGroups=[
- ['Trees and planting',r=>r.category==='Trees'||r.catalogId?.startsWith('TR')],
- ['Gifts and care',r=>['Animals','Food','Bedding','Water','Maintenance','Supplies'].includes(r.category)],
- ['Buildings and equipment',r=>['Housing','Construction','Equipment'].includes(r.category)],
- ['Delivery and services',()=>true]
-]
-function billLines(m,s){
- const sections=billGroups.map(([label],i)=>({label,rows:[],key:'subtotal'+m.n+'_'+i}))
- for(const row of m.rows)sections[billGroups.findIndex(([,includes])=>includes(row))].rows.push(row)
- return `<section class="bill-groups" aria-label="Prices to add to your order"><p>Open every group and add the ${m.rows.length} prices in the <strong>Cost with fees</strong> column. Use each price once.</p>
- ${btn('show-bill','Show every price','aria-expanded="false"')}
- ${join(sections.filter(group=>group.rows.length),({label,rows,key},i)=>`<details ${i===0?'open':''}><summary>${esc(label)} · ${rows.length} ${rows.length===1?'item':'items'}</summary>
- ${table(['Item','Cost with fees'],rows.map(r=>[r.product,money(r.total)]))}${field(s,key,'Your subtotal for '+label+' (optional)',null,'inputmode="decimal"')}</details>`)}</section>`
-}
-function purchaseReceipt(m,paid=false){
- const rows=m.rows
- const costs=[
-  ['Items before fees',sum(rows,'extended')],
-  ['Discounts',-sum(rows,'savings')],
-  ['Tax',sum(rows,'sales')],
-  ['Shipping fees',sum(rows,'freight')]
- ]
- return `<section class="purchase-receipt" aria-label="${paid?'Paid receipt':'Order receipt preview'}">
- ${table(['Item','Quantity','Price per pack','Line total'],rows.map(r=>[r.product,r.packages+' × '+r.pack+' '+r.unit,money(r.p),money(r.total)]))}
- <dl class="receipt-totals">${join(costs.filter(([label,amount])=>amount||label==='Items before fees'),([label,amount])=>`<dt>${label}</dt><dd>${money(amount)}</dd>`)}
- <dt><strong>${paid?'Total paid':'Total to pay'}</strong></dt><dd><strong>${money(m.total)}</strong></dd></dl>
- <p><small>Line totals include applicable discounts, tax and shipping fees. The delivery vehicle and other services are listed with the items.</small></p></section>`
+function optionalSubtotals(m,s,c){
+ return c.optionalActivities==='no'?'':`<details class="optional-subtotals"><summary>Optional subtotal challenge · Earn a practice share</summary>${billLines(m,s,true,false)}</details>`
 }
 function payForGift(m,guest){
  if(m.coreDone||m.done)return `<p>✓ Paid · ${money(m.total)}. Your project is in the village.</p>${btn('go:yard','See my delivery')}
@@ -132,9 +108,9 @@ function catalogLesson(m,s,c,guest){
  ${selected&&m.short.length?`<h2 tabindex="-1">${work?heading:'Order ready to send'}</h2>
  ${unitCheck?`<p class="checked-count">✓ ${esc(s[unitCheck.id])} gifts planned across the deliveries.</p>`:''}
  ${birdPrice?`<p class="checked-count">✓ Birds added to your basket · ${money(Math.round(birdPrice.expected*100))} before tax and shipping.</p>`:''}
- ${work?`${purchaseFacts(work)}${invoice?billLines(m,s):''}${problems([work],s,c)}
- ${btn('verify-order:'+work.id,work.id==='order1'?'Check Price & Add to Basket':invoice?'Check gift total':'Check My Answer')}`:
-  payForGift(m,guest)}
+ ${work?`${purchaseFacts(work)}${invoice?billLines(m,s,false):''}${problems([work],s,c)}
+ ${btn('verify-order:'+work.id,work.id==='order1'?'Check Price & Add to Basket':invoice?'Check gift total':'Check My Answer')}${invoice?optionalSubtotals(m,s,c):''}`:
+  payForGift(m,guest)+optionalSubtotals(m,s,c)}
  <details><summary>Change supplier</summary><p>A different offer can change quantities and prices. Check any affected answers again.</p>${offers}</details>`:`<h2>Choose a supplier</h2>${offers}`}
  </div>${missionWorld(m,s)}</div>
  <p class="gift-list-help">Use this list to look up prices, pack sizes and items for Day ${m.n}. Work out the highlighted supply question and check the whole order. The other supplies are listed for you to review before paying.</p>
