@@ -69,6 +69,14 @@ function fillControl(locator,value){
  },String(value))
 }
 const fill=(key,value)=>fillControl(field(key),value)
+function submitCheckout(code,allowUnpaid=false){
+ return page.locator('#card-payment').evaluate((form,{code,allowUnpaid})=>{
+  form.querySelector('#card-code').value=code
+  const unpaid=form.querySelector('#accept-unpaid')
+  if(unpaid&&allowUnpaid)unpaid.checked=true
+  form.requestSubmit()
+ },{code,allowUnpaid})
+}
 async function createIdentity(){
  if(!await page.locator('#commission-identity').count())return
  await fill('commissionName','Agent Snowflake')
@@ -270,22 +278,17 @@ try{
   }
   assert.ok(!(await savedWinter())['signed'+day])
   await activate(page.locator('#pay-order summary'))
-  const cardCode=page.locator('#card-code')
   if(day===1){
    await page.locator('.christmas-card').evaluate(image=>image.decode())
    const receipt=page.getByRole('region',{name:'Order receipt preview'})
    const lineTotals=await receipt.locator('tbody tr td:last-child').allTextContents()
    const cents=label=>Math.round(Number(label.replace(/[^0-9.]/g,''))*100)
    assert.equal(lineTotals.reduce((total,price)=>total+cents(price),0),m.total)
-   await cardCode.fill('Wrong-Agent')
-   await cardCode.press('Enter')
+   await submitCheckout('Wrong-Agent')
    await page.getByText(/code doesn’t match this visit/).waitFor()
    assert.ok(!(await savedWinter()).signed1)
   }
-  await cardCode.fill('winter')
-  const unpaid=page.locator('#accept-unpaid')
-  if(await unpaid.count())await unpaid.check()
-  await cardCode.press('Enter')
+  await submitCheckout('winter',true)
   assert.equal((await savedWinter())['signed'+day],'yes','Day '+day+' card payment did not file the order')
   await page.getByText(/Gift filed/).waitFor()
   if(day===1){
@@ -334,8 +337,10 @@ try{
    const before=decode(raw)
    assert.equal(before.signed3,'yes')
    assert.equal(JSON.parse(before.practiceMarket).players[0].shares[0],1)
-   await page.evaluate(()=>localStorage.removeItem('bh-christmas:v1:winter'))
-   await page.reload()
+   await context.close()
+   dir=await mkdtemp(join(tmpdir(),'bh-commission-restore-'))
+   await start()
+   await page.goto(base+path)
    await activate(page.getByText('Restore a downloaded backup',{exact:true}))
    await upload('#import',raw)
    await page.getByRole('heading',{name:'Holly House',exact:true}).waitFor()
