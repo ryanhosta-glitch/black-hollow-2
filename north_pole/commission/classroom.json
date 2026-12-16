@@ -3,5 +3,17 @@
   "catalogDate": "2026-12-15",
   "goods": "6",
   "service": "0",
-  "other": "0"
+  "other": "0",
+  "dayShortcut1": "HOLLY01",
+  "dayShortcut2": "HOLLY02",
+  "dayShortcut3": "HOLLY03",
+  "dayShortcut4": "HOLLY04",
+  "dayShortcut5": "HOLLY05",
+  "dayShortcut6": "HOLLY06",
+  "dayShortcut7": "HOLLY07",
+  "dayShortcut8": "HOLLY08",
+  "dayShortcut9": "HOLLY09",
+  "dayShortcut10": "HOLLY10",
+  "dayShortcut11": "HOLLY11",
+  "dayShortcut12": "HOLLY12"
 }

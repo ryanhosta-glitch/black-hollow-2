@@ -9,6 +9,18 @@ import {profile} from './commission-profile.mjs'
 import {helpKey,learningHelp,missionState,studentReview} from '../north_pole/commission/student-route.mjs'
 import {interiorPlan,roomDoor,roomGrid} from '../north_pole/commission/interior-plan.mjs'
 import {creditAccount,discoverStory,purchaseEquipment,recordCredits,validIdentity,weatherAt} from '../north_pole/commission/headquarters.mjs'
+import {assignedDay,shortcutCodes} from '../north_pole/commission/day-shortcut.mjs'
+
+test('published shortcut codes select every day and honor current classroom closures',()=>{
+ const classroom=config(JSON.parse(readFileSync(new URL('../north_pole/commission/classroom.json',import.meta.url),'utf8')))
+ assert.equal(shortcutCodes(classroom).size,12)
+ for(let day=1;day<=12;day++)assert.equal(assignedDay(classroom,' holly'+String(day).padStart(2,'0')+' '),day)
+ assert.throws(()=>assignedDay({...classroom,off8:'yes'},'HOLLY08'),/Day 8 is closed/)
+ assert.throws(()=>assignedDay({...classroom,closed:'yes'},'HOLLY08'),/Day 8 is closed/)
+ assert.throws(()=>assignedDay({...classroom,dayShortcut8:''},'HOLLY08'),/did not match/)
+ assert.throws(()=>config({...classroom,dayShortcut8:'holly01'}),/different shortcut codes/)
+ assert.throws(()=>config({...classroom,dayShortcut8:'bad code'}),/3–32 letters/)
+})
 
 test('Commission credits are earned once and keep player rewards separate from orders',()=>{
  const work={alias:'SnowAgent'}

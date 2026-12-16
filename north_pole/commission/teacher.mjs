@@ -7,6 +7,7 @@ import {days,reflections} from './content.mjs'
 import {config,decode,overview,visitRules} from './model.mjs'
 import {money} from './engine.mjs'
 import {studentReview} from './student-route.mjs'
+import {codePattern,shortcutKey} from './day-shortcut.mjs'
 import {button,field,esc,join,table,download,breakdown,review} from './ui.mjs'
 const main=document.querySelector('main')
 const c=await fetch('classroom.json',{cache:'no-store'}).then(r=>r.json()).then(config).catch(()=>({}))
@@ -14,11 +15,16 @@ const f=(...args)=>field(c,...args),yn=['yes','no']
 const published=Object.freeze({...c})
 let roster=[]
 main.innerHTML=`<h1>North Pole Teacher Office</h1>
-<nav aria-label="Teacher tools"><a href="./">Open student game</a> · <a href="#student-access">Student access</a> · <a href="#class-settings">Class settings and catalog</a> · <a href="#class-review">Review student work</a> · <a href="exchange-teacher.html">Winter Exchange desk</a></nav>
+<nav aria-label="Teacher tools"><a href="./">Open student game</a> · <a href="#student-access">Student access</a> · <a href="#day-shortcuts">Day shortcut codes</a> · <a href="#class-settings">Class settings and catalog</a> · <a href="#class-review">Review student work</a> · <a href="exchange-teacher.html">Winter Exchange desk</a></nav>
 <section id="student-access"><h2>Get students into the game</h2>
 <p>Share the student game link. Returning students choose <strong>Continue a saved visit</strong> and enter their existing agent code. New students choose <strong>Save my visit</strong> to create a code. Use the same browser and device to resume, or restore a student export when switching devices or moving to the school host.</p>
 <p>For a live class, open the <a href="exchange-teacher.html">Winter Exchange desk</a> on your school host, create or open a class, and choose <strong>Link existing agent codes</strong>. Match each code to a seat and give each student their own Class ID and seat key privately. Students open their saved visit, then use <strong>Exchange → Join your class</strong>.</p>
 <p>Open the <a href="../winter/teacher.html">earlier catalog teacher office</a> to review work from the original Mr. Ledger catalog.</p></section>
+<section id="day-shortcuts"><h2>Day shortcut codes</h2>
+<p>Share the code for the day students should open. They choose <strong>Use a day shortcut</strong> and enter the day code and their own private agent code. The day code only opens the gift. Students still do the math and pay with their Christmas Card.</p>
+<p>Leave a code blank to turn off that shortcut. To change codes, download classroom.json and publish it through the existing repository workflow.</p>
+<div class="grid">${join(days,d=>f(shortcutKey(d.n),'Day '+d.n+' · '+d.title,null,`maxlength="32" pattern="${codePattern}" autocomplete="off"`))}</div>
+${button('settings','Download classroom.json')} <p role="status" data-settings-status></p></section>
 <p>Use the settings below to prepare a classroom.json file for a repository publisher. Keep credentials in the school host's sign-in page. Review student exports in a private browser session.</p>
 <details id="class-settings"><summary>Classroom settings & quotations</summary>
 <div class="grid">${f('guided','Show guided directions (default yes)',yn)}${f('optionalActivities','Show optional activities (default yes)',yn)}${f('fund','Starting play dollars (25000)')}${f('interest','One-time loan interest % (5)')}${f('periods','Class periods (4)',['3','4','5'])}${f('closed','Close house (default no)',yn)}${f('care','Care days (7)')}${join(['goods','service','other'],k=>f(k,k+' tax % (0)'))}${f('calculator','Calculator (yes)',yn)}${f('hints','Hints (yes)',yn)}${f('difficulty','Difficulty',['Standard','Challenge'])}</div>
@@ -53,14 +59,15 @@ document.querySelector('#files').onchange=async e=>{
 main.onclick=e=>{
  const [kind,id]=(e.target.dataset.action||'').split(':')
  if(kind==='settings'){
+ const message=e.target.closest('#day-shortcuts')?.querySelector('[data-settings-status]')||document.querySelector('#issue')
  try{
  const priceKeys=[...new Set([...Object.keys(c),...Object.keys(published)])].filter(k=>k.startsWith('product_'))
  if(priceKeys.some(k=>(c[k]||'')!==(published[k]||''))&&(!c.catalogVersion||c.catalogVersion===published.catalogVersion))
   throw Error('Give the edited prices a new catalog version before downloading.')
  download('classroom.json',JSON.stringify(config(c),null,2))
- document.querySelector('#issue').textContent='Publish the downloaded file through the existing repository workflow.'
+ message.textContent='Publish the downloaded file through the existing repository workflow.'
  }
- catch(err){document.querySelector('#issue').textContent=err.message}
+ catch(err){message.textContent=err.message}
  }
  if(kind==='summary')download('class-summary.json',JSON.stringify(roster.map(x=>x.record),null,2))
  if(kind==='review'){

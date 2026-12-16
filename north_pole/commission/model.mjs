@@ -4,6 +4,7 @@ import {core,course,submitted} from './course.mjs'
 import {commissionDays} from './content.mjs'
 import {plan,calendar,totals,validURL,fixed,sum} from './engine.mjs'
 import {questions as makeQuestions,status,matches} from './questions.mjs'
+import {shortcutCodes} from './day-shortcut.mjs'
 export const namespace='bh-christmas:v1:'
 export const fields=['vendor','product','price','pack','ship','discount','url','source','date','notes','dimensions','basis','catalogId','pricing']
 export const keyFor=alias=>namespace+alias.trim().toLowerCase()
@@ -36,6 +37,7 @@ export function config(c){
  }
  if(c.catalogVersion&&!/^[-a-z0-9.]{1,48}$/i.test(c.catalogVersion))throw Error('Enter a catalog version such as 2026-12-15.')
  if(c.catalogDate&&!/^\d{4}-\d\d-\d\d$/.test(c.catalogDate))throw Error('Enter a catalog publication date.')
+ shortcutCodes(c)
  if(JSON.stringify(c).length>32000)throw Error('Classroom settings are too large for a saved visit.')
  terms(c)
  return c

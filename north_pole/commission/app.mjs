@@ -21,13 +21,14 @@ import {spec,sampleOffer,alternatives,quote,money,sum,read,validURL} from './eng
 import {status,check,matches} from './questions.mjs'
 import {overview,fields,keyFor,encode,decode,config,visitRules} from './model.mjs'
 import {helpKey,learningHelp,missionState} from './student-route.mjs'
+import {assignedDay,codePattern,shortcutCodes} from './day-shortcut.mjs'
 import {interiorPlan} from './interior-plan.mjs'
 import {roomView,startInterior} from './interior.mjs'
 import {certificateView,creditAccount,discoverStory,gazetteView,identityView,profileView,purchaseEquipment,quartersView,recordCredits,specialties,validIdentity} from './headquarters.mjs'
 import {decode as decodeWinter,keyFor as winterKeyFor} from '../winter/model.mjs'
 import {button as btn,field,esc,join,table,download,invoice,breakdown,review} from './ui.mjs'
 const main=document.querySelector('main'),header=document.querySelector('header')
-let c,classroom,days,s={},guest=false,activeQuest='',villageFocus=0,page='porch',n=1,stage=0,o,current,room,msg='',motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
+let c,classroom,days,s={},guest=false,activeQuest='',villageFocus=0,page='porch',n=1,stage=0,o,current,room,msg='',identityDay,motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
 const go=(p,label,attrs)=>btn('go:'+p,label,attrs)
 const input=(...args)=>field(s,...args)
 const disabled=d=>c['off'+d.n]==='yes'
@@ -80,17 +81,21 @@ function downloadVisit(){
   document.querySelector('#backup-status').textContent='Backup download started. Look for the JSON file in Downloads.'
  }catch{notice('This visit could not be downloaded. Keep this tab open.')}
 }
-function openWork(alias){
+function openWork(alias,day){
  if(!/^[-a-z0-9_]{3,32}$/i.test(alias))return notice('Enter 3–32 letters, numbers, underscores or dashes.')
  let data,winter
  try{data=localStorage.getItem(keyFor(alias));winter=localStorage.getItem(winterKeyFor(alias))}catch{return notice('Browser storage is unavailable. Choose Restore a downloaded backup to reopen your work.')}
- if(!data&&winter)return resumeWinter(alias,winter)
+ if(!data&&winter&&!day)return resumeWinter(alias,winter)
  try{s=data?decode(data):{alias,catalogPolicy:JSON.stringify(classroom)}
  if(keyFor(alias)!==keyFor(s.alias))throw Error()
  }catch{return notice('Unreadable save. Use another code or restore an exported file. The original was left untouched.')}
  guest=false;s.entered='yes'
- recordCredits(overview(s,visitRules(s,classroom)),s)
- save();navigate(data?'house':'identity')
+ c=visitRules(s,classroom);days=commissionDays(c)
+ recordCredits(overview(s,c),s)
+ save()
+ if(data&&day)return openLesson(day)
+ identityDay=day
+ navigate(data?'house':'identity')
 }
 function resumeWinter(alias,raw){
  try{
@@ -198,9 +203,9 @@ function studentNavigation(){
  const elapsed=Math.max(o.course.count,(s.creditAwards||'').split(',').filter(Boolean).length)
  const bank=account(o,s,c)
  return `<nav class="student-nav" aria-label="Main controls">${btn('mission','Buy The Day of Christmas')}${go('village','Map')}${go('supplies','My Supplies')}${go('help',"I'm Stuck")}${go('house','Holly House')}${go('files','Save progress','class="save-progress-link"')}
- <details class="student-more"><summary>More</summary><div class="actions">${go('profile','Agent card')}${go('course','All gifts')}${go('yard','Deliveries')}${btn('preferences','Play settings')}${btn('motion',(!motion||s.reduced==='yes')?'Enable motion':'Reduce motion')}${go('collection','My estate')}${explore?go('calendar','Delivery calendar'):''}</div></details></nav>
+ <details class="student-more"><summary>More</summary><div class="actions">${go('profile','Agent card')}${go('course','All gifts')}${shortcutCodes(classroom).size?go('shortcut','Use a day shortcut'):''}${go('yard','Deliveries')}${btn('preferences','Play settings')}${btn('motion',(!motion||s.reduced==='yes')?'Enable motion':'Reduce motion')}${go('collection','My estate')}${explore?go('calendar','Delivery calendar'):''}</div></details></nav>
  <nav class="commission-finance-nav" aria-label="Christmas clock and money">
- <span class="christmas-clock">${elapsed===12?'Day 12 of 12':'Day '+(elapsed+1)+' of 12'} · ${12-o.course.count} gifts left</span>
+ <span class="christmas-clock">Market day ${Math.min(elapsed+1,12)} of 12 · ${12-o.course.count} gifts left</span>
  <span class="estate-cash-glance">Estate card ${money(bank.balance)}</span>
  ${go('bank','Bank')}${explore?go('exchange','Winter Exchange'):''}${go('gazette','Gazette News')}${go('ledger','My Spending')}</nav>`
 }
@@ -218,7 +223,8 @@ function missionPanel(){
  if(page==='checkpoint')instruction=o.course.ready?'Add all twelve gift orders to find the final Christmas cost.':'Open the next gift when you’re ready.'
  if(page==='audit')instruction='Use the twelve checked gift orders to add up the numbers below.'
  if(lesson&&current.question==='bill'+n)instruction='Add the costs in the order below, then check your gift total.'
- const topic=page==='interior'?room.title:current.day?current.title:''
+ if(lesson&&(gift.coreDone||gift.done))instruction='This gift is paid. Open the receipt or choose another gift.'
+ const topic=page==='interior'?room.title:lesson?'Day '+n+' · '+gift.title:current.day?current.title:''
  const rewardText=reward?(subtotalAwarded(s,n)?'Your practice share is in the Winter Exchange portfolio.':'Optional · Check the subtotals to earn one share in the practice Winter Exchange.'):''
  return `<details class="next-step" data-next-step="${esc(key)}" ${minimizedSteps.has(key)?'':'open'}><summary>Next Step</summary>
  <div class="mission-strip" aria-label="Current objective"><div><strong>Your next step</strong>${topic?'<small>'+esc(topic)+'</small>':''}<p>${esc(instruction)}</p>
@@ -248,16 +254,25 @@ function navigate(p){
 function codeForm(id,label,backup=false){
  return `<form id="${id}"><label>Private agent code<input id="code" required maxlength="32" autocomplete="off" pattern="[-a-zA-Z0-9_]{3,32}" aria-describedby="code-help"></label><button>${label}</button>${backup?'<button name="download" value="yes">Save &amp; download backup</button>':''}</form><p id="code-help">Use 3–32 letters, numbers, dashes or underscores. Keep your code private.</p>`
 }
+function shortcutForm(signedIn){
+ const codeAttrs=`required maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" pattern="${codePattern}"`
+ return `<p>Use the day code from your teacher to open that gift. Earlier gifts will still be available.</p>
+ <form id="day-shortcut"><label>Day shortcut code<input name="daycode" ${codeAttrs}></label>
+ ${signedIn?'':`<label>Your private agent code<input name="alias" type="password" ${codeAttrs}></label><p>Use your usual agent code to keep your work, or choose a new private code for your first visit.</p>`}
+ <button>Open my assigned day</button><p role="alert" id="shortcut-feedback"></p></form>`
+}
 function porch(){
  return `<section class="arrival"><div class="porch-art"><img src="../winter/holly.webp" width="1672" height="941" fetchpriority="high" alt="Snow-covered Holly House, with amber windows and a wreath on its red Victorian door"></div>
  <div class="arrival-copy"><div class="eyebrow">North Pole Commission</div><h1>Holly House</h1>
  <p>A golden light in the snow. Twelve gifts under the tree.</p>
  ${c.closed==='yes'?'<p>The house is closed by your teacher.</p>':`${btn('door','Step inside →','class="arrival-enter"')}
  <details><summary>Continue a saved visit</summary>${codeForm('agent','Open my visit')}</details>
+ ${shortcutCodes(classroom).size?`<details><summary>Use a day shortcut</summary>${shortcutForm(false)}</details>`:''}
  <details><summary>Restore a downloaded backup</summary><p>Choose the JSON file from Downloads to reopen the visit.</p>${importer()}</details>`}</div></section>`
 }
 function beginVisit(){
  if(c.closed==='yes')return
+ identityDay=undefined
  s={alias:'visitor',entered:'yes',catalogPolicy:JSON.stringify(classroom)}
  try{
   const saved=sessionStorage.getItem(draftKey)
@@ -388,6 +403,7 @@ function render(){
  header.innerHTML='<a href="../../casa_game.html">← Black Hollow</a>'+(s.alias&&!onboarding?studentNavigation():'')
  const views={identity:()=>identityView(s,designOptions),profile:()=>profileView(o,s),quarters:()=>quartersView(o,s),certificate:()=>certificateView(o,s),gazette:()=>gazetteView(o,s,c.optionalActivities!=='no'),exchange:exchangePage,interior:interiorView,village:()=>villageView(o,s,c),help:missionHelp,supplies:suppliesView,settings:()=>'<h1>Play settings</h1>'+btn('motion',motion?'Reduce motion':'Enable motion')+audioSettings(s,soundscape.title,soundscape.available)+`<div class="actions">${input('graphics','Graphics quality',['low','medium','high'])}${c.guided==='no'?'<p>Guided directions are off for this class.</p>':btn('guidance',guided()?'Turn off guided directions':'Turn on guided directions')}</div>`+go('village','Return to the village')+go('house','Back to the parlor'),catalog:()=>catalogView(c),collection:()=>collection(o,s,false,c.optionalActivities!=='no',c),finale:()=>collection(o,s,true),sidequests:()=>sidequests(s,activeQuest),bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o,guest),checkpoint:()=>checkpoint(o,n)+approvalPanel()+(o.modules[n-1].catalog?'<p class="commission-pay-notice">Commission pay posted · '+money(commissionDayPay)+'</p>':'')+(guest?'<p>Keep this order for next time. '+go('files','Save my visit')+'</p>':'')+missionWorld(o.modules[n-1],s)+btn('visitPlot:'+n,'Visit this project in the village')+go('collection','See my estate')+(c.optionalActivities==='no'?'':`<details><summary>Optional bank game</summary>${offerBank(o,s,c)}</details>`),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:()=>parlor(o,s,c,current),workshop:dashboard,gift:()=>firstGift(s,c,o.modules[n-1],false),reward:()=>firstGift(s,c,o.modules[n-1],true),welcome:()=>'<div class="banner">'+parlorArtwork()+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+go('house','Back to the parlor'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>My Spending</h1>'+ordersLedger(o,s)+'<details><summary>Full cost breakdown</summary>'+assumptions()+breakdown(o)+'</details>',report,
  files:agentFiles}
+ views.shortcut=()=>'<h1>Use a day shortcut</h1>'+shortcutForm(true)+go('house','Back to Holly House')
  main.innerHTML='<p role="alert" id="notice"></p>'+((s.alias&&!onboarding)?'<p id="save-warning" role="status" '+(msg.startsWith('Browser save unavailable')?'':'hidden')+'><span>'+esc(msg.startsWith('Browser save unavailable')?msg:'')+'</span> '+go('files','Save progress')+'</p>':'')+(s.alias&&!onboarding?missionPanel():'')+views[page]()+((['day','calendar','lesson','audit'].includes(page))?'<aside><details><summary>Scratchpad & tools</summary>'+input('scratch','Private working notes','long')+(c.calculator==='no'?'':'<div class="actions"><label>Number<input id="left"></label><label>Operation<select id="op"><option>+</option><option>−</option><option>×</option><option>÷</option></select></label><label>Number<input id="right"></label>'+btn('calc','=')+'<output id="result"></output></div>')+'</details></aside>':'')
  const nextStep=main.querySelector('.next-step')
  nextStep?.addEventListener('toggle',()=>{
@@ -465,6 +481,13 @@ main.onsubmit=e=>{
  e.preventDefault()
  if(e.target.matches('.invoice-calculator-form'))return updateInvoiceCalculator(e.target,'add')
  if(e.target.id==='card-payment')return confirmCardPayment(e.target)
+ if(e.target.id==='day-shortcut'){
+  const fields=new FormData(e.target)
+  let day
+  try{day=assignedDay(classroom,fields.get('daycode'))}
+  catch(error){document.getElementById('shortcut-feedback').textContent=error.message;return}
+  return s.alias?openLesson(day):openWork(fields.get('alias').trim(),day)
+ }
  if(e.target.id==='commission-identity'){
   const name=e.target.querySelector('[data-key=commissionName]').value.trim()
   const department=e.target.querySelector('[data-key=commissionDepartment]').value
@@ -472,7 +495,8 @@ main.onsubmit=e=>{
   if(!validIdentity(name)||!specialties.includes(department)||!designOptions.attire.includes(attire))return notice('Pick a made-up nickname of 2–24 characters, a department and a coat.')
   s.commissionName=name;s.commissionDepartment=department;s.attire=attire
   s.commissionIdentity='yes';s.coat=String(designOptions.attire.indexOf(attire))
-  save();soundscape.effect('page');return navigate('house')
+  const day=identityDay;identityDay=undefined
+  save();soundscape.effect('page');return day?openLesson(day):navigate('house')
  }
  if(e.target.id==='gift-check'){
   if(c.closed==='yes'||disabled(days[n-1]))return
