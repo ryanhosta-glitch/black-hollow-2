@@ -1,6 +1,7 @@
 .marketHero,#exchange figure{margin:16px 0;background:linear-gradient(135deg,#102a35,#12463c);border:4px double #f0bf65;color:#fff4d2;padding:16px;border-radius:10px}
 .marketHero h2,.marketHero h3{color:#ffe3a0;margin:.3em 0}
 .marketHero p{margin:0}
+.trade-review{margin:.65rem 0;padding:.6rem .75rem;border:1px solid #cda267;border-radius:.5rem;background:#f7ecd6;color:#1f3b31}
 .daily-gazette{padding:.9rem 1.1rem;border:1px solid #a17c38;border-radius:.6rem}
 .daily-gazette h2{margin:.35rem 0}
 #exchange .tape,.marketGrid,.visitGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px}

@@ -1,5 +1,6 @@
 import {esc,button as btn,field,join,table} from './ui.mjs'
 import {money} from './engine.mjs'
+import {account,commissionDayPay} from './bank.mjs'
 import {status} from './questions.mjs'
 import {submitted} from './course.mjs'
 import {itemList,productPicture} from './catalogview.mjs'
@@ -78,21 +79,26 @@ const purchaseFacts=q=>q?.purchase?`<div class="cost-facts" aria-label="Numbers 
 function optionalSubtotals(m,s,c){
  return c.optionalActivities==='no'?'':`<details class="optional-subtotals"><summary>Optional subtotal challenge · Earn a practice share</summary>${billLines(m,s,true,false)}</details>`
 }
-function payForGift(m,guest){
+function payForGift(m,guest,bank,c){
  if(m.coreDone||m.done)return `<p>✓ Paid · ${money(m.total)}. Your project is in the village.</p>${btn('go:yard','See my delivery')}
  <details><summary>View paid receipt</summary>${purchaseReceipt(m,true)}</details>`
+ const short=bank?Math.max(0,m.total-bank.cash):0
  return `<p>✓ Your math checks out. Review what you’ll buy, then pay with your pretend Christmas Card.</p>
  <details id="pay-order"><summary>Review & pay for this gift</summary>
  <p><strong>${money(m.total)}</strong> pays for the whole order, including standard supplies, delivery and any fees.</p>
  <img class="christmas-card" src="assets/christmas-card.jpg" width="760" height="507" loading="lazy" alt="BlackHollow Christmas Estate student rewards card">
  ${purchaseReceipt(m)}
+ ${bank?`<p><strong>Estate cash ${money(bank.cash)}</strong> · This gift earns ${money(commissionDayPay)} in commission pay after filing.</p>`:''}
+ ${short?`<p>You’re short ${money(short)} before commission pay. Visit the bank for a loan, sell shares or put the shortfall on your estate account.</p>
+ <div class="actions">${btn('go:bank','Open the bank')}${c.optionalActivities==='no'?'':btn('go:exchange','Sell shares')}</div>`:''}
  <form id="card-payment">
+ ${short?`<label class="accept-unpaid"><input id="accept-unpaid" type="checkbox" required> Let the estate owe ${money(short)} before commission pay</label>`:''}
  <label>${guest?'Create a private agent code':'Confirm your private agent code'}<input id="card-code" type="password" minlength="3" maxlength="32" pattern="[-a-zA-Z0-9_]{3,32}" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="card-code-help"></label>
  <p id="card-code-help">${guest?'Choose 3–32 letters, numbers, dashes or underscores. This saves your visit and approves the pretend payment.':'Use the same code you entered to open this visit.'}</p>
  <p id="card-status" role="status"></p>
  <button>Pay ${money(m.total)} with Christmas Card</button></form></details>`
 }
-function catalogLesson(m,s,c,guest){
+function catalogLesson(m,s,c,o,guest){
  const selected=s['pick'+m.n]
  const ready=m.qs.length&&!m.missingResearch
  const work=m.short.find(q=>status(s,q)!=='Correct')
@@ -110,7 +116,7 @@ function catalogLesson(m,s,c,guest){
  ${birdPrice?`<p class="checked-count">✓ Birds added to your basket · ${money(Math.round(birdPrice.expected*100))} before tax and shipping.</p>`:''}
  ${work?`${purchaseFacts(work)}${invoice?billLines(m,s,false):''}${problems([work],s,c)}
  ${btn('verify-order:'+work.id,work.id==='order1'?'Check Price & Add to Basket':invoice?'Check gift total':'Check My Answer')}${invoice?optionalSubtotals(m,s,c):''}`:
-  payForGift(m,guest)+optionalSubtotals(m,s,c)}
+  payForGift(m,guest,account(o,s,c),c)+optionalSubtotals(m,s,c)}
  <details><summary>Change supplier</summary><p>A different offer can change quantities and prices. Check any affected answers again.</p>${offers}</details>`:`<h2>Choose a supplier</h2>${offers}`}
  </div>${missionWorld(m,s)}</div>
  <p class="gift-list-help">Use this list to look up prices, pack sizes and items for Day ${m.n}. Work out the highlighted supply question and check the whole order. The other supplies are listed for you to review before paying.</p>
@@ -121,7 +127,7 @@ function catalogLesson(m,s,c,guest){
  <div class="actions">${c.optionalActivities!=='no'?btn('day:'+m.n,'Extra math for this gift'):''}${btn('go:course','All gifts')}</div></details>`
 }
 export function lesson(m,s,c,o,guest=false){
- if(m.catalog)return catalogLesson(m,s,c,guest)
+ if(m.catalog)return catalogLesson(m,s,c,o,guest)
  const {stops}=o.course
  const index=stops.findIndex(end=>end>=m.n)
  const ready=m.qs.length&&!m.missingResearch

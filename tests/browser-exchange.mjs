@@ -46,9 +46,8 @@ try{
    await p.selectOption('[data-key=attire]','Claret coat')
    await p.click('#commission-identity button')
   }
-  await p.click('.student-more summary')
   await p.click('[data-action="go:exchange"]')
-  await p.click('#buy');await p.waitForSelector('#exchangeStatus:not(:empty)')
+  await p.click('#buy');await p.click('#confirm-trade');await p.waitForSelector('#exchangeStatus:not(:empty)')
   await p.click('#connect summary');await p.fill('#room','TEST');await p.fill('#seat',code);await p.click('#join button')
   await p.waitForSelector('#leave')
   if(code===codes[0]){
@@ -83,7 +82,6 @@ try{
  await neighbor.getByText('Bulletin applied.').waitFor()
  await neighbor.reload()
  await neighbor.click('.arrival summary');await neighbor.fill('#code','Winter');await neighbor.press('#code','Enter')
- await neighbor.click('.student-more summary')
  await neighbor.click('[data-action="go:exchange"]')
  await neighbor.getByText(/Teacher bonuses .25.00/).waitFor()
  const saved=await api(codes[0],'read')

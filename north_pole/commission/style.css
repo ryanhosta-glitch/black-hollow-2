@@ -6,6 +6,13 @@ header{background:#092a25;color:#ffedc4;padding:10px 3vw;border-bottom:1px solid
 header a,header button{color:#ffe4ab;font-size:.92rem}
 header button{border:1px solid #ba9956;background:transparent;padding:8px 13px}
 header button:hover{background:#215648}
+.commission-finance-nav{flex-basis:100%;justify-content:center;gap:.4rem}
+.commission-finance-nav button{padding:.35rem .65rem}
+.christmas-clock{display:inline-block;padding:.2rem .5rem;color:#ffe1a1;font-weight:700;font-variant-numeric:tabular-nums}
+.estate-cash-glance{display:inline-block;padding:.2rem .5rem;font-size:.86rem;font-variant-numeric:tabular-nums}
+.accept-unpaid{display:flex;align-items:center;gap:.6rem;font-weight:700}
+.accept-unpaid input{width:auto}
+.commission-pay-notice{color:#265444;font-weight:700}
 main{max-width:1160px;width:94%;margin:26px auto;padding:clamp(18px,4vw,50px);border:5px double var(--gold);outline:1px solid #c8944b;outline-offset:5px;background:linear-gradient(105deg,#f6e7c8,transparent 16%,transparent 86%,#f5e7cb),var(--paper);box-shadow:0 20px 50px #00191580;min-height:68vh}
 main:focus{outline-color:#c8944b}
 footer{text-align:center;color:#e5ca92;padding:0 1rem 2rem;font-family:Georgia,serif}

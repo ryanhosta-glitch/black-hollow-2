@@ -23,6 +23,12 @@ const skies=[
  ['☁','Cold and calm',100,100,100,'Expect the usual crowd.']
 ]
 const forecast=[1,0,2,1,3,0,1,2,0,3,1,1]
+export const commissionDayPay=1800000
+export function recordCommissionPay(s,day){
+ const days=new Set((s.commissionPayDays||'').split(',').filter(Boolean))
+ days.add(String(day))
+ s.commissionPayDays=[...days].sort((a,b)=>a-b).join(',')
+}
 
 export function terms(c){
  const start=fixed(c.fund||'25000'),rate=fixed(c.interest||'5')
@@ -42,6 +48,10 @@ export function financeData(s){
  }
  if(!/^[AB]{0,12}$/.test(s.market||'')||!/^\d{1,7}$/.test(s.season||'0'))throw Error('Invalid season')
  if(s.fairs&&(!/^(?:[AB]{12})+$/.test(s.fairs)||s.fairs.length>31992))throw Error('Invalid festival history')
+ if(s.commissionPayDays){
+  const days=s.commissionPayDays.split(',')
+  if(new Set(days).size!==days.length||!days.every(day=>/^(?:[1-9]|1[0-2])$/.test(day)))throw Error('Invalid commission pay history')
+ }
  return data
 }
 
@@ -89,12 +99,15 @@ export function account(o,s,c){
   archive.push({season:prior+1,sales,expenses})
  }
  const sales=sum(history,'sales')+sum(archive,'sales'),upgrades=sum(history,'cost')+sum(archive,'expenses'),interest=sum(loans,'fee')
+ const paidDays=(s.commissionPayDays||'').split(',').filter(Boolean).length
+ const pay=paidDays*commissionDayPay
+ const marketTransfers=s.practiceMarket?JSON.parse(s.practiceMarket).players[0].estateTransfers||0:0
  const profit=sales-upgrades-purchases-interest
- const balance=start+profit+debt
+ const balance=start+profit+debt+pay-marketTransfers
  const cash=Math.max(0,balance),bills=Math.max(0,-balance)
  const next=choices.length<12?options(choices.length+1,bonus,season):null
  const missing=o.modules.find(m=>!(m.done||m.coreDone))
- return {start,rate,season,archive,loans,debt,purchased,purchases,history,sales,upgrades,interest,profit,balance,cash,bills,next,missing,
+ return {start,rate,season,archive,loans,debt,purchased,purchases,history,sales,upgrades,interest,profit,balance,cash,bills,next,missing,pay,paidDays,marketTransfers,
   unlocked:!!next&&(!missing||missing.n>next.day),finished:!next&&!missing}
 }
 

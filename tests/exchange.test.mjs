@@ -5,12 +5,28 @@ import {once} from 'node:events'
 import {mkdtemp,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {act,manage,view,events,enroll,newRoom,sync,value,validateExchange,giftStock} from '../north_pole/winter/exchange.mjs'
+import {act,manage,view,events,enroll,newRoom,sync,value,validateExchange,giftStock,tradeWithEstate} from '../north_pole/winter/exchange.mjs'
 import {applyDailyMarket,dailyGazette} from '../north_pole/winter/daily-gazette.mjs'
 import {awardSubtotalShare,practice,subtotalAwarded} from '../north_pole/winter/market-work.mjs'
 import {agentTag} from '../north_pole/winter/exchange-client.mjs'
 import {classroom} from '../tools/christmas-exchange.mjs'
 const order=(n,finished=false)=>({cash:30000,bills:500,debt:2500,sales:8000,assets:4000,accuracy:95,finished,plots:[],days:Array.from({length:n},(_,i)=>({n:i+1,demand:[4,1,0,1,0,0,0,1,0]}))})
+test('practice share purchases can draw estate cash and sales return their proceeds',()=>{
+ const room=newRoom(),p=enroll(room),price=room.prices[0],qty=50
+ const buy={season:1,seq:0,op:'buy',i:0,qty,price}
+ assert.throws(()=>tradeWithEstate(room,buy,0))
+ assert.throws(()=>tradeWithEstate(room,{...buy,price:price+1},50000))
+ assert.equal(p.estateTransfers,undefined)
+ const invested=tradeWithEstate(room,buy,50000),buyer=invested.players[0]
+ assert.equal(buyer.estateTransfers,qty*price-100000)
+ assert.equal(buyer.cash,0)
+ assert.equal(value(invested,buyer).gain,0)
+ const sold=tradeWithEstate(invested,{...buy,op:'sell',seq:1},0),seller=sold.players[0]
+ assert.equal(seller.estateTransfers,-100000)
+ assert.equal(seller.shares[0],0)
+ assert.equal(value(sold,seller).gain,0)
+ validateExchange({practiceMarket:JSON.stringify(sold)})
+})
 test('a subtotal reward persists as one tradeable practice share without creating investment gain',()=>{
  const s={alias:'Student',bill1:'125.50'}
  assert.ok(awardSubtotalShare(s,order(0),1))
