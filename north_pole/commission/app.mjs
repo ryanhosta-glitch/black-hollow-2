@@ -716,7 +716,7 @@ document.onclick=e=>{
   if(!correctBefore&&status(s,q)==='Correct')celebrate(q.id.startsWith('order')?'build':q.id.startsWith('bill')?'coins':'complete')
   render()
   if(status(s,q)!=='Correct')document.querySelector('[data-key="'+q.id+'"]')?.focus()
-  else document.querySelector('.class-work-order h2')?.focus({preventScroll:true})
+  else document.querySelector('.class-work-order h2')?.focus({preventScroll:!q.id.startsWith('bill')})
   return
  }
  case 'verify-final':{

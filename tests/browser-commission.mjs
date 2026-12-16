@@ -254,6 +254,8 @@ try{
    assert.equal(status(await savedWinter(),q),'Correct','Day '+day+' failed to verify '+q.id)
   }
   if(day===1){
+   await page.locator('#pay-order[open] #card-code').waitFor()
+   assert.equal(await page.locator('.class-work-order h2:focus').textContent(),'Order ready to send')
    await activate(page.locator('.optional-subtotals > summary'))
    await click('check-subtotals')
    await page.getByText(/Check your addition for/).waitFor()
