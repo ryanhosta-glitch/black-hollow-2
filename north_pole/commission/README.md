@@ -106,3 +106,9 @@ The snowy village uses four exterior models generated with the existing Gingerli
 Sound is opt-in. The audio panel adjusts master, music, environment and interface levels separately, pauses music, changes tracks, and enables quiet math or an evening playlist. Menu navigation preserves music. Changes between musical locations use a roughly three-second crossfade. On a new browser session, Enable sound grants playback permission again. The soundtrack manifest contains 15 themes and 12 effects or ambient recordings with local paths and credits. No live MIDI synthesis or external media hosting is used in class.
 
 See [the asset manifest](assets/manifest.json) and [music provenance](assets/audio/christmas/licenses/PROVENANCE.md) for individual licenses. Actual district Chromebook performance and play with fifth-grade students still require classroom observation.
+
+## Winter Exchange release
+
+This route keeps the production village, interiors, class catalog, frozen settings and original browser save keys. Students who have saved a visit can open Winter Exchange from the navigation when optional activities are enabled. Use exchange-teacher.html for private class rounds. See [exchange setup and seat matching](../winter/README.md#winter-exchange).
+
+The alternative Mr. Ledger adventure lives at ../winter/ and uses separate local progress. Keep a class on the same route. Configure each route independently and use different live room IDs for different assignments. The public Pages site has no live host. It supports practice and offline bulletins only.

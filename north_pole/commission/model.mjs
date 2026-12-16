@@ -1,3 +1,4 @@
+import {validateExchange} from '../winter/exchange.mjs'
 import {financeData,terms} from './bank.mjs'
 import {core,course,submitted} from './course.mjs'
 import {commissionDays} from './content.mjs'
@@ -15,6 +16,8 @@ export function decode(raw){
  if(!/^[a-z][a-z0-9_]*$/i.test(k)||Object.hasOwn(Object.prototype,k)||typeof v!=='string'||v.length>32000)throw Error('Invalid answer format')
  if(/(attempts|tries)$/.test(k)&&!/^\d{1,7}$/.test(v))throw Error('Invalid count')
  }
+ if(s.edition)throw Error('Use the catalog adventure for this file.')
+ validateExchange(s)
  if(s.catalogPolicy)config(JSON.parse(s.catalogPolicy))
  financeData(s)
  submitted(s)

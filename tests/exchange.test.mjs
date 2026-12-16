@@ -1,0 +1,57 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {act,manage,view,events,enroll,newRoom,sync,value} from '../north_pole/winter/exchange.mjs'
+const order=(n,finished=false)=>({cash:30000,bills:500,debt:2500,sales:8000,assets:4000,accuracy:95,finished,plots:[],days:Array.from({length:n},(_,i)=>({n:i+1,demand:[4,1,0,1,0,0,0,1,0]}))})
+test('order demand, revisions, trade limits, correction, dividends and loans',()=>{
+ const r=newRoom(),p=enroll(r),q=enroll(r)
+ const send=a=>act(r,p,{season:r.season,seq:p.seq,...a})
+ const issue=event=>manage(r,{op:'event',event,revision:r.revision})
+ const price=r.prices[0]
+ send({op:'buy',i:0,qty:10,price})
+ assert.equal(value(r,p).gain,0)
+ assert.throws(()=>send({op:'buy',i:0,qty:1000,price}))
+ sync(r,q,order(1))
+ assert.ok(r.prices[0]>price)
+ assert.throws(()=>send({op:'sell',i:0,qty:1,price}))
+ assert.throws(()=>send({op:'sell',i:0,qty:11,price:r.prices[0]}))
+ sync(r,q,order(0));sync(r,q,order(1))
+ assert.equal(r.turn,1)
+ issue('Dividend')
+ assert.ok(p.dividends>0)
+ send({op:'sell',qty:10,i:0,price:r.prices[0]})
+ assert.ok(value(r,p).gain>0)
+ const before=value(r,p).total
+ send({op:'loan',qty:100,rate:5})
+ assert.equal(value(r,p).total,before-500)
+ send({op:'repay',qty:105})
+ assert.equal(p.debt,0)
+ for(let j=0;j<100;j++){
+  const old=r.prices;issue(Object.keys(events)[j%8])
+  assert.ok(r.prices.every((v,i)=>Math.abs(v-old[i])<=old[i]*.12))
+ }
+})
+test('teacher awards, anonymous groups, admission, opt-out and new season',()=>{
+ const r=newRoom(),players=Array.from({length:7},()=>enroll(r)),p=players[0]
+ const teacher=a=>manage(r,{revision:r.revision,...a})
+ players.forEach((x,i)=>sync(r,x,order(i<2?2:12,i>2)))
+ teacher({op:'bonus',target:p.name,amount:1500})
+ teacher({op:'bonus',target:'all',amount:5000})
+ assert.equal(p.bonus,6500)
+ assert.equal(value(r,p).gain,0)
+ const v=view(r,p)
+ assert.equal(v.boards[0].champs.top.length,3)
+ assert.equal(v.boards[0].peers.top.length,2)
+ assert.equal(v.boards[0].champs.rank,0)
+ assert.ok(!('work' in v.hosts[0]))
+ const ticket={op:'visit',host:players[1].name,i:0,season:1,seq:0}
+ act(r,p,ticket)
+ assert.equal(players[1].likes[0],1)
+ assert.throws(()=>act(r,p,{...ticket,seq:1}))
+ teacher({op:'settings',...r.settings,board:false,trading:false,visits:false})
+ assert.equal(view(r,p).boards[0].peers,null);assert.equal(view(r,p).hosts.length,0)
+ assert.throws(()=>act(r,p,{season:1,seq:1,op:'buy',qty:1,i:0,price:r.prices[0]}))
+ const data=JSON.stringify(p.work)
+ teacher({op:'season'})
+ assert.equal(JSON.stringify(p.work),data);assert.equal(r.season,2)
+ assert.throws(()=>act(r,p,ticket))
+})

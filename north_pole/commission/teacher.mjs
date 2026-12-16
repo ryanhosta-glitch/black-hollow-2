@@ -13,7 +13,7 @@ const c=await fetch('classroom.json',{cache:'no-store'}).then(r=>r.json()).then(
 const f=(...args)=>field(c,...args),yn=['yes','no']
 const published=Object.freeze({...c})
 let roster=[]
-main.innerHTML=`<h1>Teacher office</h1><a href="./">Christmas house</a>
+main.innerHTML=`<h1>Teacher office</h1><p><a href="exchange-teacher.html">Winter Exchange · Match seats, award bonuses and run events</a></p><p><a href="../winter/">Mr. Ledger’s catalog adventure</a> · Separate activities and saves. <a href="../winter/teacher.html">Catalog teacher office</a></p><a href="./">Christmas house</a>
 <p>Local authoring tool, accessible to anyone. Only a publisher can change the deployed classroom.json. Leave controls blank for defaults. Do not enter secrets. Review files only in a private browser session. Close the tab when done.</p>
 <details><summary>Classroom settings & quotations</summary>
 <div class="grid">${f('guided','Show guided directions (default yes)',yn)}${f('optionalActivities','Show optional activities (default yes)',yn)}${f('fund','Starting play dollars (25000)')}${f('interest','One-time loan interest % (5)')}${f('periods','Class periods (4)',['3','4','5'])}${f('closed','Close house (default no)',yn)}${f('care','Care days (7)')}${join(['goods','service','other'],k=>f(k,k+' tax % (0)'))}${f('calculator','Calculator (yes)',yn)}${f('hints','Hints (yes)',yn)}${f('difficulty','Difficulty',['Standard','Challenge'])}</div>

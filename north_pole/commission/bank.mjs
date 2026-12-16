@@ -41,6 +41,7 @@ export function financeData(s){
   if(due<0)throw Error('Invalid repayment')
  }
  if(!/^[AB]{0,12}$/.test(s.market||'')||!/^\d{1,7}$/.test(s.season||'0'))throw Error('Invalid season')
+ if(s.fairs&&(!/^(?:[AB]{12})+$/.test(s.fairs)||s.fairs.length>31992))throw Error('Invalid festival history')
  return data
 }
 
@@ -76,13 +77,24 @@ export function account(o,s,c){
   history.push({...event,...offer})
   bonus+=offer.boost
  }
- const sales=sum(history,'sales'),upgrades=sum(history,'cost'),interest=sum(loans,'fee')
+ const archive=[]
+ const fairs=s.fairs||''
+ for(let start=0;start<fairs.length;start+=12){
+  const prior=(season-(fairs.length-start)/12+10000000)%10000000
+  let crowd=0,sales=0,expenses=0
+  for(let i=0;i<12;i++){
+   const offer=options(i+1,crowd,prior).offers[fairs[start+i]==='A'?0:1]
+   sales+=offer.sales;expenses+=offer.cost;crowd+=offer.boost
+  }
+  archive.push({season:prior+1,sales,expenses})
+ }
+ const sales=sum(history,'sales')+sum(archive,'sales'),upgrades=sum(history,'cost')+sum(archive,'expenses'),interest=sum(loans,'fee')
  const profit=sales-upgrades-purchases-interest
  const balance=start+profit+debt
  const cash=Math.max(0,balance),bills=Math.max(0,-balance)
  const next=choices.length<12?options(choices.length+1,bonus,season):null
  const missing=o.modules.find(m=>!(m.done||m.coreDone))
- return {start,rate,season,loans,debt,purchased,purchases,history,sales,upgrades,interest,profit,balance,cash,bills,next,missing,
+ return {start,rate,season,archive,loans,debt,purchased,purchases,history,sales,upgrades,interest,profit,balance,cash,bills,next,missing,
   unlocked:!!next&&(!missing||missing.n>next.day),finished:!next&&!missing}
 }
 

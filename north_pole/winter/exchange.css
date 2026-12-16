@@ -1,0 +1,28 @@
+.marketHero,#exchange figure{margin:16px 0;background:linear-gradient(135deg,#102a35,#12463c);border:4px double #f0bf65;color:#fff4d2;padding:16px;border-radius:10px}
+.marketHero h2,.marketHero h3{color:#ffe3a0;margin:.3em 0}
+.marketHero p{margin:0}
+#exchange .tape,.marketGrid,.visitGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px}
+#exchange .tape{grid-template-columns:repeat(auto-fit,minmax(122px,1fr))}
+#exchange .tape button{background:#15394b;color:#ffdfa1;font:700 1rem/1.45 system-ui;font-variant-numeric:tabular-nums}
+#exchange .tape button:hover{background:#782341}
+#mode{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+#exchange figure details{color:#183c35}
+#exchange figure svg{width:100%;display:block}
+#exchangeStatus:not(:empty){position:sticky;top:80px;background:#fff0ba;color:#6f1825;padding:.5rem;font-weight:bold;z-index:1;border-left:5px solid #912334}
+#exchange button,#desk button{margin:3px}
+#exchange .marketGrid article{min-width:0}
+#desk input[type=checkbox]{width:auto}
+#exchange label{display:block}
+@media(max-width:640px){header:has(.drawer){position:static}#exchangeStatus:not(:empty){top:0}}
+#exchange progress{display:block;width:100%;accent-color:#126253}
+#board article p{padding:12px;background:#f3e4c1;border-radius:8px;font-weight:bold}
+#board article p:first-of-type{background:linear-gradient(110deg,#eed08d,#fff5c7);border:1px solid #c49948}
+#exchange .tape{grid-template-columns:repeat(9,minmax(94px,1fr));overflow:auto}
+#exchange .tape button{padding:9px 3px;margin:0}
+@media(max-width:980px){#exchange .tape{grid-template-columns:repeat(3,minmax(0,1fr))}}
+header .gazetteAlert{background:#f7cf70;color:#1d3532;max-width:30ch;font-size:.85rem}
+header .gazetteAlert:hover{color:white}
+.guestMap{display:grid;grid-template:repeat(6,1fr)/repeat(6,1fr);aspect-ratio:1.7;background:linear-gradient(#0a25367a,#0e2436a0),url(holly.webp) center/cover;border:5px double #e5b76a;margin:14px auto}
+.guestMap>div{display:grid;align-items:center;background:#fffc;border-radius:35%;margin:2px}
+.guestMap svg{width:100%}
+@media(prefers-reduced-motion:no-preference){body:not(.still) .guestMap svg{animation:paradeStep 2s ease-in-out infinite alternate}}

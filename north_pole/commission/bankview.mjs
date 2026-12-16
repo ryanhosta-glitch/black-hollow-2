@@ -14,17 +14,18 @@ export function offerBank(o,s,c){
  ${btn('go:bank',a.unlocked?'Optional · Run Day '+a.next.day+'’s business':'View estate account')}`
 }
 
-function trading(a,c){
+function trading(a,c,s){
  const d=a.next
  if(!a.unlocked){
   if(a.missing){
    const m=a.missing
-   return `<article><h2>First, file Day ${m.n} · ${esc(m.title)}</h2><p>Use the short class mission or an extended case. Recheck any order you edited. Your earlier event results stay in the book.</p>
+   return `<article><h2>First, file Day ${m.n} · ${esc(m.title)}</h2><p>Complete the order in your present. Recheck any order you edited. Your earlier event results stay in the book.</p>
     ${c['off'+m.n]==='yes'?'This case is closed by your teacher.':btn('lesson:'+m.n,'Open Day '+m.n)}</article>`
   }
   return `<article><h2>Season complete · ${result(a.profit)}</h2>
    <p>After all bills and loans, you have ${money(a.start+a.profit)} in net funds. ${a.debt?'You still owe the bank '+money(a.debt)+'. Paying principal changes your cash and debt equally.':''}</p>
-   ${btn('newSeason','Replay with a new forecast')} ${btn('go:course','Class mission')}</article>`
+   <p>Host another season with your existing gifts. Keep all money, bills and loans. Only the weather and visitor bonuses start fresh.</p>
+   ${btn('newSeason','Host another season')} ${btn('go:course','Class mission')}</article>`
  }
  const gift=a.purchased.find(m=>m.n===d.day)
  return `<div class="forecast">
@@ -59,7 +60,8 @@ function loanPanel(a){
 }
 
 export function statement(a){
- return `<h2>Season statement</h2>
+ return `<h2>Business statement</h2>
+ ${a.archive?.length?table(['Previous season','Ticket sales','Upgrade costs'],a.archive.map(r=>[r.season,money(r.sales),money(r.expenses)])):''}
  ${table(['Business result','Amount'],[['Ticket sales',money(a.sales)],['Gift orders',money(-a.purchases||0)],['Upgrades',money(-a.upgrades||0)],['Loan interest',money(-a.interest||0)],['Profit or loss',money(a.profit)]])}
  <p>Starting cash and borrowed money are not sales. Your card balance minus unpaid bills and loan debt equals starting money plus profit or loss.</p>
  ${a.history.length?table(['Day','Weather','Activity','Visitors','Sales','Upgrade','Net event gain'],a.history.map(h=>[h.day,h.sky,h.name,h.guests,money(h.sales),money(h.cost),money(h.net)])):''}
@@ -70,13 +72,14 @@ export function statement(a){
 export function bankPage(o,s,c){
  const a=account(o,s,c),last=a.history.at(-1)
  return `<div class="eyebrow">Black Hollow · Optional business game · Season ${a.season+1}</div>
- <h1>Holly House Bank</h1><p>Optional game · Can ticket sales pay for Christmas? Your class assignment is always available under <b>Class mission</b>.</p>
+ <h1>Holly House Bank</h1><p>Optional game · Can ticket sales pay for Christmas? Return to <b>${s.edition?'Holly House':'Class mission'}</b> at any time.</p>
  <div class="banktop"><div class="playcard"><div>✦ &nbsp; ESTATE CARD</div><strong>${money(a.cash)}</strong><div>Available play money</div><small>Agent ${esc(s.alias)} · Simulation only</small></div>
  <div><b>Starting cash ${money(a.start)}</b><p>Loan balance ${money(a.debt)} · Unpaid bills ${money(a.bills)}</p>
+ ${s.edition?'<p>Equipment and buildings at purchase cost · '+money(a.purchased.reduce((sum,m)=>sum+m.season.lines.filter(r=>['HS','CN','EQ'].includes(r.dep)).reduce((cost,r)=>cost+r.net,0),0))+'</p>':''}
  <h3>${result(a.profit)} ${a.finished?'':'so far'}</h3>
  <small>Earn enough to cover all twelve orders, upgrades and interest. This game never changes your class grade or original Christmas cost.</small></div></div>
  ${a.bills?'<p><b>Card empty.</b> New income pays bills first. You can still open a free event or keep working on your assignment.</p>':''}
  ${last?`<p class="till" role="status">Day ${last.day} · ${last.name} drew ${last.guests} visitors × ${money(last.admission)}. Earned ${money(last.sales)} − ${money(last.cost)} spent = <b>${money(last.net)}</b>.</p>`:''}
- ${trading(a,c)}${loanPanel(a)}${statement(a)}
+ ${trading(a,c,s)}${loanPanel(a)}${statement(a)}
  <div class="actions">${btn('go:course','Class mission')}${btn('go:yard','View the yard')}</div>`
 }
