@@ -87,9 +87,9 @@ export function classroom(directory,secret,teacherUsername=''){
     res.end(JSON.stringify(api(auth.slice(7),JSON.parse(body))));return
    }
    if(path==='/'){res.writeHead(302,{Location:prefix});res.end();return}
-   if(req.method==='GET'&&(/^\/north_pole\/(?:commission|winter)\/(?:[a-z0-9_-]+\.(?:html|mjs|css|webp)|classroom\.json)?$/i.test(path)||/^\/north_pole\/commission\/assets\/[\w/-]+\.(?:json|png|mp3|glb)$/.test(path)||['build/three.module.js','examples/jsm/loaders/GLTFLoader.js','examples/jsm/utils/BufferGeometryUtils.js'].some(name=>path==='/node_modules/three/'+name))){
+   if(req.method==='GET'&&(/^\/north_pole\/(?:commission|winter)\/(?:[a-z0-9_-]+\.(?:html|mjs|css|webp)|classroom\.json)?$/i.test(path)||/^\/north_pole\/commission\/assets\/[\w/-]+\.(?:json|png|jpg|mp3|glb)$/.test(path)||['build/three.module.js','examples/jsm/loaders/GLTFLoader.js','examples/jsm/utils/BufferGeometryUtils.js'].some(name=>path==='/node_modules/three/'+name))){
     const f=path.endsWith('/')?path+'index.html':path
-    res.setHeader('Content-Type',({glb:'model/gltf-binary',mp3:'audio/mpeg',png:'image/png',webp:'image/webp',mjs:'text/javascript',js:'text/javascript',css:'text/css',html:'text/html',json:'application/json'})[f.split('.').pop()])
+    res.setHeader('Content-Type',({glb:'model/gltf-binary',mp3:'audio/mpeg',png:'image/png',jpg:'image/jpeg',webp:'image/webp',mjs:'text/javascript',js:'text/javascript',css:'text/css',html:'text/html',json:'application/json'})[f.split('.').pop()])
     res.end(readFileSync(join(root,f)));return
    }
    res.writeHead(404);res.end()

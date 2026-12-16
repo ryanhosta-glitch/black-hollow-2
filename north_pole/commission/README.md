@@ -30,7 +30,7 @@ Current Mission and I'm Stuck return to the active gift and keep drafts and chec
 | 4 (default) | Days 1–3, 4–6, 7–9, then 10–12 and the final calculation |
 | 5 | Three gifts per period for four periods, then one period to check totals, explain and print |
 
-Each case needs an offer choice, a repeated gift count, a purchasing calculation and an itemized invoice total. The game supplies frozen catalog quotes and an accessible purchasing basket. Leave all twelve days available to complete the assignment. Class and extended routes share quotes, so a changed offer can require checking the affected work again.
+Each case needs an offer choice, a repeated gift count, a purchasing calculation and an itemized invoice total. The game supplies frozen catalog quotes and an accessible purchasing basket. Once the math checks out, the student reviews the itemized receipt and confirms the pretend card payment with their existing private agent code. New students can set their code at their first checkout. The checkout verifies the code on the device, uses no payment service and preserves earlier paid orders. Leave all twelve days available to complete the assignment. Class and extended routes share quotes, so a changed offer can require checking the affected work again.
 
 After the twelve invoices, students add the gift counts and costs, then explain a hidden expense. The saved class report is a dated snapshot with a one-page print layout. It stays separate from later work unless the student explicitly replaces it. Nothing is sent automatically. Collect the PDF or student JSON by the school's approved method. Teacher imports distinguish the submitted amount from the current estimate and extended case count.
 

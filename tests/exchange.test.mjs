@@ -110,6 +110,9 @@ test('classroom host shares purchases, tickets and news across seats and preserv
  }
  try{
   await start()
+  const artwork=await fetch('http://127.0.0.1:'+server.address().port+'/north_pole/commission/assets/christmas-card.jpg')
+  assert.equal(artwork.headers.get('content-type'),'image/jpeg')
+  assert.equal((await artwork.arrayBuffer()).byteLength>0,true)
   await request(teacher,'create',{count:2,username:'wrong'},400)
   await request(teacher,'create',{count:2,username:undefined},400)
   const {codes:[investor,neighbor]}=await request(teacher,'create',{count:2})

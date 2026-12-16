@@ -217,7 +217,7 @@ function beginVisit(){
  }catch{}
  guest=true;discovery='';navigate(s.commissionIdentity==='yes'||s.firstLight?'house':'identity')
 }
-function keepVisit(alias){
+function keepVisit(alias,showFiles=true){
  if(!/^[-a-z0-9_]{3,32}$/i.test(alias))return notice('Enter a valid private code.')
  try{
   const key=keyFor(alias)
@@ -226,7 +226,8 @@ function keepVisit(alias){
   decode(data);localStorage.setItem(key,data)
   s=work;guest=false
   try{sessionStorage.removeItem(draftKey)}catch{}
-  save();navigate('files')
+  save();if(showFiles)navigate('files')
+  return true
  }catch{notice('Could not save this visit on this device. Your work is still open.')}
 }
 function importer(){return '<label>Restore student JSON<input type="file" id="import" accept=".json"></label>'}
@@ -337,7 +338,7 @@ function render(){
  const onboarding=page==='identity'&&s.commissionIdentity!=='yes'
  header.innerHTML='<a href="../../casa_game.html">← Black Hollow</a>'+(s.alias&&!onboarding?studentNavigation():'')
  if(s.alias){o=overview(s,c);current=missionState(o,s,c)}
- const views={identity:()=>identityView(s,designOptions),profile:()=>profileView(o,s),quarters:()=>quartersView(o,s),certificate:()=>certificateView(o,s),gazette:()=>gazetteView(o,s,c.optionalActivities!=='no'),exchange:exchangePage,interior:interiorView,village:()=>villageView(o,s,c),help:missionHelp,supplies:suppliesView,settings:()=>'<h1>Play settings</h1>'+btn('motion',motion?'Reduce motion':'Enable motion')+audioSettings(s,soundscape.title,soundscape.available)+`<div class="actions">${input('graphics','Graphics quality',['low','medium','high'])}${c.guided==='no'?'<p>Guided directions are off for this class.</p>':btn('guidance',guided()?'Turn off guided directions':'Turn on guided directions')}</div>`+go('village','Return to the village')+go('house','Back to the parlor'),catalog:()=>catalogView(c),collection:()=>collection(o,s,false,c.optionalActivities!=='no'),finale:()=>collection(o,s,true),sidequests:()=>sidequests(s,activeQuest),bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o),checkpoint:()=>checkpoint(o,n)+approvalPanel()+(guest?'<p>Keep this order for next time. '+go('files','Save my visit')+'</p>':'')+missionWorld(o.modules[n-1],s)+btn('visitPlot:'+n,'Visit this project in the village')+go('collection','See my estate')+(c.optionalActivities==='no'?'':`<details><summary>Optional bank game</summary>${offerBank(o,s,c)}</details>`),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:()=>parlor(o,s,c,discovery,current),workshop:dashboard,gift:()=>firstGift(s,c,o.modules[n-1],false),reward:()=>firstGift(s,c,o.modules[n-1],true),welcome:()=>'<div class="banner">'+art(true)+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+go('house','Back to the parlor'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>My Spending</h1>'+assumptions()+breakdown(o),report,
+ const views={identity:()=>identityView(s,designOptions),profile:()=>profileView(o,s),quarters:()=>quartersView(o,s),certificate:()=>certificateView(o,s),gazette:()=>gazetteView(o,s,c.optionalActivities!=='no'),exchange:exchangePage,interior:interiorView,village:()=>villageView(o,s,c),help:missionHelp,supplies:suppliesView,settings:()=>'<h1>Play settings</h1>'+btn('motion',motion?'Reduce motion':'Enable motion')+audioSettings(s,soundscape.title,soundscape.available)+`<div class="actions">${input('graphics','Graphics quality',['low','medium','high'])}${c.guided==='no'?'<p>Guided directions are off for this class.</p>':btn('guidance',guided()?'Turn off guided directions':'Turn on guided directions')}</div>`+go('village','Return to the village')+go('house','Back to the parlor'),catalog:()=>catalogView(c),collection:()=>collection(o,s,false,c.optionalActivities!=='no'),finale:()=>collection(o,s,true),sidequests:()=>sidequests(s,activeQuest),bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o,guest),checkpoint:()=>checkpoint(o,n)+approvalPanel()+(guest?'<p>Keep this order for next time. '+go('files','Save my visit')+'</p>':'')+missionWorld(o.modules[n-1],s)+btn('visitPlot:'+n,'Visit this project in the village')+go('collection','See my estate')+(c.optionalActivities==='no'?'':`<details><summary>Optional bank game</summary>${offerBank(o,s,c)}</details>`),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:()=>parlor(o,s,c,discovery,current),workshop:dashboard,gift:()=>firstGift(s,c,o.modules[n-1],false),reward:()=>firstGift(s,c,o.modules[n-1],true),welcome:()=>'<div class="banner">'+art(true)+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+go('house','Back to the parlor'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>My Spending</h1>'+assumptions()+breakdown(o),report,
  files:agentFiles}
  main.innerHTML='<p role="alert" id="notice"></p>'+(s.alias&&!onboarding?missionPanel():'')+views[page]()+((['day','calendar','lesson','audit'].includes(page))?'<aside><details><summary>Scratchpad & tools</summary>'+input('scratch','Private working notes','long')+(c.calculator==='no'?'':'<div class="actions"><label>Number<input id="left"></label><label>Operation<select id="op"><option>+</option><option>−</option><option>×</option><option>÷</option></select></label><label>Number<input id="right"></label>'+btn('calc','=')+'<output id="result"></output></div>')+'</details></aside>':'')
  if(page==='exchange')stopExchange=openExchange(o,s,c,save)
@@ -370,9 +371,38 @@ function update(){
  document.querySelector('[data-action="complete"]').disabled=!x.ready
  }
 }
+function confirmCardPayment(form){
+ const order=overview(s,c).modules[n-1]
+ if(page!=='lesson'||c.closed==='yes'||disabled(order)||order.done||order.coreDone||
+    !s['pick'+n]||!order.short.length||order.missingResearch||order.short.some(q=>status(s,q)!=='Correct'))return
+ const input=form.querySelector('#card-code')
+ const code=input.value.trim()
+ input.value=''
+ const feedback=form.querySelector('#card-status')
+ if(!/^[-a-z0-9_]{3,32}$/i.test(code)){
+  feedback.textContent='Enter a private agent code of 3–32 letters, numbers, dashes or underscores.'
+  input.focus();return
+ }
+ if(guest){
+  if(!keepVisit(code,false)){input.focus();return}
+ }else if(keyFor(code)!==keyFor(s.alias)){
+  feedback.textContent='That code doesn’t match this visit. Try the code you used to open it.'
+  input.focus();return
+ }
+ const before=creditAccount(o,s).balance,previousRank=progress(o,s).rank
+ s['signed'+n]='yes';s.yardFocus=s.yardDay=String(n)
+ const approved=overview(s,c)
+ recordCredits(approved,s)
+ save();celebrate();navigate('checkpoint')
+ animateCredits(before,creditAccount(approved,s).balance)
+ if(previousRank!==progress(approved,s).rank){
+  document.querySelector('.approval-panel').insertAdjacentHTML('beforeend','<strong>Promotion earned</strong>'+go('certificate','View certificate'))
+ }
+}
 main.onsubmit=e=>{
  if(e.target.id==='join')return
  e.preventDefault()
+ if(e.target.id==='card-payment')return confirmCardPayment(e.target)
  if(e.target.id==='commission-identity'){
   const name=e.target.querySelector('[data-key=commissionName]').value.trim()
   const department=e.target.querySelector('[data-key=commissionDepartment]').value
@@ -600,29 +630,6 @@ document.onclick=e=>{
   if(!q)return
   check(s,q);save();render()
   document.querySelector('.answer [data-key], [data-key="takeaway"]')?.focus({preventScroll:true})
-  return
- }
- case 'sign':{
-  const m=overview(s,c).modules[n-1]
-  if(!m.short.length||m.missingResearch)return
-  for(const q of m.short)check(s,q)
-  const wrong=m.short.find(q=>status(s,q)!=='Correct')
-  if(wrong){
-   save();render()
-   const input=document.querySelector('[data-key="'+wrong.id+'"]')
-   if(!input)return
-   if(!s[wrong.id]?.trim())input.closest('.answer').querySelector('[role=status]').textContent='Enter an answer here before filing.'
-   input.focus();return
-  }
-  const before=creditAccount(o,s).balance,previousRank=progress(o,s).rank
-  s['signed'+n]='yes';s.yardFocus=s.yardDay=String(n)
-  const approved=overview(s,c)
-  recordCredits(approved,s)
-  save();celebrate();navigate('checkpoint')
-  animateCredits(before,creditAccount(approved,s).balance)
-  if(previousRank!==progress(approved,s).rank){
-   document.querySelector('.approval-panel').insertAdjacentHTML('beforeend','<strong>Promotion earned</strong>'+go('certificate','View certificate'))
-  }
   return
  }
  case 'submitCourse':{

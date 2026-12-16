@@ -28,7 +28,7 @@ async function start(){
  if(url.origin!==new URL(base).origin)return route.abort()
  let file=url.pathname.slice(1)
  if(file.endsWith('/'))file+='index.html'
- try{await route.fulfill({body:await readFile(file),contentType:({html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',glb:'model/gltf-binary',mp3:'audio/mpeg'})[file.split('.').at(-1)]||'application/octet-stream'})}
+ try{await route.fulfill({body:await readFile(file),contentType:({html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',jpg:'image/jpeg',glb:'model/gltf-binary',mp3:'audio/mpeg'})[file.split('.').at(-1)]||'application/octet-stream'})}
  catch{await route.abort()}
  })
 }
@@ -192,7 +192,7 @@ try{
   const m=(await working()).modules[day-1]
   if(day===1){
    assert.equal(await field('units1').count(),0)
-   assert.equal(await page.locator('[data-action="sign"]').count(),0)
+   assert.equal(await page.locator('#card-payment').count(),0)
    await fill('order1','0');await click('verify-order:order1')
    assert.match(await page.locator('.answer [role=status]').innerText(),/Check the units next to the answer box/)
    await click('go:help')
@@ -218,14 +218,29 @@ try{
    await click('verify-order:'+q.id)
    assert.equal(status(await savedWinter(),q),'Correct','Day '+day+' failed to verify '+q.id)
   }
-  const purchase=page.locator('#pay-order summary')
-  if(await purchase.count()){
-   assert.ok(!(await savedWinter())['signed'+day])
-   await activate(purchase)
-   await page.getByRole('button',{name:/Pay .* with Christmas Card/}).waitFor()
+  assert.ok(!(await savedWinter())['signed'+day])
+  await activate(page.locator('#pay-order summary'))
+  const cardCode=page.getByLabel('Confirm your private agent code')
+  const pay=page.getByRole('button',{name:/Pay .* with Christmas Card/})
+  if(day===1){
+   await page.locator('.christmas-card').evaluate(image=>image.decode())
+   const receipt=page.getByRole('region',{name:'Order receipt preview'})
+   const lineTotals=await receipt.locator('tbody tr td:last-child').allTextContents()
+   const cents=label=>Math.round(Number(label.replace(/[^0-9.]/g,''))*100)
+   assert.equal(lineTotals.reduce((total,price)=>total+cents(price),0),m.total)
+   await fillControl(cardCode,'Wrong-Agent')
+   await activate(pay)
+   await page.getByText(/code doesn’t match this visit/).waitFor()
+   assert.ok(!(await savedWinter()).signed1)
   }
-  await click('sign')
+  await fillControl(cardCode,'winter')
+  await activate(pay)
+  assert.equal((await savedWinter())['signed'+day],'yes','Day '+day+' card payment did not file the order')
   await page.getByText(/Gift filed/).waitFor()
+  if(day===1){
+   await activate(page.getByText('View paid receipt',{exact:true}))
+   await page.getByRole('region',{name:'Paid receipt',exact:true}).getByText('Total paid',{exact:true}).waitFor()
+  }
   if(day%3===0)console.log('Verified classroom delivery '+day)
   if(day===1){
    assert.equal(await page.locator('#commission-credits').textContent(),'25')

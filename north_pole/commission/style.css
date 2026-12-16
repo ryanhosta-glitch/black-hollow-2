@@ -334,6 +334,14 @@ main.village-page{padding:0;border-color:#b39568;background:#172c38;color:#fff0d
 .product-picture{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:.35em;background:#2a473e;font-size:1em;vertical-align:middle;margin-inline-end:.2em}
 .bill-groups details,.math-help{margin:.5rem 0}
 .bill-groups td:last-child,.bill-groups th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.christmas-card{display:block;width:min(100%,23rem);height:auto;margin:.75rem 0;border-radius:.7rem}
+#card-payment{display:grid;justify-items:start;gap:.55rem}
+#card-code{max-width:20rem}
+#card-status:empty{display:none}
+.purchase-receipt th:nth-last-child(-n+2),.purchase-receipt td:nth-last-child(-n+2){text-align:right;white-space:nowrap}
+.receipt-totals{display:grid;grid-template-columns:auto auto;gap:.3rem 1.25rem;justify-content:end;font-variant-numeric:tabular-nums}
+.receipt-totals dd{margin:0;text-align:right}
+@media(max-width:650px){.purchase-receipt th,.purchase-receipt td{padding:.4rem}.purchase-receipt th:nth-last-child(-n+2){white-space:normal}}
 .gift-status{display:block;margin-top:.25rem;font-size:.76rem}
 .checked-count{margin:.5rem 0}
 @media(max-width:650px){header:has(.student-nav){position:sticky}.mission-top:has(.class-work-order){grid-template-columns:1fr}.student-more .actions{position:fixed;right:.5rem}}
