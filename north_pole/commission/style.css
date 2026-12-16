@@ -237,6 +237,7 @@ main.story-main{max-width:1150px;width:min(96%,1150px);margin:16px auto;padding:
 .gift-slip form label{margin:0}
 #gift-feedback{color:#ffe5a8}
 @keyframes welcome-light{from{opacity:.15} 65%{opacity:1} 82%{opacity:.72} to{opacity:1}}
+@media(max-width:880px){.present-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}}
 @media(max-width:650px){
  .arrival{min-height:min(72vh,560px)}
  .parlor-stage .parlor-artwork{height:auto;aspect-ratio:16/10;object-position:center 40%}
