@@ -2,8 +2,7 @@ import {account} from './bank.mjs'
 import {layout,store} from './village.mjs'
 import {stocks,enroll,newRoom,check,sync,giftStock,grantSubtotalShare} from './exchange.mjs'
 const indexes=[1,0,2,3,4,5,8,6,7]
-export function snapshot(o,s,c){
- const a=account(o,s,c)
+export function snapshot(o,s,c,a=account(o,s,c)){
  let assets=0,first=0,attempts=0
  const days=a.purchased.map(m=>{
   const demand=stocks.map(()=>0)

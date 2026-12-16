@@ -79,9 +79,13 @@ Change coat cycles colours. Move furniture opens a placement grid with an access
 
 life.mjs manages movement, layout checks and shifts. estate.mjs runs activities. dollhouse.mjs renders the scene. The existing student file carries the clock, star count, activity history, position, coat and layout. If WebGL2 is unavailable, use the activity buttons and numbered investigations. Device performance and district content filters should be checked on school hardware before rollout.
 
-## Optional Holly House Bank
+## Holly House economy
 
 Open Bank from the header or the estate card. Each signed short or extended investigation automatically reserves its full verse invoice once, covering all repeats. Choosing a different price and refiling replaces that charge. Edits can temporarily remove an unsigned order. Event receipts remain on the statement and final results wait for all orders to be valid. The bank does not change the class report, prices, grades, or care requirements.
+
+The Christmas clock advances as students file new gifts. Each newly filed catalog gift earns $18,000 in play-money commission pay once. Earlier approved work remains valid. At checkout students can use a bank loan, sell shares or explicitly accept a supplier balance if cash falls short. Later commission pay and estate income reduce any unpaid balance.
+
+The Commission practice market uses market cash first and estate cash for the remainder of a share purchase. Confirm the quote and estate-card amount before placing an order. Share sales return their proceeds to the estate card. The transfer ledger keeps those movements separate from investment gain. Teacher-hosted live rooms retain their separate wallets.
 
 Students may run one event per day as they file orders, or play all twelve later. Two plans compare a no-extra-cost outdoor activity with a paid sheltered upgrade. The forecast changes expected turnout. Soft snow helps festive outdoor events and reduces ordinary tour attendance. The crowd can vary about ten percent after weather. Some upgrades add potential visitors on later days. The outcomes are repeatable on reload. Striped awnings mark upgrades in the yard.
 

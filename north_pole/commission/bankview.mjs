@@ -1,7 +1,8 @@
 import {money,roundDiv,fixed} from './engine.mjs'
 import {esc,button as btn,join,table} from './ui.mjs'
-import {account} from './bank.mjs'
+import {account,commissionDayPay} from './bank.mjs'
 import {scene} from './yard.mjs'
+import {status} from './questions.mjs'
 
 const result=value=>value<0?'Loss of '+money(-value):value?'Profit of '+money(value):'Break-even'
 export function wallet(o,s,c){
@@ -10,8 +11,8 @@ export function wallet(o,s,c){
 }
 export function offerBank(o,s,c){
  const a=account(o,s,c)
- return `<p>Estate card · ${money(a.cash)} available${a.bills?' · '+money(a.bills)+' in unpaid bills':''}. Your order is counted once. The bank game can wait until after class.</p>
- ${btn('go:bank',a.unlocked?'Optional · Run Day '+a.next.day+'’s business':'View estate account')}`
+ return `<p>Estate card · ${money(a.balance)} balance${a.bills?' · '+money(a.bills)+' in unpaid bills':''}. Each new gift earns commission pay.</p>
+ ${btn('go:bank','Open the bank')}`
 }
 
 function trading(a,c,s){
@@ -47,11 +48,12 @@ export function preview(value,rate){
  const fee=roundDiv(amount*rate,10000)
  return 'Borrow '+money(amount)+' + '+money(fee)+' interest = '+money(amount+fee)+' owed.'
 }
-function loanPanel(a){
- const suggested=Math.max(1000,Math.ceil((a.bills+(a.next?.offers[1].cost||0)-a.cash)/100000)*1000)
+function loanPanel(a,shortfall){
+ const suggested=shortfall?shortfall/100:Math.max(1000,Math.ceil((a.bills+(a.next?.offers[1].cost||0)-a.cash)/100000)*1000)
  const amount=Math.min(9999999,suggested)
  const pay=Math.min(a.debt,a.cash,100000000)
- return `<details id="loans"><summary>Bank counter · borrow or repay · ${a.rate/100}% simple interest</summary>
+ return `<details id="loans" ${a.bills||shortfall?'open':''}><summary>Bank counter · borrow or repay · ${a.rate/100}% simple interest</summary>
+ ${shortfall?'<p>Your checked gift is short by '+money(shortfall)+'. The loan amount below covers that gap.</p>':''}
  <p>Borrowing adds cash and debt. Interest is charged once per loan, rounded to the nearest cent. It never grows while you’re away. Deposits pay overdue supplier bills first.</p>
  <label>Amount in play dollars<input id="amount" inputmode="decimal" value="${amount}"></label>
  <p id="quote" aria-live="polite">${preview(amount,a.rate)}</p>
@@ -63,7 +65,7 @@ export function statement(a){
  return `<h2>Business statement</h2>
  ${a.archive?.length?table(['Previous season','Ticket sales','Upgrade costs'],a.archive.map(r=>[r.season,money(r.sales),money(r.expenses)])):''}
  ${table(['Business result','Amount'],[['Ticket sales',money(a.sales)],['Gift orders',money(-a.purchases||0)],['Upgrades',money(-a.upgrades||0)],['Loan interest',money(-a.interest||0)],['Profit or loss',money(a.profit)]])}
- <p>Starting cash and borrowed money are not sales. Your card balance minus unpaid bills and loan debt equals starting money plus profit or loss.</p>
+ <p>Commission pay and transfers are listed separately from ticket sales and profit.</p>
  ${a.history.length?table(['Day','Weather','Activity','Visitors','Sales','Upgrade','Net event gain'],a.history.map(h=>[h.day,h.sky,h.name,h.guests,money(h.sales),money(h.cost),money(h.net)])):''}
  <details><summary>Gift orders · ${a.purchased.length}/12 · ${money(a.purchases)}</summary>
  <p>Filing a verse reserves the full cost of every repeat. An edited order leaves the book until you file it again. The class report stays separate.</p>
@@ -71,15 +73,22 @@ export function statement(a){
 }
 export function bankPage(o,s,c){
  const a=account(o,s,c),last=a.history.at(-1)
- return `<div class="eyebrow">Black Hollow · Optional business game · Season ${a.season+1}</div>
- <h1>Holly House Bank</h1><p>Optional game · Can ticket sales pay for Christmas? Return to <b>${s.edition?'Holly House':'Class mission'}</b> at any time.</p>
- <div class="banktop"><div class="playcard"><div>✦ &nbsp; ESTATE CARD</div><strong>${money(a.cash)}</strong><div>Available play money</div><small>Agent ${esc(s.alias)} · Simulation only</small></div>
+ const gift=o.modules[Number(s.last)-1]
+ const checked=gift&&!gift.done&&!gift.coreDone&&gift.short?.some(q=>q.id==='bill'+gift.n&&status(s,q)==='Correct')
+ const shortfall=checked?Math.max(0,gift.total-a.cash):0
+ return `<div class="eyebrow">Black Hollow · Christmas commission</div>
+ <h1>Holly House Bank</h1><p>Use your estate card to buy each gift. Earn ${money(commissionDayPay)} in commission pay after each newly filed gift. A game day advances with your order, so you can play at your own pace.</p>
+ <div class="banktop"><div class="playcard"><div>✦ &nbsp; ESTATE CARD</div><strong>${money(a.balance)}</strong><div>${a.bills?'Negative balance · supplier bills due':'Available play money'}</div><small>Agent ${esc(s.alias)} · Simulation only</small></div>
  <div><b>Starting cash ${money(a.start)}</b><p>Loan balance ${money(a.debt)} · Unpaid bills ${money(a.bills)}</p>
+ <p>Commission pay ${money(a.pay)} · ${a.paidDays} paid ${a.paidDays===1?'day':'days'}</p>
+ ${a.marketTransfers?'<p>Net market transfers '+money(a.marketTransfers)+' · positive means cash moved to the market.</p>':''}
  ${s.edition?'<p>Equipment and buildings at purchase cost · '+money(a.purchased.reduce((sum,m)=>sum+m.season.lines.filter(r=>['HS','CN','EQ'].includes(r.dep)).reduce((cost,r)=>cost+r.net,0),0))+'</p>':''}
  <h3>${result(a.profit)} ${a.finished?'':'so far'}</h3>
- <small>Earn enough to cover all twelve orders, upgrades and interest. This game never changes your class grade or original Christmas cost.</small></div></div>
- ${a.bills?'<p><b>Card empty.</b> New income pays bills first. You can still open a free event or keep working on your assignment.</p>':''}
+ <small>Buying shares, taking a loan or earning pay changes your estate balance. Your checked gift prices stay in the order ledger.</small></div></div>
+ ${a.bills?'<p><b>Supplier bills are due.</b> Commission pay, share sales and loans reduce the amount owed. You can keep working on the gifts.</p>':''}
  ${last?`<p class="till" role="status">Day ${last.day} · ${last.name} drew ${last.guests} visitors × ${money(last.admission)}. Earned ${money(last.sales)} − ${money(last.cost)} spent = <b>${money(last.net)}</b>.</p>`:''}
- ${trading(a,c,s)}${loanPanel(a)}${statement(a)}
+ ${loanPanel(a,shortfall)}
+ <div class="actions">${btn('mission','Return to my gift')}${c.optionalActivities==='no'?'':btn('go:exchange','Buy or sell shares')}</div>
+ ${c.optionalActivities==='no'?'':`<details><summary>Optional income · Host estate events</summary>${trading(a,c,s)}</details>`}${statement(a)}
  <div class="actions">${btn('go:course','Class mission')}${btn('go:yard','View the yard')}</div>`
 }

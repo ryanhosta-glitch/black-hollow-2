@@ -37,7 +37,7 @@ export function enroll(r){
 }
 export function value(r,p){
  const w=p.work,shares=p.shares.map((n,i)=>n*r.prices[i]).reduce(add,0)
- const gain=p.cash+shares-p.debt-p.capital-p.bonus-(p.subtotalAwardValue||0)
+ const gain=p.cash+shares-p.debt-p.capital-p.bonus-(p.subtotalAwardValue||0)-(p.estateTransfers||0)
  const total=w.cash+w.assets+p.cash+shares-w.debt-w.bills-p.debt
  return {total,shares,gain,scores:[total,gain,w.sales,w.assets,w.accuracy,total-(p.trend[0]??total)]}
 }
@@ -45,6 +45,26 @@ function note(r,text){r.news=[text,...r.news].slice(0,8)}
 function record(r,p,text){
  r.log=[{name:p?.name||'Teacher',text,turn:r.turn,season:r.season},...r.log].slice(0,500)
  if(p)p.actions=[text,...p.actions].slice(0,24)
+}
+export function moveEstateFunds(r,amount,estateCash){
+ const p=r.players[0]
+ check(r.players.length===1&&Number.isSafeInteger(amount)&&amount!==0,'Enter a positive dollar amount.')
+ check(amount>0?amount<=estateCash:-amount<=p.cash,'Check your available cash before transferring.')
+ const net=(p.estateTransfers||0)+amount
+ check(bounded(Math.abs(net))&&bounded(p.cash+amount),'This transfer is too large.')
+ p.cash+=amount
+ p.estateTransfers=net
+ record(r,p,(amount>0?'From estate card ':'To estate card ')+Math.abs(amount)+'¢')
+ r.revision++
+}
+
+export function tradeWithEstate(room,action,estateCash){
+ const next=structuredClone(room),p=next.players[0]
+ const cost=action.qty*action.price
+ if(action.op==='buy'&&cost>p.cash)moveEstateFunds(next,cost-p.cash,estateCash)
+ act(next,p,action)
+ if(action.op==='sell')moveEstateFunds(next,-cost,estateCash)
+ return next
 }
 export function grantSubtotalShare(r,day){
  check(r.players.length===1&&bounded(day,12)&&day>0)
@@ -204,6 +224,7 @@ export function validateExchange(s){
  if(r.subtotalAwards!==undefined)check(Array.isArray(r.subtotalAwards)&&r.subtotalAwards.length<=12&&new Set(r.subtotalAwards).size===r.subtotalAwards.length&&r.subtotalAwards.every(day=>bounded(day,12)&&day>0))
  const p=r.players[0]
  if(p.subtotalAwardValue!==undefined)check(bounded(p.subtotalAwardValue))
+ if(p.estateTransfers!==undefined)check(bounded(Math.abs(p.estateTransfers))&&typeof p.estateTransfers==='number')
  check(prices(p.shares)&&['cash','capital','debt','bonus','dividends','seq'].every(k=>bounded(p[k]))&&Array.isArray(p.trend)&&p.trend.every(Number.isSafeInteger))
  check(Array.isArray(r.news)&&Array.isArray(r.log)&&Array.isArray(p.actions)&&Array.isArray(p.seen)&&typeof r.settings.trading==='boolean'&&bounded(r.settings.interest,25))
  validateWork(p.work)

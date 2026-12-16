@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {days} from '../north_pole/commission/content.mjs'
+import {days,commissionDays} from '../north_pole/commission/content.mjs'
 import {money,read,calendar,simulated,roundDiv,plan} from '../north_pole/commission/engine.mjs'
 import {check,status,matches} from '../north_pole/commission/questions.mjs'
 import {overview,config,encode,decode,keyFor,visitRules} from '../north_pole/commission/model.mjs'
@@ -266,7 +266,41 @@ test('classroom preparation respects existing quotes and teacher closures',()=>{
  assert.equal(s.d2i0price,undefined)
 })
 
-import {account,trade,finance} from '../north_pole/commission/bank.mjs'
+import {account,trade,finance,recordCommissionPay,commissionDayPay} from '../north_pole/commission/bank.mjs'
+test('commission pay and a bridge loan can fund the twelve most expensive offers',()=>{
+ const c=config(JSON.parse(readFileSync('north_pole/commission/classroom.json','utf8')))
+ const s={alias:'PaydayQA',catalogPolicy:JSON.stringify(c)}
+ for(const d of commissionDays(c)){
+  prepare(d,s,c,fields)
+  s['pick'+d.n]='A'
+  const a=overview(s,c).modules[d.n-1].total
+  s['pick'+d.n]='B'
+  if(a>overview(s,c).modules[d.n-1].total)s['pick'+d.n]='A'
+ }
+ let loanTaken=false
+ for(let n=1;n<=12;n++){
+  const prepared=overview(s,c),gift=prepared.modules[n-1]
+  const shortfall=gift.total-account(prepared,s,c).cash
+  if(shortfall>0){
+   assert.ok(finance(prepared,s,c,shortfall))
+   loanTaken=true
+  }
+  for(const q of gift.short){s[q.id]=String(q.expected);check(s,q)}
+  s['signed'+n]='yes'
+  recordCommissionPay(s,n)
+  recordCommissionPay(s,n)
+ }
+ const saved=decode(encode(s)),ready=overview(saved,c),before=account(ready,saved,c)
+ assert.equal(ready.course.count,12)
+ assert.ok(loanTaken)
+ assert.equal(before.pay,12*commissionDayPay)
+ assert.ok(finance(ready,saved,c,before.debt,true))
+ const after=account(ready,saved,c)
+ assert.equal(after.debt,0)
+ assert.equal(after.bills,0)
+ assert.ok(after.cash>0)
+ assert.equal(overview(saved,c).stats.total,ready.stats.total)
+})
 test('same purchases can earn a profit or loss without changing the class total',()=>{
  const s=profile(),o=overview(s,{}),initial=o.stats.total
  for(const choice of ['A','B']){
