@@ -1,6 +1,7 @@
 name: CASA Forge regressions
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [main, development/victorian-forge, dev/haunted-midway, release/haunted-midway-beta]
 permissions:
