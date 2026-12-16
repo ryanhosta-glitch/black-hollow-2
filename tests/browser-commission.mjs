@@ -191,6 +191,18 @@ async function verifyPublishedSaves(){
 }
 try{
  await start()
+ await page.addInitScript(()=>{
+  window.showSaveFilePicker=async ({suggestedName})=>{
+   if(window.cancelTestBackup)throw new DOMException('Canceled','AbortError')
+   return {
+    name:suggestedName,
+    async createWritable(){return {
+     async write(data){window.testBackupFile={name:suggestedName,data}},
+     async close(){window.testBackupFile.closed=true}
+    }}
+   }
+  }
+ })
  await page.emulateMedia({reducedMotion:'reduce'})
  await page.setViewportSize({width:1280,height:720})
  await verifyPublishedSaves()
@@ -381,11 +393,20 @@ try{
   if(day===3){
    await page.getByText(/Period complete/).waitFor()
    await click('go:files')
+   await page.evaluate(()=>window.cancelTestBackup=true)
+   await click('backup-folder')
+   await page.locator('#backup-status').getByText(/Save canceled/).waitFor()
+   await page.evaluate(()=>window.cancelTestBackup=false)
+   await click('backup-folder')
+   await page.locator('#backup-status').getByText(/Backup file saved: BlackHollow-Christmas/).waitFor()
+   const chosenBackup=await page.evaluate(()=>window.testBackupFile)
+   assert.equal(chosenBackup.closed,true)
    const downloading=page.waitForEvent('download')
    await activate(page.getByRole('button',{name:'Download backup (.json)',exact:true}))
    const backup=await downloading
-   assert.match(backup.suggestedFilename(),/^BlackHollow-Christmas-\d{4}-\d{2}-\d{2}\.json$/)
+   assert.match(backup.suggestedFilename(),/^BlackHollow-Christmas-\d{4}-\d{2}-\d{2}-\d{6}\.json$/)
    const raw=await readFile(await backup.path(),'utf8')
+   assert.equal(chosenBackup.data,raw)
    const before=decode(raw)
    assert.equal(before.signed3,'yes')
    assert.equal(JSON.parse(before.practiceMarket).players[0].shares[0],1)
@@ -393,9 +414,14 @@ try{
    dir=await mkdtemp(join(tmpdir(),'bh-commission-restore-'))
    await start()
    await page.goto(base+path)
-   await activate(page.getByText('Restore a downloaded backup',{exact:true}))
-   await upload('#import',raw)
+   await activate(page.getByText('Restore a backup',{exact:true}))
+   await page.locator('.backup-drop').evaluate((target,{filename,raw})=>{
+    const dataTransfer=new DataTransfer()
+    dataTransfer.items.add(new File([raw],filename,{type:'application/json'}))
+    target.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer}))
+   },{filename:backup.suggestedFilename(),raw})
    await page.getByRole('heading',{name:'Holly House',exact:true}).waitFor()
+   await page.getByText('Backup opened. 3 of 12 gifts ready.',{exact:true}).waitFor()
    assert.deepEqual(await savedWinter(),before)
    await click('go:course')
   }
@@ -546,8 +572,8 @@ try{
  assert.equal(decode(saved).q1_0attempts,'4')
  await context.close();await start();await page.route('**/classroom.json',r=>r.fulfill({json:{}}));await page.goto(base+path);await open();await workshop()
  await click('day:1');await click('step:1');assert.equal(await field('d1i7price').inputValue(),'19.95')
- await click('go:files');await upload('#import','{')
- await page.locator('#notice').getByText(/Invalid/).waitFor()
+ await click('go:files');await activate(page.getByText('Restore a backup',{exact:true}));await upload('#import','{')
+ await page.locator('#restore-status').getByText(/couldn’t be opened/).waitFor()
  const s=profile()
  await upload('#import',encode(s))
  await activate(page.getByText('Explore the rest of Holly House',{exact:true}))
@@ -609,7 +635,7 @@ try{
   }
  })
  await page.goto(base+path)
- await activate(page.getByText('Restore a downloaded backup',{exact:true}))
+ await activate(page.getByText('Restore a backup',{exact:true}))
  await upload('#import',saved)
  await page.getByRole('heading',{name:'Holly House',exact:true}).waitFor()
  await page.locator('#save-warning').getByText(/Browser save unavailable/).waitFor()

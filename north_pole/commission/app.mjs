@@ -38,7 +38,7 @@ const soundscape=createHollyAudio(title=>{
  if(node)node.textContent=title||'Nothing playing'
 })
 const draftKey='bh-christmas:visit'
-const backupHint='Keep the downloaded file private. To use it on another device, open Holly House and choose Restore a downloaded backup.'
+const canChooseBackupFolder=typeof window.showSaveFilePicker==='function'
 try{
  const r=await fetch('./classroom.json',{cache:'no-store'})
  if(!r.ok)throw Error()
@@ -72,19 +72,34 @@ function save(){
  }
  return !msg.startsWith('Browser save unavailable')
 }
-function downloadVisit(){
+async function downloadVisit(chooseFolder=false){
+ const feedback=document.querySelector('#backup-status')
+ if(!feedback)return
+ const date=new Date().toISOString()
+ const filename='BlackHollow-Christmas-'+date.slice(0,10)+'-'+date.slice(11,19).replaceAll(':','')+'.json'
+ let writer
  try{
   const data=encode(s)
   decode(data)
-  const date=new Date().toISOString().slice(0,10)
-  download('BlackHollow-Christmas-'+date+'.json',data)
-  document.querySelector('#backup-status').textContent='Backup download started. Look for the JSON file in Downloads.'
- }catch{notice('This visit could not be downloaded. Keep this tab open.')}
+  if(chooseFolder){
+   const file=await window.showSaveFilePicker({id:'blackhollow-backup',suggestedName:filename,types:[{description:'BlackHollow backup',accept:{'application/json':['.json']}}]})
+   writer=await file.createWritable()
+   await writer.write(data)
+   await writer.close()
+   feedback.textContent='Backup file saved: '+file.name+'. On another device, open Holly House and choose Restore a backup.'
+  }else{
+   download(filename,data)
+   feedback.textContent='Download started: '+filename+'. Look in Downloads, then move it to My Drive to use it on another Chromebook.'
+  }
+ }catch(error){
+  if(writer)await writer.abort().catch(()=>{})
+  feedback.textContent=error.name==='AbortError'?'Save canceled. You can try again.':chooseFolder?'Could not save to that folder. Try another location or choose Download backup.':'Could not download the backup. Keep this tab open and try again.'
+ }
 }
 function openWork(alias,day){
  if(!/^[-a-z0-9_]{3,32}$/i.test(alias))return notice('Enter 3–32 letters, numbers, underscores or dashes.')
  let data,winter
- try{data=localStorage.getItem(keyFor(alias));winter=localStorage.getItem(winterKeyFor(alias))}catch{return notice('Browser storage is unavailable. Choose Restore a downloaded backup to reopen your work.')}
+ try{data=localStorage.getItem(keyFor(alias));winter=localStorage.getItem(winterKeyFor(alias))}catch{return notice('Browser storage is unavailable. Choose Restore a backup to reopen your work.')}
  if(!data&&winter&&!day)return resumeWinter(alias,winter)
  try{s=data?decode(data):{alias,catalogPolicy:JSON.stringify(classroom)}
  if(keyFor(alias)!==keyFor(s.alias))throw Error()
@@ -113,10 +128,13 @@ function agentFiles(){
  try{older=localStorage.getItem(winterKeyFor(s.alias))}catch{}
  return `<div class="eyebrow">Save progress</div><h1>Agent ${esc(s.alias)}</h1>
  <p id="saved" role="status">${esc(msg)}</p>
- <p>Download a JSON backup of your checked math, receipts, estate and market wallet. ${backupHint}</p>
- <div class="actions">${btn('export','Download backup (.json)','class="primary-backup"')}${btn('save','Save on this device')}${go('house','Return to Holly House')}</div>
- <p id="backup-status" role="status"></p>
- <details><summary>Restore a downloaded backup</summary>${importer()}</details>
+ <section class="backup-card" aria-labelledby="backup-title"><h2 id="backup-title">Take your progress to another Chromebook</h2>
+ <p>A backup includes your math, receipts, estate and market wallet. Keep it in your own school Google Drive.</p>
+ ${canChooseBackupFolder?'<p>Choose <strong>Save backup to a folder</strong>, then pick <strong>Google Drive → My Drive</strong> if it appears.</p>':'<p>Download the backup, then move it from Downloads to <strong>Google Drive → My Drive</strong> in the Files app.</p>'}
+ <div class="actions">${canChooseBackupFolder?btn('backup-folder','Save backup to a folder','class="primary-backup"'):''}${btn('export','Download backup (.json)',canChooseBackupFolder?'':'class="primary-backup"')}</div>
+ <p id="backup-status" role="status"></p></section>
+ <details><summary>Restore a backup</summary>${importer()}</details>
+ <div class="actions">${btn('save','Save on this device')}${go('house','Return to Holly House')}</div>
  <details><summary>Manage this visit</summary>${older?btn('resumeWinter','Open my earlier winter work'):''}${btn('exit','Close agent file')}${btn('delete','Delete local file')}</details>`
 }
 function approvalPanel(){
@@ -278,7 +296,7 @@ function porch(){
  ${c.closed==='yes'?'<p>The house is closed by your teacher.</p>':`${btn('door','Step inside →','class="arrival-enter"')}
  <details><summary>Continue a saved visit</summary>${codeForm('agent','Open my visit')}</details>
  ${shortcutCodes(classroom).size?`<details><summary>Use a day shortcut</summary>${shortcutForm(false)}</details>`:''}
- <details><summary>Restore a downloaded backup</summary><p>Choose the JSON file from Downloads to reopen the visit.</p>${importer()}</details>`}</div></section>`
+ <details><summary>Restore a backup</summary>${importer()}</details>`}</div></section>`
 }
 function beginVisit(){
  if(c.closed==='yes')return
@@ -303,7 +321,8 @@ function keepVisit(alias,showFiles=true){
  if(showFiles)navigate('files')
  return true
 }
-function importer(){return '<label>Choose a BlackHollow backup (.json)<input type="file" id="import" accept=".json,application/json"></label>'}
+function importer(){return `<div class="backup-drop"><p>Open <strong>Google Drive → My Drive</strong> or <strong>Downloads</strong>. Search for <strong>BlackHollow-Christmas</strong> and pick your latest backup from the list.</p>
+ <label>Choose a BlackHollow backup (.json)<input type="file" id="import" accept=".json,application/json"></label><p>Or drop the file here.</p><p id="restore-status" role="status"></p></div>`}
 function dashboard(){
  const last=o.modules[+s.last-1],resume=last&&!last.done&&!disabled(last)?last:o.modules.find(m=>!m.done&&!disabled(m))
  const count=o.attempted.length
@@ -556,29 +575,56 @@ main.oninput=e=>{
  }
  save()
 }
-main.onchange=async e=>{
- if(page==='collection'&&e.target.dataset.key?.startsWith('plot')){render();return}
- if(e.target.id!=='import'||!e.target.files.length)return
+let restoreAttempt=0
+async function restoreVisit(file){
+ const attempt=++restoreAttempt
+ const feedback=document.querySelector('#restore-status')
+ feedback.textContent='Opening '+file.name+'…'
  try{
- const file=e.target.files[0]
- e.target.value=''
  if(file.size>4000000)throw Error()
  const raw=await file.text()
+ if(attempt!==restoreAttempt||!feedback.isConnected)return
  const work=JSON.parse(raw).work
  if(work?.edition||work?.villageVersion){
   const archive=decodeWinter(raw)
   const key=winterKeyFor(archive.alias)
-  if(localStorage.getItem(key)&&!confirm('Replace the earlier winter file for '+archive.alias+'?'))return
+  if(localStorage.getItem(key)&&!confirm('Replace the earlier winter file for '+archive.alias+'?')){
+   feedback.textContent='Restore canceled.';return
+  }
   localStorage.setItem(key,raw);return resumeWinter(archive.alias,raw)
  }
  const incoming=decode(raw)
- overview(incoming,visitRules(incoming,classroom))
+ const restored=overview(incoming,visitRules(incoming,classroom))
  let existing=null
  try{existing=localStorage.getItem(keyFor(incoming.alias))}catch{}
- if(existing&&existing!==raw&&!confirm('Replace the saved visit for '+incoming.alias+' with this backup?'))return
+ if(existing&&existing!==raw&&!confirm('This backup has '+restored.course.count+' of 12 gifts ready. Replace the saved visit for '+incoming.alias+' with '+file.name+'?')){
+  feedback.textContent='Restore canceled.';return
+ }
  disconnect();s=incoming;guest=false
+ c=visitRules(s,classroom)
  save();navigate('house')
- }catch{notice('Invalid or unreadable student file. Check the version and browser storage.')}
+ notice('Backup opened. '+restored.course.count+' of 12 gifts ready.')
+ }catch{feedback.textContent='This file couldn’t be opened. Choose a BlackHollow backup ending in .json.'}
+}
+main.onchange=e=>{
+ if(page==='collection'&&e.target.dataset.key?.startsWith('plot')){render();return}
+ if(e.target.id!=='import'||!e.target.files.length)return
+ const file=e.target.files[0]
+ e.target.value=''
+ return restoreVisit(file)
+}
+main.ondragover=e=>{
+ const target=e.target.closest('.backup-drop')
+ if(!target||!e.dataTransfer.types.includes('Files'))return
+ e.preventDefault();e.dataTransfer.dropEffect='copy'
+}
+main.ondrop=e=>{
+ const target=e.target.closest('.backup-drop')
+ if(!target||!e.dataTransfer.types.includes('Files'))return
+ e.preventDefault()
+ const files=e.dataTransfer.files
+ if(files.length===1)return restoreVisit(files[0])
+ target.querySelector('#restore-status').textContent='Choose one backup file at a time.'
 }
 document.onclick=e=>{
  const b=e.target.closest('[data-action]')
@@ -780,6 +826,7 @@ document.onclick=e=>{
  case 'step':stage=+arg;s['stage'+n]=arg;save();return navigate('day')
  case 'save':return save()
  case 'export':return downloadVisit()
+ case 'backup-folder':return downloadVisit(true)
  case 'delete':if(!confirm('Permanently delete this agent file from this browser?'))return
  disconnect();localStorage.removeItem(keyFor(s.alias));s={};return navigate('porch')
  case 'exit':save();disconnect();s={};guest=false;return navigate('porch')
