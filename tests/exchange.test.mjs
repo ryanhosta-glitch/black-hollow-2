@@ -6,6 +6,7 @@ import {mkdtemp,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {act,manage,view,events,enroll,newRoom,sync,value} from '../north_pole/winter/exchange.mjs'
+import {agentTag} from '../north_pole/winter/exchange-client.mjs'
 import {classroom} from '../tools/christmas-exchange.mjs'
 const order=(n,finished=false)=>({cash:30000,bills:500,debt:2500,sales:8000,assets:4000,accuracy:95,finished,plots:[],days:Array.from({length:n},(_,i)=>({n:i+1,demand:[4,1,0,1,0,0,0,1,0]}))})
 test('order demand, revisions, trade limits, correction, dividends and loans',()=>{
@@ -65,9 +66,10 @@ test('teacher awards, anonymous groups, admission, opt-out and new season',()=>{
 test('classroom host shares purchases, tickets and news across seats and preserves work across seasons', async()=>{
  const directory=await mkdtemp(join(tmpdir(),'blackhollow-exchange-'))
  const teacher=randomBytes(24).toString('hex')
+ const username='test-teacher'
  let server
  const start=async()=>{
-  server=classroom(directory,teacher).listen(0,'127.0.0.1')
+  server=classroom(directory,teacher,username).listen(0,'127.0.0.1')
   await once(server,'listening')
  }
  const stop=()=>new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()))
@@ -75,7 +77,7 @@ test('classroom host shares purchases, tickets and news across seats and preserv
   const response=await fetch('http://127.0.0.1:'+server.address().port+'/north_pole/commission/exchange-api',{
    method:'POST',
    headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
-   body:JSON.stringify({room:'CLASS',op,...fields}),
+   body:JSON.stringify({room:'CLASS',op,username:key===teacher?username:undefined,...fields}),
   })
   assert.equal(response.status,status)
   return response.json()
@@ -86,6 +88,8 @@ test('classroom host shares purchases, tickets and news across seats and preserv
  }
  try{
   await start()
+  await request(teacher,'create',{count:2,username:'wrong'},400)
+  await request(teacher,'create',{count:2,username:undefined},400)
   const {codes:[investor,neighbor]}=await request(teacher,'create',{count:2})
   const market=await request(investor.key,'read')
   assert.equal(market.prices.length,9)
@@ -112,8 +116,15 @@ test('classroom host shares purchases, tickets and news across seats and preserv
   await stop()
   await start()
   assert.deepEqual(await request(investor.key,'read'),saved)
+  const roster=(await request(teacher,'read')).roster
+  const base=JSON.stringify([roster.map(seat=>seat.tag),roster.map(seat=>seat.keyHash)])
+  const tag=await agentTag('CLASS','Returning-Agent')
+  await manageClass('links',{base,tags:['',tag]})
+  await request(neighbor.key,'read',{},400)
+  await request(neighbor.key,'read',{tag:await agentTag('CLASS','Wrong-Agent')},400)
+  assert.deepEqual((await request(neighbor.key,'read',{tag})).me.work,hostBefore.me.work)
   await manageClass('season')
-  const newSeason=await request(neighbor.key,'read')
+  const newSeason=await request(neighbor.key,'read',{tag})
   assert.equal(newSeason.season,2)
   assert.deepEqual(newSeason.me.work,hostBefore.me.work)
   assert.deepEqual((await request(investor.key,'read')).me.shares,Array(9).fill(0))

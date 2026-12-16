@@ -10,11 +10,14 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const prefix='/north_pole/commission/'
 const digest=key=>createHash('sha256').update(key).digest()
 const token=()=>randomBytes(18).toString('base64url')
-export function classroom(directory,secret){
+export function classroom(directory,secret,teacherUsername=''){
  check(typeof secret==='string'&&secret.length>=24,'Set HOLLY_TEACHER_KEY to a random secret of at least 24 characters.')
+ const username=teacherUsername.trim().toLowerCase()
+ check(!username||/^[a-z0-9._-]{3,64}$/.test(username),'Set HOLLY_TEACHER_USERNAME to 3–64 letters, numbers, dots, underscores or hyphens.')
  mkdirSync(directory,{recursive:true,mode:0o700})
  function api(key,a){
   const teacher=timingSafeEqual(digest(key),digest(secret))
+  if(teacher&&username)check(typeof a.username==='string'&&a.username.trim().toLowerCase()===username,'Check the teacher username and host key.')
   check(typeof a.room==='string'&&/^[A-Z0-9]{4,12}$/.test(a.room),'Use a class ID of 4–12 letters or numbers.')
   const file=join(directory,a.room+'.json')
   const create=teacher&&a.op==='create'
@@ -95,6 +98,6 @@ export function classroom(directory,secret){
 }
 if(resolve(process.argv[1]||'')===fileURLToPath(import.meta.url)){
  const port=Number(process.env.PORT||8181)
- classroom(process.env.HOLLY_DATA||join(homedir(),'.holly-exchange'),process.env.HOLLY_TEACHER_KEY)
+ classroom(process.env.HOLLY_DATA||join(homedir(),'.holly-exchange'),process.env.HOLLY_TEACHER_KEY,process.env.HOLLY_TEACHER_USERNAME)
  .listen(port,'127.0.0.1',()=>console.log('Classroom running at http://127.0.0.1:'+port+prefix))
 }

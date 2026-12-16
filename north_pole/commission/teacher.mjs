@@ -13,16 +13,21 @@ const c=await fetch('classroom.json',{cache:'no-store'}).then(r=>r.json()).then(
 const f=(...args)=>field(c,...args),yn=['yes','no']
 const published=Object.freeze({...c})
 let roster=[]
-main.innerHTML=`<h1>Teacher office</h1><p><a href="exchange-teacher.html">Winter Exchange · Match seats, award bonuses and run events</a></p><p><a href="../winter/">Mr. Ledger’s catalog adventure</a> · Separate activities and saves. <a href="../winter/teacher.html">Catalog teacher office</a></p><a href="./">Christmas house</a>
-<p>Local authoring tool, accessible to anyone. Only a publisher can change the deployed classroom.json. Leave controls blank for defaults. Do not enter secrets. Review files only in a private browser session. Close the tab when done.</p>
-<details><summary>Classroom settings & quotations</summary>
+main.innerHTML=`<h1>North Pole Teacher Office</h1>
+<nav aria-label="Teacher tools"><a href="./">Open student game</a> · <a href="#student-access">Student access</a> · <a href="#class-settings">Class settings and catalog</a> · <a href="#class-review">Review student work</a> · <a href="exchange-teacher.html">Winter Exchange desk</a></nav>
+<section id="student-access"><h2>Get students into the game</h2>
+<p>Share the student game link. Returning students choose <strong>Continue a saved visit</strong> and enter their existing agent code. New students choose <strong>Save my visit</strong> to create a code. Use the same browser and device to resume, or restore a student export when switching devices or moving to the school host.</p>
+<p>For a live class, open the <a href="exchange-teacher.html">Winter Exchange desk</a> on your school host, create or open a class, and choose <strong>Link existing agent codes</strong>. Match each code to a seat and give each student their own Class ID and seat key privately. Students open their saved visit, then use <strong>Exchange → Join your class</strong>.</p>
+<p>Open the <a href="../winter/teacher.html">earlier catalog teacher office</a> to review work from the original Mr. Ledger catalog.</p></section>
+<p>Use the settings below to prepare a classroom.json file for a repository publisher. Keep credentials in the school host's sign-in page. Review student exports in a private browser session.</p>
+<details id="class-settings"><summary>Classroom settings & quotations</summary>
 <div class="grid">${f('guided','Show guided directions (default yes)',yn)}${f('optionalActivities','Show optional activities (default yes)',yn)}${f('fund','Starting play dollars (25000)')}${f('interest','One-time loan interest % (5)')}${f('periods','Class periods (4)',['3','4','5'])}${f('closed','Close house (default no)',yn)}${f('care','Care days (7)')}${join(['goods','service','other'],k=>f(k,k+' tax % (0)'))}${f('calculator','Calculator (yes)',yn)}${f('hints','Hints (yes)',yn)}${f('difficulty','Difficulty',['Standard','Challenge'])}</div>
 <p>For each day, verify each destination and obtain district approval before adding HTTPS links, one per line. Leave empty for printed sources and simulations. The model uses the quantities below. Preserve geometry and stated schedules when editing. Adjust background instructions to explain changes.</p>
 ${join(days,d=>`<details><summary>${d.n} · ${d.title}</summary>${f('off'+d.n,'Disable day',yn)}${f('evidence'+d.n,'Require one researched price (no)',yn)}${f('brief'+d.n,'Extra instructions','long')}${f('links'+d.n,'Approved URLs','long')}
 ${join(d.items,x=>`<fieldset><legend>${x.name} · ${x.unit} / ${x.basis}</legend><div class="grid">${f(x.id+'name','Specification')}${f(x.id+'qty','Required ('+x.qty+')')}${f(x.id+'price','Simulated USD ('+x.price+')')}${f(x.id+'pack','Size ('+x.pack+')')}${x===d.focus?f(x.id+'Bprice','Alternative USD')+f(x.id+'Bpack','Alternative size'):''}</div></fieldset>`)}</details>`)}
 ${button('settings','Download classroom.json')}</details>
 <details><summary>Edit the purchasing catalog</summary>${catalogView(c,true)}${button('settings','Download classroom.json')}</details><p role="alert" id="issue"></p>
-<h2>Class review</h2><p>Import student exports to see unfinished purchases, requests for help and repeated attempts as of the save. Versioned visits use their saved catalog. No files are uploaded.</p>
+<h2 id="class-review">Class review</h2><p>Import student exports to see unfinished purchases, requests for help and repeated attempts as of the save. Versioned visits use their saved catalog. No files are uploaded.</p>
 <label>Student files<input type="file" id="files" multiple accept=".json"></label><section id="class"></section><section id="detail"></section>`
 main.oninput=e=>{const k=e.target.dataset.key;if(k)c[k]=e.target.value}
 const summary=document.querySelector('#class'),detail=document.querySelector('#detail')
