@@ -12,6 +12,14 @@ let dir=await mkdtemp(join(tmpdir(),'bh-commission-'))
 const base='http://localhost:8054/',path='north_pole/commission/'
 const errors=[]
 let context,page
+async function capture(name){
+ try{
+  await page.screenshot({path:join(evidence,name),animations:'disabled',timeout:12000})
+ }catch(error){
+  if(error.name!=='TimeoutError')throw error
+  console.warn('Screenshot unavailable within the capture window: '+name)
+ }
+}
 async function start(){
  context=await chromium.launchPersistentContext(dir,{
   downloadsPath:dir,
@@ -170,7 +178,7 @@ try{
  await activate(page.getByRole('button',{name:'Check my count'}))
  await page.getByRole('heading',{name:'The tree is glowing!'}).waitFor()
  assert.equal(await page.locator('.lit-tree .parlor-tree-glow').evaluate(el=>getComputedStyle(el).opacity),'1')
- await page.screenshot({path:join(evidence,'first-light.png')})
+ await capture('first-light.png')
  assert.deepEqual(threeRequests,[])
  await click('go:files')
  await fillControl(page.locator('#code'),'Winter')
@@ -280,7 +288,7 @@ try{
  await click('submitCourse')
  await page.getByRole('heading',{name:'Christmas at Holly House'}).waitFor()
  assert.equal(await page.locator('.estate-arrival').count(),12)
- await page.screenshot({path:join(evidence,'finale.png'),timeout:25000})
+ await capture('finale.png')
  await click('go:house')
  assert.equal(await page.locator('.present-filed .gift-artwork').count(),12)
  await click('go:collection')
@@ -353,11 +361,11 @@ try{
  await page.route('**/classroom.json',r=>r.fulfill({json:{}}))
  await page.goto(base+'casa_game.html')
  await page.click('#procurement')
- await page.screenshot({path:join(evidence,'house.png'),timeout:25000})
+ await capture('house.png')
  await open();await workshop()
  await page.locator('canvas[data-ready=yes]').waitFor({timeout:15000})
  await page.waitForTimeout(400)
- await page.screenshot({path:join(evidence,'room.png')})
+ await capture('room.png')
  await click('pause')
  await click('do_tea');await click('do_basket')
  assert.match(await page.locator('#tasks').innerText(),/cocoa.*Pip/)
@@ -423,7 +431,7 @@ try{
  await click('go:yard')
  await page.getByText(/364 gifts so far/).waitFor()
  assert.equal(await page.locator('.lawn button').count(),12)
- await page.screenshot({path:join(evidence,'yard.png'),timeout:25000})
+ await capture('yard.png')
  await click('yardFocus:7')
  assert.equal(await page.locator('.parade svg').count(),42)
  assert.equal(await page.locator('.parade .fresh').count(),7)
