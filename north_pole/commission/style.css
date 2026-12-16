@@ -384,6 +384,12 @@ main.village-page{padding:0;border-color:#b39568;background:#172c38;color:#fff0d
 .price-fact{font-weight:750;font-size:1.15rem}
 .product-picture{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:.35em;background:#2a473e;font-size:1em;vertical-align:middle;margin-inline-end:.2em}
 .bill-groups details,.math-help{margin:.5rem 0}
+.invoice-calculator,.order-prices{margin:.6rem 0}
+.invoice-calculator-form{align-items:end}
+.invoice-calculator-form output{flex-basis:100%;font-weight:750}
+.order-prices>.scroll{max-height:22rem;overflow:auto}
+@media print{.order-prices>.scroll{max-height:none}}
+.order-prices td:last-child,.order-prices th:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .bill-groups td:last-child,.bill-groups th:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .christmas-card{display:block;width:min(100%,23rem);height:auto;margin:.75rem 0;border-radius:.7rem}
 #card-payment{display:grid;justify-items:start;gap:.55rem}

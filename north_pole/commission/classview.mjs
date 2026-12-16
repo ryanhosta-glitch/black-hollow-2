@@ -8,7 +8,7 @@ import {priceTypes} from './catalog.mjs'
 import {missionWorld} from './progression.mjs'
 import {learningHelp} from './student-route.mjs'
 import {guide} from '../winter/guide.mjs'
-import {billLines,purchaseReceipt} from './order-receipt.mjs'
+import {billLines,orderPrices,purchaseReceipt} from './order-receipt.mjs'
 
 const launch=(m,label)=>btn('lesson:'+m.n,label)
 const finish=()=>btn('go:audit','Calculate the final cost →')
@@ -77,17 +77,15 @@ function offer(r,k,picked,c){
 const purchaseFacts=q=>q?.purchase?`<div class="cost-facts" aria-label="Numbers for this calculation">
  <strong>${productPicture(q.purchase)} ${esc(q.purchase.product)}</strong>${q.kind==='pond'?'<span>1 cubic foot holds 7.48 gallons</span>':`<span class="price-fact">${money(q.purchase.p)} for ${esc(q.purchase.pack)} ${esc(q.purchase.unit)}</span>${['demand','trips'].includes(q.kind)?'':`<span>Amount needed · ${esc(q.purchase.need)} ${esc(q.purchase.unit)}</span>`}`}</div>`:''
 function optionalSubtotals(m,s,c){
- return c.optionalActivities==='no'?'':`<details class="optional-subtotals"><summary>Optional subtotal challenge · Earn a practice share</summary>${billLines(m,s,true,false)}</details>`
+ return c.optionalActivities==='no'?'':`<details class="optional-subtotals"><summary>Optional subtotal challenge · Earn a practice share</summary>${billLines(m,s,c.calculator!=='no')}</details>`
 }
 function payForGift(m,guest,bank,c){
  if(m.coreDone||m.done)return `<p>✓ Paid · ${money(m.total)}. Your project is in the village.</p>${btn('go:yard','See my delivery')}
  <details><summary>View paid receipt</summary>${purchaseReceipt(m,true)}</details>`
  const short=bank?Math.max(0,m.total-bank.cash):0
  return `<p>✓ Your math checks out. Review what you’ll buy, then pay with your pretend Christmas Card.</p>
- <details id="pay-order"><summary>Review & pay for this gift</summary>
+ <details id="pay-order" open><summary>Review & pay for this gift</summary>
  <p><strong>${money(m.total)}</strong> pays for the whole order, including standard supplies, delivery and any fees.</p>
- <img class="christmas-card" src="assets/christmas-card.jpg" width="760" height="507" loading="lazy" alt="BlackHollow Christmas Estate student rewards card">
- ${purchaseReceipt(m)}
  ${bank?`<p><strong>Estate cash ${money(bank.cash)}</strong> · This gift earns ${money(commissionDayPay)} in commission pay after filing.</p>`:''}
  ${short?`<p>You’re short ${money(short)} before commission pay. Visit the bank for a loan, sell shares or put the shortfall on your estate account.</p>
  <div class="actions">${btn('go:bank','Open the bank')}${c.optionalActivities==='no'?'':btn('go:exchange','Sell shares')}</div>`:''}
@@ -96,7 +94,9 @@ function payForGift(m,guest,bank,c){
  <label>${guest?'Create a private agent code':'Confirm your private agent code'}<input id="card-code" type="password" minlength="3" maxlength="32" pattern="[-a-zA-Z0-9_]{3,32}" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="card-code-help"></label>
  <p id="card-code-help">${guest?'Choose 3–32 letters, numbers, dashes or underscores. This saves your visit and approves the pretend payment.':'Use the same code you entered to open this visit.'}</p>
  <p id="card-status" role="status"></p>
- <button>Pay ${money(m.total)} with Christmas Card</button></form></details>`
+ <button>Pay ${money(m.total)} with Christmas Card</button></form>
+ <img class="christmas-card" src="assets/christmas-card.jpg" width="760" height="507" loading="lazy" alt="BlackHollow Christmas Estate student rewards card">
+ ${purchaseReceipt(m)}</details>`
 }
 function catalogLesson(m,s,c,o,guest){
  const selected=s['pick'+m.n]
@@ -114,9 +114,9 @@ function catalogLesson(m,s,c,o,guest){
  ${selected&&m.short.length?`<h2 tabindex="-1">${work?heading:'Order ready to send'}</h2>
  ${unitCheck?`<p class="checked-count">✓ ${esc(s[unitCheck.id])} gifts planned across the deliveries.</p>`:''}
  ${birdPrice?`<p class="checked-count">✓ Birds added to your basket · ${money(Math.round(birdPrice.expected*100))} before tax and shipping.</p>`:''}
- ${work?`${purchaseFacts(work)}${invoice?billLines(m,s,false):''}${problems([work],s,c)}
+ ${work?`${purchaseFacts(work)}${invoice?orderPrices(m,c.calculator!=='no'):''}${problems([work],s,c)}
  ${btn('verify-order:'+work.id,work.id==='order1'?'Check Price & Add to Basket':invoice?'Check gift total':'Check My Answer')}${invoice?optionalSubtotals(m,s,c):''}`:
-  payForGift(m,guest,account(o,s,c),c)+optionalSubtotals(m,s,c)}
+  optionalSubtotals(m,s,c)+payForGift(m,guest,account(o,s,c),c)}
  <details><summary>Change supplier</summary><p>A different offer can change quantities and prices. Check any affected answers again.</p>${offers}</details>`:`<h2>Choose a supplier</h2>${offers}`}
  </div>${missionWorld(m,s)}</div>
  <p class="gift-list-help">Use this list to look up prices, pack sizes and items for Day ${m.n}. Work out the highlighted supply question and check the whole order. The other supplies are listed for you to review before paying.</p>

@@ -244,9 +244,9 @@ try{
    if(status(await savedWinter(),q)==='Correct')continue
    if(q.id==='bill1'){
     await page.getByText(/Optional · Check the subtotals/).waitFor()
-    await page.getByRole('button',{name:'Show every price',exact:true}).waitFor()
-    await click('show-bill')
-    assert.equal(await page.locator('.class-work-order > .bill-groups details:not([open])').count(),0)
+    await page.locator('.order-prices tbody tr').first().waitFor()
+    assert.equal(await page.locator('.optional-subtotals:not([open])').count(),1)
+    assert.equal(await page.locator('.order-prices [data-key^="subtotal"]').count(),0)
    }
    assert.equal(await field(q.id).count(),1,'Day '+day+' expected '+q.id+' on screen')
    await field(q.id).fill(String(q.expected))
@@ -258,12 +258,21 @@ try{
    await click('check-subtotals')
    await page.getByText(/Check your addition for/).waitFor()
    const challenge=page.locator('.optional-subtotals')
-   for(const group of await challenge.locator('.bill-groups details').all()){
+   for(const group of await challenge.locator('.subtotal-group').all()){
     if(!await group.getAttribute('open'))await group.evaluate(detail=>detail.open=true)
     const amounts=await group.locator('tbody td:last-child').allTextContents()
     const subtotal=amounts.reduce((total,price)=>total+Math.round(Number(price.replace(/[^0-9.]/g,''))*100),0)
-    await fillControl(group.locator('input'),(subtotal/100).toFixed(2))
+    await fillControl(group.locator('input[data-key]'),(subtotal/100).toFixed(2))
    }
+   const calc=challenge.locator('.invoice-calculator').first()
+   await activate(calc.locator('summary'))
+   for(const amount of ['1,652.96','114.23']){
+    await calc.locator('input').fill(amount)
+    await activate(calc.getByRole('button',{name:'Add',exact:true}))
+   }
+   assert.match(await calc.locator('output').textContent(),/\$1,767\.19/)
+   await activate(calc.getByRole('button',{name:'Undo last',exact:true}))
+   assert.match(await calc.locator('output').textContent(),/\$1,652\.96/)
    await click('check-subtotals')
    await page.getByText('Share earned. Find it in your practice portfolio.').waitFor()
    const practice=JSON.parse((await savedWinter()).practiceMarket)
@@ -277,7 +286,7 @@ try{
    await page.locator('#day-receipt-1').getByRole('button',{name:'Review and pay'}).click()
   }
   assert.ok(!(await savedWinter())['signed'+day])
-  await activate(page.locator('#pay-order summary'))
+  await page.locator('#pay-order[open] #card-code').waitFor()
   if(day===1){
    await page.locator('.christmas-card').evaluate(image=>image.decode())
    const receipt=page.getByRole('region',{name:'Order receipt preview'})

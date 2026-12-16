@@ -1,4 +1,4 @@
-import {money,sum} from './engine.mjs'
+import {fixed,money,sum} from './engine.mjs'
 import {button,esc,field,join,table} from './ui.mjs'
 import {matches,status} from './questions.mjs'
 import {giftStock,stocks} from '../winter/exchange.mjs'
@@ -18,15 +18,52 @@ export function billSections(m){
 export function pendingSubtotals(m,s){
  return billSections(m).filter(group=>!matches({unit:'USD',expected:sum(group.rows,'total')/100},s[group.key]))
 }
-export function billLines(m,s,optional,expandFirst=true){
- const reward=optional&&subtotalAwarded(s,m.n)
- return `<section class="bill-groups" aria-label="Prices to add to your order"><p>Open every group and add the ${m.rows.length} prices in the <strong>Cost with fees</strong> column. Use each price once.</p>
- ${button('show-bill','Show every price','aria-expanded="false"')}
- ${join(billSections(m),({label,rows,key},i)=>`<details ${expandFirst&&i===0?'open':''}><summary>${esc(label)} · ${rows.length} ${rows.length===1?'item':'items'}</summary>
- ${table(['Item','Cost with fees'],rows.map(r=>[r.product,money(r.total)]))}${optional&&!reward?field(s,key,'Subtotal for '+label,null,'inputmode="decimal"'):''}</details>`)}
- ${optional?`<div class="subtotal-reward"><strong>Optional · Earn 1 ${esc(stocks[giftStock[m.n-1]][1])} practice share</strong>
+const priceTable=rows=>table(['Item','Cost with fees'],rows.map(r=>[r.product,money(r.total)]))
+
+function calculator(label,open=false){
+ return `<details class="invoice-calculator" ${open?'open':''}><summary>Calculator · ${esc(label)}</summary>
+ <form class="invoice-calculator-form" aria-label="${esc(label)} calculator">
+ <label>Amount to add<input inputmode="decimal" autocomplete="off" maxlength="20" placeholder="0.00"></label>
+ <div class="actions"><button>Add</button><button type="button" data-action="invoice-calculator:undo" disabled>Undo last</button><button type="button" data-action="invoice-calculator:clear" disabled>Clear</button></div>
+ <output aria-live="polite">Running total ${money(0)}</output>
+ </form></details>`
+}
+
+const calculatorEntries=new WeakMap()
+export function updateInvoiceCalculator(form,action){
+ const input=form.querySelector('input')
+ const output=form.querySelector('output')
+ const entries=calculatorEntries.get(form)||[]
+ if(action==='add'){
+  const cents=fixed(input.value)
+  if(!Number.isSafeInteger(cents)||entries.length>=500){
+   output.textContent='Enter a dollar amount with up to two decimal places. Clear the calculator after 500 entries.'
+   input.focus();return
+  }
+  entries.push(cents)
+  input.value=''
+ }else if(action==='undo')entries.pop()
+ else entries.length=0
+ calculatorEntries.set(form,entries)
+ output.textContent='Running total '+money(entries.reduce((total,cents)=>total+cents,0))
+ for(const control of form.querySelectorAll('button[type=button]'))control.disabled=!entries.length
+ input.focus()
+}
+
+export function orderPrices(m,calculatorEnabled){
+ return `<section class="order-prices" aria-label="All prices for this gift"><p>Add the ${m.rows.length} prices below to find the gift total. Use each price once.</p>
+ ${calculatorEnabled?calculator('Gift total',true):''}${priceTable(m.rows)}</section>`
+}
+
+export function billLines(m,s,calculatorEnabled){
+ const reward=subtotalAwarded(s,m.n)
+ return `<section class="bill-groups" aria-label="Optional subtotal challenge">
+ <p>Earn one practice share by checking the subtotals for this gift. You can skip this challenge and still send the order.</p>
+ ${join(billSections(m),({label,rows,key})=>`<details class="subtotal-group"><summary>${esc(label)} · ${rows.length} ${rows.length===1?'item':'items'}</summary>
+ ${priceTable(rows)}${calculatorEnabled?calculator(label):''}${!reward?field(s,key,'Subtotal for '+label,null,'inputmode="decimal"'):''}</details>`)}
+ <div class="subtotal-reward"><strong>Optional · Earn 1 ${esc(stocks[giftStock[m.n-1]][1])} practice share</strong>
  ${reward?'<p>Share earned. Find it in your practice portfolio.</p>'+button('go:exchange','Open Winter Exchange'):'<p>Add every group and check your subtotals. You can earn one share per gift. Your gift total and card payment still use their usual checks.</p>'+button('check-subtotals','Check my subtotals')}
- <p class="subtotal-feedback" role="status"></p></div>`:''}</section>`
+ <p class="subtotal-feedback" role="status"></p></div></section>`
 }
 export function purchaseReceipt(m,paid=false){
  const rows=m.rows

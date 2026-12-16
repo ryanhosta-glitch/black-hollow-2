@@ -1,6 +1,6 @@
 import {disconnect,queueMarket,openExchange,exchangePage,watchGazette} from '../winter/exchange-panel.mjs'
 import {awardSubtotalShare,snapshot as marketSnapshot,subtotalAwarded} from '../winter/market-work.mjs'
-import {ordersLedger,pendingSubtotals} from './order-receipt.mjs'
+import {ordersLedger,pendingSubtotals,updateInvoiceCalculator} from './order-receipt.mjs'
 import {account,trade,finance,terms,recordCommissionPay,commissionDayPay} from './bank.mjs'
 import {bankPage,preview,wallet,offerBank} from './bankview.mjs'
 import {fixed} from './engine.mjs'
@@ -463,6 +463,7 @@ function confirmCardPayment(form){
 main.onsubmit=e=>{
  if(e.target.id==='join')return
  e.preventDefault()
+ if(e.target.matches('.invoice-calculator-form'))return updateInvoiceCalculator(e.target,'add')
  if(e.target.id==='card-payment')return confirmCardPayment(e.target)
  if(e.target.id==='commission-identity'){
   const name=e.target.querySelector('[data-key=commissionName]').value.trim()
@@ -599,14 +600,7 @@ document.onclick=e=>{
   }catch(error){feedback.textContent=error.message}
   return
  }
- case 'show-bill':{
-  const groups=b.closest('.bill-groups').querySelectorAll('details')
-  const open=[...groups].some(group=>!group.open)
-  for(const group of groups)group.open=open
-  b.setAttribute('aria-expanded',String(open))
-  b.textContent=open?'Fold the price groups':'Show every price'
-  return
- }
+ case 'invoice-calculator':return updateInvoiceCalculator(b.closest('form'),arg)
  case 'guidance':s.guided=guided()?'no':'yes';save();return render()
  case 'gift':return openGift(arg)
  case 'visitPlot':
