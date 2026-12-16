@@ -115,6 +115,8 @@ The optional exchange continues after the twelfth gift. Students can trade share
 
 The public GitHub Pages release supports practice trading and teacher-distributed bulletins. Shared trading, class comparisons and ticket payments use the first-party classroom server on an approved school-controlled host. The release test suite starts that server locally with two synthetic seats and checks purchase demand, awards, news, ticket payments, restart recovery and season rollover.
 
+Students can read the automatic daily Gazette in the house or at the Exchange. It includes a fictional weather report and a market clue. Opening the practice wallet applies that edition's price event once, even after a refresh. Missed dates are skipped. Students can use the market guide and simulate another market event any time.
+
 New players enter the North Pole Commission from the Holly House or former Winter link. Mr. Ledger guides the same orders in the walkable village. Use **Buy The Day of Christmas** to reach the next verified purchasing step. The agent card, showcase photos, festival, Christmas Credits and equipment locker use that visit's progress. Guest identities live in the current session until students create a private code from **Save my visit**.
 
 Students with earlier Mr. Ledger work can enter their existing code from Holly House. If that code has work in both catalogs, **Open my earlier winter work** in the agent files opens the original worksheet and prices. The two older catalogs used different calculations, so both original records stay independently recoverable.

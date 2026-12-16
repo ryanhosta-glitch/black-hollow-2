@@ -67,6 +67,8 @@ function offer(r,k,picked,c){
  <small>${esc(r.vendor)}</small><strong>${productPicture(r)} ${esc(r.product)}</strong>
  <span class="price-fact">${money(r.p)} for ${esc(r.pack)} ${esc(r.unit)}</span>
  <span>For ${esc(factors[r.basis])}</span>
+ ${Number(r.discount)>0?'<span>'+esc(r.discount)+'% discount</span>':''}
+ ${r.freight>0?'<span>'+money(r.freight)+' shipping</span>':''}
  <small>${r.pricing?esc(priceTypes[r.pricing]):r.source==='Simulation'?'Simulated classroom quote':esc(r.source)}</small>
  <b>${label}</b></button>`
 }
@@ -81,34 +83,44 @@ const billGroups=[
 function billLines(m,s){
  const sections=billGroups.map(([label],i)=>({label,rows:[],key:'subtotal'+m.n+'_'+i}))
  for(const row of m.rows)sections[billGroups.findIndex(([,includes])=>includes(row))].rows.push(row)
- return `<section class="bill-groups" aria-label="What you are buying"><p>Use each delivered cost once. It already includes any fees. You can add one group at a time.</p>
+ return `<section class="bill-groups" aria-label="Prices to add to your order"><p>Open every group and add the ${m.rows.length} prices in the <strong>Cost with fees</strong> column. Use each price once.</p>
+ ${btn('show-bill','Show every price','aria-expanded="false"')}
  ${join(sections.filter(group=>group.rows.length),({label,rows,key},i)=>`<details ${i===0?'open':''}><summary>${esc(label)} · ${rows.length} ${rows.length===1?'item':'items'}</summary>
- ${table(['Item','Delivered cost'],rows.map(r=>[r.product,money(r.total)]))}${field(s,key,'Your subtotal for '+label+' (optional)',null,'inputmode="decimal"')}</details>`)}</section>`
+ ${table(['Item','Cost with fees'],rows.map(r=>[r.product,money(r.total)]))}${field(s,key,'Your subtotal for '+label+' (optional)',null,'inputmode="decimal"')}</details>`)}</section>`
+}
+function payForGift(m){
+ if(m.coreDone||m.done)return `<p>✓ Paid · ${money(m.total)}. Your project is in the village.</p>${btn('go:yard','See my delivery')}`
+ return `<p>✓ Your math checks out. Review what you’ll buy, then pay with your pretend Christmas Card.</p>
+ <details id="pay-order"><summary>Review & pay for this gift</summary>
+ <p><strong>${money(m.total)}</strong> pays for the whole order, including standard supplies, delivery and any fees.</p>
+ ${table(['Item','Amount to buy'],m.rows.map(r=>[r.product,r.packages+' × '+r.pack+' '+r.unit]))}
+ ${btn('sign','Pay '+money(m.total)+' with Christmas Card')}</details>`
 }
 function catalogLesson(m,s,c){
  const selected=s['pick'+m.n]
  const ready=m.qs.length&&!m.missingResearch
  const work=m.short.find(q=>status(s,q)!=='Correct')
- const heading=work?.id.startsWith('units')?'Count the deliveries':work?.id.startsWith('order')?'Prepare the order':'Total the invoice'
+ const heading=work?.id.startsWith('units')?'Count the gifts':work?.id.startsWith('order')?'Work out the supply cost':'Add up this gift order'
  const offers=ready?`<div class="quoteGrid">${offer(m.a,'A',selected==='A',c)}${offer(m.b,'B',selected==='B',c)}</div>`:'<p>Some prices are missing. Ask your teacher to check this gift.</p>'
- const firstShop=!selected&&m.n===1&&!m.done&&!m.coreDone&&ready
  const invoice=work?.id.startsWith('bill')
  const unitCheck=m.short.find(q=>q.id.startsWith('units')&&status(s,q)==='Correct')
  const birdPrice=m.n===1&&m.short.find(q=>q.id==='order1'&&status(s,q)==='Correct')
- return `<div class="eyebrow">Aunt Holly’s gift orders · Present ${m.n}</div>
- ${selected?`<h1>${m.title}</h1>`:guide(m,'choose','Find the supplies for this gift, compare the offers, and check the order.')}
- <p class="order-loop">Explore the village · Check the prices · Send the order · Collect your reward</p><div class="mission-top">
+ return `<div class="eyebrow">The Cost of Christmas · Day ${m.n} of 12</div>
+ ${selected?`<h1>${m.title}</h1>`:guide(m,'choose','Pick one offer for this gift. Its price, pack size or delivery terms can change your total.')}
+ <div class="mission-top">
  <div class="class-work-order">
  ${selected&&m.short.length?`<h2 tabindex="-1">${work?heading:'Order ready to send'}</h2>
  ${unitCheck?`<p class="checked-count">✓ ${esc(s[unitCheck.id])} gifts planned across the deliveries.</p>`:''}
  ${birdPrice?`<p class="checked-count">✓ Birds added to your basket · ${money(Math.round(birdPrice.expected*100))} before tax and shipping.</p>`:''}
  ${work?`${purchaseFacts(work)}${invoice?billLines(m,s):''}${problems([work],s,c)}
- ${btn('verify-order:'+work.id,work.id==='order1'?'Check Price & Add to Basket':'Check My Answer')}`:
-  `<p>✓ The deliveries, supply order, and invoice all balance.</p>${btn('sign','Send my order →')}`}
- <details><summary>Change supplier</summary>${offers}</details>`:`<h2>Choose a supplier</h2>${firstShop?`${offer(m.a,'A',false,c)}<details><summary>Compare both suppliers</summary>${offer(m.b,'B',false,c)}</details>`:offers}`}
+ ${btn('verify-order:'+work.id,work.id==='order1'?'Check Price & Add to Basket':invoice?'Check gift total':'Check My Answer')}`:
+  payForGift(m)}
+ <details><summary>Change supplier</summary><p>A different offer can change quantities and prices. Check any affected answers again.</p>${offers}</details>`:`<h2>Choose a supplier</h2>${offers}`}
  </div>${missionWorld(m,s)}</div>
+ <p class="gift-list-help">Use this list to look up prices, pack sizes and items for Day ${m.n}. You work out the highlighted supply cost and check the whole order. The other supplies are listed for you so you can review them before paying.</p>
  <details><summary>See all items and price sources for this gift</summary>
- ${itemList(m,c,{totals:invoice||Boolean(m.coreDone)})}</details>
+ <p>These are the items planned for this order. Looking here doesn’t buy anything. Use the price sources if you want to see where the numbers came from.</p>
+ ${itemList(m,c,{totals:invoice||Boolean(m.coreDone||m.done),showOrder:invoice||Boolean(m.coreDone||m.done)})}</details>
  <details><summary>Gift notes and other ways to play</summary><p>${esc(m.background)} ${esc(c['brief'+m.n])}</p>
  <div class="actions">${c.optionalActivities!=='no'?btn('day:'+m.n,'Extra math for this gift'):''}${btn('go:course','All gifts')}</div></details>`
 }

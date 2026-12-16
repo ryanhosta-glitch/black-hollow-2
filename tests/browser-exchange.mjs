@@ -22,7 +22,7 @@ const api=async(secret,op,extra={})=>{
  return r.json()
 }
 try{
- browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']})
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox']})
  const page=async()=>{
   const p=await browser.newPage({viewport:{width:1280,height:760}})
   p.on('pageerror',e=>{errors.push(e);console.log(e.message)})
@@ -46,6 +46,7 @@ try{
    await p.selectOption('[data-key=attire]','Claret coat')
    await p.click('#commission-identity button')
   }
+  await p.click('.student-more summary')
   await p.click('[data-action="go:exchange"]')
   await p.click('#buy');await p.waitForSelector('#exchangeStatus:not(:empty)')
   await p.click('#connect summary');await p.fill('#room','TEST');await p.fill('#seat',code);await p.click('#join button')
@@ -82,6 +83,7 @@ try{
  await neighbor.getByText('Bulletin applied.').waitFor()
  await neighbor.reload()
  await neighbor.click('.arrival summary');await neighbor.fill('#code','Winter');await neighbor.press('#code','Enter')
+ await neighbor.click('.student-more summary')
  await neighbor.click('[data-action="go:exchange"]')
  await neighbor.getByText(/Teacher bonuses .25.00/).waitFor()
  const saved=await api(codes[0],'read')

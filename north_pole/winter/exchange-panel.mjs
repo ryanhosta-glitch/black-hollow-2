@@ -1,6 +1,7 @@
 import {act,manage,view,stocks,events,reactions,categories,check} from './exchange.mjs'
 import {request,agentTag} from './exchange-client.mjs'
 import {snapshot,practice} from './market-work.mjs'
+import {applyDailyMarket,dailyGazette,dailyGazetteArticle} from './daily-gazette.mjs'
 import {money} from './engine.mjs'
 import {account} from './bank.mjs'
 import {plots} from './village.mjs'
@@ -35,10 +36,14 @@ export function exchangePage(){
  <form id="join"><label>Class ID<input required id="room" maxlength="12"></label><label>Seat key<input id="seat" type="password" autocomplete="off" required></label><button>Join live</button></form>
  <label>Offline practice bulletin<input type="file" id="bulletin" accept=".json"></label></details>
  <div id="mode"></div><p id="exchangeStatus" role="status"></p>
- <section id="ticker"></section>
- <details><summary>Ask Mr. Ledger · What is a share?</summary>
- <p>A share is a tiny piece of a company. Buy low and sell higher to earn money. Prices can also fall. Spread your money across companies to reduce risk.</p>
+ ${dailyGazetteArticle(dailyGazette())}
+ <details><summary>Ask Mr. Ledger · How the market works</summary>
+ <p>A share is a tiny piece of a company. Use pretend dollars to buy whole shares. If the price goes up, your shares are worth more. If it goes down, they are worth less. Selling turns the shares back into pretend dollars.</p>
+ <p>Read the Gazette for clues, then compare a company's new price with its last quote. Christmas gift orders can raise demand for supplies. Weather and news can help one company and hurt another.</p>
+ <p>Multiply price by shares to find the cost. To find your gain or loss, subtract what you paid from what you receive when you sell. A dividend is a small payment to people who already own shares. Loans must be paid back with interest.</p>
+ <p>The public practice market follows one Gazette event per day when you open the Exchange. Skipped days are skipped, and you can run another practice scenario anytime. A live class uses the teacher's news and real class gift orders.</p>
  <label>You buy 10 shares for $20 each and sell them for $24 each. How many dollars did you gain?<input id="tutorial" type="number"></label><button id="try">Check my math</button><p role="status" id="lesson"></p></details>
+ <section id="ticker"></section>
  <div class="marketGrid"><article><h2>Trading desk</h2><label>Company<select id="company">${join(stocks,([sym,name],i)=>'<option value="'+i+'">'+sym+' · '+name+'</option>')}</select></label>
  <label>Whole shares<input type="number" min="1" value="1" id="qty"></label><p id="quoteStock"></p><div class="actions"><button id="buy">Buy</button><button id="sell">Sell</button></div>
  <details><summary>Exchange loan</summary><label>Whole dollars<input type="number" value="50" id="loan"></label><p id="loanFee"></p><button id="borrowStock">Borrow</button> <button id="repayStock">Repay</button></details>
@@ -63,6 +68,11 @@ export function openExchange(o,s,c,save){
  const options=(name,fn)=>{$(name).onclick=fn}
  const practiceMode=()=>{
   local=practice(s,work);data=view(local,local.players[0])
+  const daily=structuredClone(local)
+  if(applyDailyMarket(daily)&&JSON.stringify(daily).length<=32000){
+   local=daily
+   keep()
+  }
   render()
  }
  const keep=()=>{
@@ -194,6 +204,7 @@ export function watchGazette(s){
  const link=live
  const button=document.querySelector('header [data-action="go:exchange"]')
  if(!link||link.s!==s||!button)return
+ button.closest('details')?.before(button)
  let running=false
  const update=async()=>{
   if(document.hidden||running||link!==live)return

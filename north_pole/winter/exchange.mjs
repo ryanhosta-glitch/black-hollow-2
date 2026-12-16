@@ -187,6 +187,7 @@ export function validateExchange(s){
  const r=JSON.parse(s.practiceMarket)
  const prices=a=>Array.isArray(a)&&a.length===stocks.length&&a.every(n=>bounded(n,100000))
  check(r&&Array.isArray(r.players)&&r.players.length===1&&bounded(r.turn)&&r.season===1&&prices(r.prices)&&Array.isArray(r.history)&&r.history.length<=24&&r.history.every(prices))
+ if(r.practiceEdition!==undefined)check(bounded(r.practiceEdition))
  const p=r.players[0]
  check(prices(p.shares)&&['cash','capital','debt','bonus','dividends','seq'].every(k=>bounded(p[k]))&&Array.isArray(p.trend)&&p.trend.every(Number.isSafeInteger))
  check(Array.isArray(r.news)&&Array.isArray(r.log)&&Array.isArray(p.actions)&&Array.isArray(p.seen)&&typeof r.settings.trading==='boolean'&&bounded(r.settings.interest,25))

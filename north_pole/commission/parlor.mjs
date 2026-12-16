@@ -32,8 +32,8 @@ function packages(o,c){
 export function parlor(o,s,c,discovery,current){
  const first=!s.firstLight&&!o.course.count
  const next=o.modules[current.day-1]
- const speech=first?(next?'“I promised every gift in the carol. All twelve verses! Help me count what to send. Start with the bright ribbon.”':'“Someone has put all the presents away for now. Come sit by the fire.”'):
-  (next?'“Choose another ribbon whenever you’re ready. You can look around first.”':'“You’ve counted every gift. Shall we add up what Christmas costs?”')
+ const speech=first?(next?'“How much would it cost to send every gift in the song? Let’s count the first deliveries and see what we need to buy.”':'“Someone has put all the presents away for now. Come sit by the fire.”'):
+  (next?`“We’ve priced ${o.course.count} of 12 gifts. Ready to open the next one?”`:'“You’ve counted every gift. Shall we add up what Christmas costs?”')
  return `<section class="parlor" aria-labelledby="room-title">
   <div class="room-picture ${s.firstLight?'lit-tree':''}">
    ${art(true)}

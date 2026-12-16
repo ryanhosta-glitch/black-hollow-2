@@ -181,8 +181,14 @@ try{
    await page.setViewportSize({width:390,height:844})
    assert.ok(await page.evaluate(()=>document.body.scrollWidth<=390))
    await page.setViewportSize({width:1366,height:768})
+   assert.equal(await page.locator('.class-work-order [data-action^="choose:"]').filter({visible:true}).count(),2)
+   const priceList=page.locator('details').filter({has:page.getByText('See all items and price sources for this gift',{exact:true})}).last()
+   await activate(priceList.locator('summary').first())
+   await priceList.getByText(/Looking here doesn’t buy anything/).waitFor()
+   assert.equal(await priceList.getByRole('columnheader',{name:'Order',exact:true}).count(),0)
   }
   await click('choose:'+(day%2?'B':'A'))
+  assert.equal((await savedWinter())['pick'+day],day%2?'B':'A')
   const m=(await working()).modules[day-1]
   if(day===1){
    assert.equal(await field('units1').count(),0)
@@ -202,9 +208,21 @@ try{
   }
   for(const q of m.short){
    if(status(await savedWinter(),q)==='Correct')continue
+   if(q.id==='bill1'){
+    await page.getByRole('button',{name:'Show every price',exact:true}).waitFor()
+    await click('show-bill')
+    assert.equal(await page.locator('.bill-groups details:not([open])').count(),0)
+   }
+   assert.equal(await field(q.id).count(),1,'Day '+day+' expected '+q.id+' on screen')
    await fill(q.id,String(q.expected))
    await click('verify-order:'+q.id)
    assert.equal(status(await savedWinter(),q),'Correct','Day '+day+' failed to verify '+q.id)
+  }
+  const purchase=page.locator('#pay-order summary')
+  if(await purchase.count()){
+   assert.ok(!(await savedWinter())['signed'+day])
+   await activate(purchase)
+   await page.getByRole('button',{name:/Pay .* with Christmas Card/}).waitFor()
   }
   await click('sign')
   await page.getByText(/Gift filed/).waitFor()

@@ -5,10 +5,32 @@ import {once} from 'node:events'
 import {mkdtemp,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {act,manage,view,events,enroll,newRoom,sync,value} from '../north_pole/winter/exchange.mjs'
+import {act,manage,view,events,enroll,newRoom,sync,value,validateExchange} from '../north_pole/winter/exchange.mjs'
+import {applyDailyMarket,dailyGazette} from '../north_pole/winter/daily-gazette.mjs'
 import {agentTag} from '../north_pole/winter/exchange-client.mjs'
 import {classroom} from '../tools/christmas-exchange.mjs'
 const order=(n,finished=false)=>({cash:30000,bills:500,debt:2500,sales:8000,assets:4000,accuracy:95,finished,plots:[],days:Array.from({length:n},(_,i)=>({n:i+1,demand:[4,1,0,1,0,0,0,1,0]}))})
+test('the fictional Gazette moves practice prices once per edition and never catches up missed days',()=>{
+ const room=newRoom()
+ const player=enroll(room)
+ sync(room,player,order(2))
+ const first=dailyGazette(new Date(2026,11,16,8))
+ assert.deepEqual(first,dailyGazette(new Date(2026,11,16,15)))
+ assert.ok(first.weather&&first.outlook&&first.dispatch)
+ const lastBell=room.turn
+ assert.ok(applyDailyMarket(room,first))
+ assert.equal(room.turn,lastBell+1)
+ assert.equal(room.news[0],events[first.event][0])
+ assert.equal(player.cash,100000)
+ const practiceMarket=JSON.stringify(room),restored=JSON.parse(practiceMarket)
+ validateExchange({practiceMarket})
+ assert.equal(applyDailyMarket(restored,first),false)
+ assert.equal(applyDailyMarket(restored,dailyGazette(new Date(2026,11,15))),false)
+ assert.deepEqual(restored,room)
+ assert.ok(applyDailyMarket(restored,dailyGazette(new Date(2026,11,20))))
+ assert.equal(restored.turn,lastBell+2)
+ assert.deepEqual(restored.players[0].work,player.work)
+})
 test('order demand, revisions, trade limits, correction, dividends and loans',()=>{
  const r=newRoom(),p=enroll(r),q=enroll(r)
  const send=a=>act(r,p,{season:r.season,seq:p.seq,...a})

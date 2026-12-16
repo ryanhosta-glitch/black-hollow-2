@@ -159,23 +159,24 @@ function interiorView(){
  prepare(days[m.n-1],preview,c,fields)
  const order=overview(preview,c).modules[m.n-1]
  const alternatives=order.a&&order.b?[order.a,order.b,...order.rows.filter(r=>r!==order.a&&r!==order.b)]:order.rows
- const pricing=`<h2>Prices for Day ${m.n} · ${esc(m.title)}</h2><p>These are the prices for this gift. Use your checked order to buy supplies.</p>${itemList(order,c,{override:alternatives})}`
+ const pricing=`<h2>Prices for Day ${m.n} · ${esc(m.title)}</h2><p>Look up prices for this gift at the counter. Open your gift order to work out how much to buy and pay for it.</p>${itemList(order,c,{override:alternatives,showOrder:false})}`
  return roomView(room,pricing,btn('lesson:'+m.n,'Open this gift order'))
 }
 const guided=()=>c.guided!=='no'&&s.guided!=='no'
 function studentNavigation(){
  const explore=c.optionalActivities!=='no'
- return `<nav class="student-nav" aria-label="Main controls">${btn('mission','Buy The Day of Christmas')}${go('village','Map')}${go('supplies','My Supplies')}${go('ledger','My Spending')}${go('help',"I'm Stuck")}${explore&&!guest?go('exchange','Winter Exchange'):''}
- <details class="student-more"><summary>More</summary><div class="actions">${go('profile','Agent card')}${go('gazette','North Pole Gazette')}${go('course','All gifts')}${go('yard','Deliveries')}${go('files','Save my visit')}${guest?'':btn('save','Save now')+'<small id="saved" role="status">'+esc(msg)+'</small>'}${btn('preferences','Play settings')}${btn('motion',(!motion||s.reduced==='yes')?'Enable motion':'Reduce motion')}${go('collection','My estate')}${explore?go('bank','Bank')+go('calendar','Delivery calendar'):''}</div></details></nav>`
+ return `<nav class="student-nav" aria-label="Main controls">${btn('mission','Buy The Day of Christmas')}${go('village','Map')}${go('supplies','My Supplies')}${go('help',"I'm Stuck")}${go('house','Holly House')}
+ <details class="student-more"><summary>More</summary><div class="actions">${go('profile','Agent card')}${go('gazette','North Pole Gazette')}${go('ledger','My Spending')}${explore&&!guest?go('exchange','Winter Exchange'):''}${go('course','All gifts')}${go('yard','Deliveries')}${go('files','Save my visit')}${guest?'':btn('save','Save now')+'<small id="saved" role="status">'+esc(msg)+'</small>'}${btn('preferences','Play settings')}${btn('motion',(!motion||s.reduced==='yes')?'Enable motion':'Reduce motion')}${go('collection','My estate')}${explore?go('bank','Bank')+go('calendar','Delivery calendar'):''}</div></details></nav>`
 }
 function missionPanel(){
  if(page==='interior')return `<section class="mission-strip" aria-label="Current objective"><div><strong>${room.day?'Day '+room.day+' · Building visit':'Building visit'}</strong><p>Walk to the counter or look around.</p></div><div class="actions">${go('house','Home')}</div></section>`
  const inTask=['lesson','gift','day','audit'].includes(page)
+ if(inTask)return ''
  const checkpoint=page==='checkpoint'||page==='reward'
  const shownTitle=page==='reward'?'Count checked · Tree lit':page==='checkpoint'?'Gift complete · '+o.modules[n-1].title:current.title
  const instruction=checkpoint&&page==='reward'?'Use your count to buy supplies.':current.instruction
- const active=!checkpoint&&!inTask&&page!=='house'
- return `<section class="mission-strip" aria-label="Current objective"><div><strong>${esc(shownTitle)}</strong>${current.day&&!checkpoint?`<small>Step ${current.step} of ${current.steps}</small>`:''}<p>${esc(inTask&&page!=='audit'?'Your task is below.':instruction)}</p></div><div class="actions">${active&&(guided()||page==='help')?btn('mission',checkpoint?'Continue':page==='house'?'Start or continue':'Take Me There'):''}${go('house','Home')}</div></section>`
+ const active=!checkpoint&&page!=='house'
+ return `<section class="mission-strip" aria-label="Current objective"><div><strong>${esc(shownTitle)}</strong>${current.day&&!checkpoint?`<small>Step ${current.step} of ${current.steps}</small>`:''}<p>${esc(instruction)}</p></div><div class="actions">${active&&(guided()||page==='help')?btn('mission','Take Me There'):''}${go('house','Home')}</div></section>`
 }
 function missionHelp(){
  return `<h1>I'm Stuck</h1><p>${esc(current.title)}</p>
@@ -186,7 +187,7 @@ function missionHelp(){
 function suppliesView(){
  const m=o.modules[(Number(s.last)||current.day||n)-1]||o.modules[0]
  return `<h1>My Supplies</h1><h2>${esc(m.title)}</h2>${m.done||m.coreDone?'<p>Your order was sent. These items are ready for your project.</p>':'<p>These are the supplies for this gift. Send the checked order to buy them.</p>'}
- ${m.rows.length?itemList(m,c,{totals:m.done||m.coreDone}):'<p>Open this gift to see what you need.</p>'}
+ ${m.rows.length?itemList(m,c,{totals:m.done||m.coreDone,showOrder:m.done||m.coreDone}):'<p>Open this gift to see what you need.</p>'}
  <details><summary>Browse the full Supply Shop</summary>${go('catalog','See all products')}</details>`
 }
 function notice(x){
@@ -336,7 +337,7 @@ function render(){
  const onboarding=page==='identity'&&s.commissionIdentity!=='yes'
  header.innerHTML='<a href="../../casa_game.html">← Black Hollow</a>'+(s.alias&&!onboarding?studentNavigation():'')
  if(s.alias){o=overview(s,c);current=missionState(o,s,c)}
- const views={identity:()=>identityView(s,designOptions),profile:()=>profileView(o,s),quarters:()=>quartersView(o,s),certificate:()=>certificateView(o,s),gazette:()=>gazetteView(o,s),exchange:exchangePage,interior:interiorView,village:()=>villageView(o,s,c),help:missionHelp,supplies:suppliesView,settings:()=>'<h1>Play settings</h1>'+btn('motion',motion?'Reduce motion':'Enable motion')+audioSettings(s,soundscape.title,soundscape.available)+`<div class="actions">${input('graphics','Graphics quality',['low','medium','high'])}${c.guided==='no'?'<p>Guided directions are off for this class.</p>':btn('guidance',guided()?'Turn off guided directions':'Turn on guided directions')}</div>`+go('village','Return to the village')+go('house','Back to the parlor'),catalog:()=>catalogView(c),collection:()=>collection(o,s,false,c.optionalActivities!=='no'),finale:()=>collection(o,s,true),sidequests:()=>sidequests(s,activeQuest),bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o),checkpoint:()=>checkpoint(o,n)+approvalPanel()+missionWorld(o.modules[n-1],s)+btn('visitPlot:'+n,'Visit this project in the village')+go('collection','See my estate')+(c.optionalActivities==='no'?'':`<details><summary>Optional bank game</summary>${offerBank(o,s,c)}</details>`),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:()=>parlor(o,s,c,discovery,current),workshop:dashboard,gift:()=>firstGift(s,c,o.modules[n-1],false),reward:()=>firstGift(s,c,o.modules[n-1],true),welcome:()=>'<div class="banner">'+art(true)+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+go('house','Back to the parlor'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>My Spending</h1>'+assumptions()+breakdown(o),report,
+ const views={identity:()=>identityView(s,designOptions),profile:()=>profileView(o,s),quarters:()=>quartersView(o,s),certificate:()=>certificateView(o,s),gazette:()=>gazetteView(o,s,c.optionalActivities!=='no'),exchange:exchangePage,interior:interiorView,village:()=>villageView(o,s,c),help:missionHelp,supplies:suppliesView,settings:()=>'<h1>Play settings</h1>'+btn('motion',motion?'Reduce motion':'Enable motion')+audioSettings(s,soundscape.title,soundscape.available)+`<div class="actions">${input('graphics','Graphics quality',['low','medium','high'])}${c.guided==='no'?'<p>Guided directions are off for this class.</p>':btn('guidance',guided()?'Turn off guided directions':'Turn on guided directions')}</div>`+go('village','Return to the village')+go('house','Back to the parlor'),catalog:()=>catalogView(c),collection:()=>collection(o,s,false,c.optionalActivities!=='no'),finale:()=>collection(o,s,true),sidequests:()=>sidequests(s,activeQuest),bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o),checkpoint:()=>checkpoint(o,n)+approvalPanel()+(guest?'<p>Keep this order for next time. '+go('files','Save my visit')+'</p>':'')+missionWorld(o.modules[n-1],s)+btn('visitPlot:'+n,'Visit this project in the village')+go('collection','See my estate')+(c.optionalActivities==='no'?'':`<details><summary>Optional bank game</summary>${offerBank(o,s,c)}</details>`),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:()=>parlor(o,s,c,discovery,current),workshop:dashboard,gift:()=>firstGift(s,c,o.modules[n-1],false),reward:()=>firstGift(s,c,o.modules[n-1],true),welcome:()=>'<div class="banner">'+art(true)+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+go('house','Back to the parlor'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>My Spending</h1>'+assumptions()+breakdown(o),report,
  files:agentFiles}
  main.innerHTML='<p role="alert" id="notice"></p>'+(s.alias&&!onboarding?missionPanel():'')+views[page]()+((['day','calendar','lesson','audit'].includes(page))?'<aside><details><summary>Scratchpad & tools</summary>'+input('scratch','Private working notes','long')+(c.calculator==='no'?'':'<div class="actions"><label>Number<input id="left"></label><label>Operation<select id="op"><option>+</option><option>−</option><option>×</option><option>÷</option></select></label><label>Number<input id="right"></label>'+btn('calc','=')+'<output id="result"></output></div>')+'</details></aside>':'')
  if(page==='exchange')stopExchange=openExchange(o,s,c,save)
@@ -373,9 +374,12 @@ main.onsubmit=e=>{
  if(e.target.id==='join')return
  e.preventDefault()
  if(e.target.id==='commission-identity'){
-  const name=(s.commissionName||'').trim()
-  if(!validIdentity(name)||!specialties.includes(s.commissionDepartment)||!designOptions.attire.includes(s.attire))return notice('Pick a made-up nickname of 2–24 characters, a department and a coat.')
-  s.commissionName=name;s.commissionIdentity='yes';s.coat=String(designOptions.attire.indexOf(s.attire))
+  const name=e.target.querySelector('[data-key=commissionName]').value.trim()
+  const department=e.target.querySelector('[data-key=commissionDepartment]').value
+  const attire=e.target.querySelector('[data-key=attire]').value
+  if(!validIdentity(name)||!specialties.includes(department)||!designOptions.attire.includes(attire))return notice('Pick a made-up nickname of 2–24 characters, a department and a coat.')
+  s.commissionName=name;s.commissionDepartment=department;s.attire=attire
+  s.commissionIdentity='yes';s.coat=String(designOptions.attire.indexOf(attire))
   save();soundscape.effect('page');return navigate('house')
  }
  if(e.target.id==='gift-check'){
@@ -460,6 +464,14 @@ document.onclick=e=>{
   return
  case 'inside':return openInterior(arg)
  case 'mission':return continueMission()
+ case 'show-bill':{
+  const groups=b.closest('.bill-groups').querySelectorAll('details')
+  const open=[...groups].some(group=>!group.open)
+  for(const group of groups)group.open=open
+  b.setAttribute('aria-expanded',String(open))
+  b.textContent=open?'Fold the price groups':'Show every price'
+  return
+ }
  case 'guidance':s.guided=guided()?'no':'yes';save();return render()
  case 'discover':{
   discovery=discoveries[arg]
