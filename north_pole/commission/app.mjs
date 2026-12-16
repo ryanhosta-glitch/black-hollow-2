@@ -1,6 +1,7 @@
 import {disconnect,queueMarket,openExchange,exchangePage,watchGazette} from '../winter/exchange-panel.mjs'
 import {awardSubtotalShare,snapshot as marketSnapshot,subtotalAwarded} from '../winter/market-work.mjs'
-import {ordersLedger,pendingSubtotals,updateInvoiceCalculator} from './order-receipt.mjs'
+import {ordersLedger,pendingSubtotals} from './order-receipt.mjs'
+import {updateCalculator,workingCalculator} from './tape-calculator.mjs'
 import {account,trade,finance,terms,recordCommissionPay,commissionDayPay} from './bank.mjs'
 import {bankPage,preview,wallet,offerBank} from './bankview.mjs'
 import {fixed} from './engine.mjs'
@@ -17,7 +18,7 @@ import {fractionTiles,workshopMath} from './missions.mjs'
 import {collection,designOptions,missionWorld,progress} from './progression.mjs'
 import {challengeFor,sidequests} from './sidequests.mjs'
 import {firstGift,parlor} from './parlor.mjs'
-import {spec,sampleOffer,alternatives,quote,money,sum,read,validURL} from './engine.mjs'
+import {spec,sampleOffer,alternatives,quote,money,sum,validURL} from './engine.mjs'
 import {status,check,matches} from './questions.mjs'
 import {overview,fields,keyFor,encode,decode,config,visitRules,grantShortcutCredit} from './model.mjs'
 import {helpKey,learningHelp,missionState} from './student-route.mjs'
@@ -414,6 +415,13 @@ let leaveEstate,leaveVillage,leaveInterior
 const playNotes=()=>soundscape.effect('bell')
 const celebrate=(kind='complete')=>soundscape.celebrate(kind)
 let stopExchange,stopNews
+function workingTools(){
+ if(!['day','calendar','lesson','audit'].includes(page))return ''
+ const key='working-'+(['calendar','audit'].includes(page)?page:n)
+ const active=main.querySelector('.working-tools[open]')?.dataset.tools===key
+ const calc=c.calculator==='no'?'':'<section class="working-calculator"><h2>Calculator</h2>'+workingCalculator(s,key)+'</section>'
+ return `<aside><details class="working-tools" data-tools="${key}" ${active?'open':''}><summary>Scratchpad & tools</summary>${calc}${input('scratch','Private working notes','long')}</details></aside>`
+}
 function render(){
  stopExchange?.();stopNews?.();stopExchange=stopNews=null
  soundscape.setWork(s)
@@ -433,7 +441,7 @@ function render(){
  const views={identity:()=>identityView(s,designOptions),profile:()=>profileView(o,s),quarters:()=>quartersView(o,s),certificate:()=>certificateView(o,s),gazette:()=>gazetteView(o,s,c.optionalActivities!=='no'),exchange:exchangePage,interior:interiorView,village:()=>villageView(o,s,c),help:missionHelp,supplies:suppliesView,settings:()=>'<h1>Play settings</h1>'+btn('motion',motion?'Reduce motion':'Enable motion')+audioSettings(s,soundscape.title,soundscape.available)+`<div class="actions">${input('graphics','Graphics quality',['low','medium','high'])}${c.guided==='no'?'<p>Guided directions are off for this class.</p>':btn('guidance',guided()?'Turn off guided directions':'Turn on guided directions')}</div>`+go('village','Return to the village')+go('house','Back to the parlor'),catalog:()=>catalogView(c),collection:()=>collection(o,s,false,c.optionalActivities!=='no',c),finale:()=>collection(o,s,true),sidequests:()=>sidequests(s,activeQuest),bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o,guest),checkpoint:()=>checkpoint(o,n)+approvalPanel()+(o.modules[n-1].catalog?'<p class="commission-pay-notice">Commission pay posted · '+money(commissionDayPay)+'</p>':'')+(guest?'<p>Keep this order for next time. '+go('files','Save my visit')+'</p>':'')+missionWorld(o.modules[n-1],s)+btn('visitPlot:'+n,'Visit this project in the village')+go('collection','See my estate')+(c.optionalActivities==='no'?'':`<details><summary>Optional bank game</summary>${offerBank(o,s,c)}</details>`),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:()=>parlor(o,s,c,current),workshop:dashboard,gift:()=>firstGift(s,c,o.modules[n-1],false),reward:()=>firstGift(s,c,o.modules[n-1],true),welcome:()=>'<div class="banner">'+parlorArtwork()+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+go('house','Back to the parlor'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>My Spending</h1>'+ordersLedger(o,s)+'<details><summary>Full cost breakdown</summary>'+assumptions()+breakdown(o)+'</details>',report,
  files:agentFiles}
  views.shortcut=()=>'<h1>Use a day shortcut</h1>'+shortcutForm(true)+go('house','Back to Holly House')
- main.innerHTML='<p role="alert" id="notice"></p>'+((s.alias&&!onboarding)?'<p id="save-warning" role="status" '+(msg.startsWith('Browser save unavailable')?'':'hidden')+'><span>'+esc(msg.startsWith('Browser save unavailable')?msg:'')+'</span> '+go('files','Save progress')+'</p>':'')+(s.alias&&!onboarding?missionPanel():'')+views[page]()+((['day','calendar','lesson','audit'].includes(page))?'<aside><details><summary>Scratchpad & tools</summary>'+input('scratch','Private working notes','long')+(c.calculator==='no'?'':'<div class="actions"><label>Number<input id="left"></label><label>Operation<select id="op"><option>+</option><option>−</option><option>×</option><option>÷</option></select></label><label>Number<input id="right"></label>'+btn('calc','=')+'<output id="result"></output></div>')+'</details></aside>':'')
+ main.innerHTML='<p role="alert" id="notice"></p>'+((s.alias&&!onboarding)?'<p id="save-warning" role="status" '+(msg.startsWith('Browser save unavailable')?'':'hidden')+'><span>'+esc(msg.startsWith('Browser save unavailable')?msg:'')+'</span> '+go('files','Save progress')+'</p>':'')+(s.alias&&!onboarding?missionPanel():'')+views[page]()+workingTools()
  const nextStep=main.querySelector('.next-step')
  nextStep?.addEventListener('toggle',()=>{
   if(!nextStep.isConnected)return
@@ -508,7 +516,7 @@ function confirmCardPayment(form){
 main.onsubmit=e=>{
  if(e.target.id==='join')return
  e.preventDefault()
- if(e.target.matches('.invoice-calculator-form'))return updateInvoiceCalculator(e.target,'add')
+ if(e.target.matches('.tape-calculator'))return updateCalculator(e.target,'add',s)
  if(e.target.id==='card-payment')return confirmCardPayment(e.target)
  if(e.target.id==='day-shortcut'){
   const fields=new FormData(e.target)
@@ -680,7 +688,7 @@ document.onclick=e=>{
   }catch(error){feedback.textContent=error.message}
   return
  }
- case 'invoice-calculator':return updateInvoiceCalculator(b.closest('form'),arg)
+ case 'calculator':return updateCalculator(b.closest('form'),arg,s)
  case 'guidance':s.guided=guided()?'no':'yes';save();return render()
  case 'gift':return openGift(arg)
  case 'visitPlot':
@@ -862,11 +870,6 @@ document.onclick=e=>{
  save();celebrate();navigate('checkpoint')
  return
  case 'cal':s.calChecked='yes';break
- case 'calc':{
- const num=id=>read(document.getElementById(id).value)
- const x=num('left'),y=num('right'),r=[x+y,x-y,x*y,x/y][document.querySelector('#op').selectedIndex]
- document.querySelector('#result').textContent=Number.isFinite(r)?Number(r.toPrecision(12)):'Check numbers';return
- }
  case 'print':window.print();return
  }
  save();render()

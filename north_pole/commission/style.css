@@ -390,8 +390,21 @@ main.village-page{padding:0;border-color:#b39568;background:#172c38;color:#fff0d
 .product-picture{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:.35em;background:#2a473e;font-size:1em;vertical-align:middle;margin-inline-end:.2em}
 .bill-groups details,.math-help{margin:.5rem 0}
 .invoice-calculator,.order-prices{margin:.6rem 0}
-.invoice-calculator-form{align-items:end}
-.invoice-calculator-form output{flex-basis:100%;font-weight:750}
+.working-calculator h2{font-size:1.25rem;margin:.4rem 0 0}
+.tape-calculator{display:grid;gap:.5rem;margin:.4rem 0 1rem}
+.tape-controls,.tape-actions{display:flex;flex-wrap:wrap;align-items:end;gap:.45rem}
+.tape-controls label{margin:0}
+.tape-controls label:has(input){flex:1 1 8rem}
+.tape-controls button,.tape-actions button{min-height:44px}
+.tape-paper{padding:.35rem .75rem .7rem;background:#fffdf6;border:1px solid #cba76b;border-bottom:3px dotted #cba76b}
+.tape-lines{max-height:9.5rem;overflow:auto}
+.tape-lines th,.tape-lines td{padding:.35rem .45rem}
+.tape-lines th{background:#eee0c6;color:#153931}
+.tape-lines :is(td,th):last-child{text-align:right}
+.tape-total{display:flex;justify-content:space-between;gap:.5rem;border-top:1px dashed #b19868;padding-top:.35rem;font-weight:750;font-variant-numeric:tabular-nums}
+.tape-total b{color:inherit;overflow-wrap:anywhere}
+.tape-empty,.tape-feedback{margin:.25rem 0}
+.tape-feedback:empty{display:none}
 .order-prices>.scroll{max-height:22rem;overflow:auto}
 @media print{.order-prices>.scroll{max-height:none}}
 .order-prices td:last-child,.order-prices th:last-child{text-align:right;font-variant-numeric:tabular-nums}

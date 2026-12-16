@@ -114,7 +114,7 @@ function catalogLesson(m,s,c,o,guest){
  ${selected&&m.short.length?`<h2 tabindex="-1">${work?heading:'Order ready to send'}</h2>
  ${unitCheck?`<p class="checked-count">✓ ${esc(s[unitCheck.id])} gifts planned across the deliveries.</p>`:''}
  ${birdPrice?`<p class="checked-count">✓ Birds added to your basket · ${money(Math.round(birdPrice.expected*100))} before tax and shipping.</p>`:''}
- ${work?`${purchaseFacts(work)}${invoice?orderPrices(m,c.calculator!=='no'):''}${problems([work],s,c)}
+ ${work?`${purchaseFacts(work)}${invoice?orderPrices(m,s,c.calculator!=='no'):''}${problems([work],s,c)}
  ${btn('verify-order:'+work.id,work.id==='order1'?'Check Price & Add to Basket':invoice?'Check gift total':'Check My Answer')}${invoice?optionalSubtotals(m,s,c):''}`:
   optionalSubtotals(m,s,c)+payForGift(m,guest,account(o,s,c),c)}
  <details><summary>Change supplier</summary><p>A different offer can change quantities and prices. Check any affected answers again.</p>${offers}</details>`:`<h2>Choose a supplier</h2>${offers}`}
