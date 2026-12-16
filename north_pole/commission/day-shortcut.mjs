@@ -22,3 +22,11 @@ export function assignedDay(classroom,code){
  if(classroom.closed==='yes'||classroom['off'+day]==='yes')throw Error('Day '+day+' is closed. Ask your teacher which day to open.')
  return day
 }
+
+export function shortcutCreditDays(s){
+ if(!s.shortcutCredits)return []
+ const days=s.shortcutCredits.split(',').map(Number)
+ if(days.some(day=>!shortcutDays.includes(day)||day===12)||new Set(days).size!==days.length)
+  throw Error('Invalid day shortcut credit history')
+ return days
+}

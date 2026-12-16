@@ -21,7 +21,7 @@ main.innerHTML=`<h1>North Pole Teacher Office</h1>
 <p>For a live class, open the <a href="exchange-teacher.html">Winter Exchange desk</a> on your school host, create or open a class, and choose <strong>Link existing agent codes</strong>. Match each code to a seat and give each student their own Class ID and seat key privately. Students open their saved visit, then use <strong>Exchange → Join your class</strong>.</p>
 <p>Open the <a href="../winter/teacher.html">earlier catalog teacher office</a> to review work from the original Mr. Ledger catalog.</p></section>
 <section id="day-shortcuts"><h2>Day shortcut codes</h2>
-<p>Share the code for the day students should open. They choose <strong>Use a day shortcut</strong> and enter the day code and their own private agent code. The day code only opens the gift. Students still do the math and pay with their Christmas Card.</p>
+<p>Share the code for the day students should open. They choose <strong>Use a day shortcut</strong> and enter the day code and their own private agent code. Unfinished earlier days are credited at standard supplier prices with their order rewards. Students do the math and pay for the assigned gift with their Christmas Card.</p>
 <p>Leave a code blank to turn off that shortcut. To change codes, download classroom.json and publish it through the existing repository workflow.</p>
 <div class="grid">${join(days,d=>f(shortcutKey(d.n),'Day '+d.n+' · '+d.title,null,`maxlength="32" pattern="${codePattern}" autocomplete="off"`))}</div>
 ${button('settings','Download classroom.json')} <p role="status" data-settings-status></p></section>
@@ -45,7 +45,7 @@ document.querySelector('#files').onchange=async e=>{
  if(file.size>4000000)throw Error()
  const s=decode(await file.text()),rules=visitRules(s,config(c)),o=overview(s,rules)
  const a=account(o,s,rules),progress=studentReview(o,s,rules)
- roster.push({s,o,progress,record:{agent:s.alias,catalog:rules.catalogVersion||'Legacy quotes',events:a.history.length,profitCents:a.profit,cashCents:a.cash,debtCents:a.debt,billsCents:a.bills,classGifts:o.course.count,submittedCents:submitted(s)?.total??null,completed:o.complete,quotes:o.entries,researched:o.researched,correct:o.correct,attempted:o.attempted.length,first:o.first,cents:o.stats.total,objective:progress.current.instruction,unfinishedGift:progress.current.day??null,askedForHelp:progress.askedForHelp,repeatedUnsuccessful:progress.repeated.map(q=>q.id)}})
+ roster.push({s,o,progress,record:{agent:s.alias,catalog:rules.catalogVersion||'Legacy quotes',events:a.history.length,profitCents:a.profit,cashCents:a.cash,debtCents:a.debt,billsCents:a.bills,classGifts:o.course.count,teacherCreditedDays:o.modules.filter(m=>m.shortcutCredit).map(m=>m.n),submittedCents:submitted(s)?.total??null,completed:o.complete,quotes:o.entries,researched:o.researched,correct:o.correct,attempted:o.attempted.length,first:o.first,cents:o.stats.total,objective:progress.current.instruction,unfinishedGift:progress.current.day??null,askedForHelp:progress.askedForHelp,repeatedUnsuccessful:progress.repeated.map(q=>q.id)}})
  }catch{errors.push(file.name)}
  }
  const common=new Map()

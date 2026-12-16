@@ -72,7 +72,8 @@ export function quartersView(o,s){
 }
 export function certificateView(o,s){
  const {rank,builds}=progress(o,s)
- return `<article class="credential-panel promotion-certificate"><p class="eyebrow">North Pole Commission</p><h1>${builds>=2?'Certificate of Promotion':'Apprentice Appointment'}</h1><p>Aunt Holly recognizes</p><h2>${esc(agent(s))}</h2><p>${esc(rank)} · ${builds} verified gift orders</p>${button('print','Print certificate')}</article>`
+ const credited=o.modules.filter(m=>m.shortcutCredit).length
+ return `<article class="credential-panel promotion-certificate"><p class="eyebrow">North Pole Commission</p><h1>${builds>=2?'Certificate of Promotion':'Apprentice Appointment'}</h1><p>Aunt Holly recognizes</p><h2>${esc(agent(s))}</h2><p>${esc(rank)} · ${builds} approved gift orders${credited?' · '+credited+' teacher-credited':''}</p>${button('print','Print certificate')}</article>`
 }
 export function gazetteView(o,s,showExchange=true){
  const count=approvedGifts(o).length,clues=(s.commissionClues||'').split(',')

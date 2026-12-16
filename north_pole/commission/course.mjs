@@ -91,8 +91,10 @@ export function course(modules,s,c){
 export function receipt(o,s){
  if(!o.course.passed)return
  // Preserve a dated submission independently of further experimentation.
+ const creditedDays=o.modules.filter(m=>m.shortcutCredit).map(m=>m.n)
  s.receipt=JSON.stringify({date:new Date().toLocaleDateString(),reflection:s.takeaway,
-  rows:o.modules.map(m=>[m.title,m.n*(13-m.n),s['pick'+m.n],m.total,m.researched]),
+  ...(creditedDays.length?{creditedDays}:{}),
+  rows:o.modules.map(m=>[m.title,m.n*(13-m.n),m.shortcutCredit?'A':s['pick'+m.n],m.total,m.researched]),
   total:o.stats.total,day12:o.schedule.at(-1).cost})
 }
 export function submitted(s){
@@ -100,6 +102,7 @@ export function submitted(s){
  const r=JSON.parse(s.receipt)
  const cents=x=>Number.isSafeInteger(x)&&x>=0
  if(!r||typeof r.date!=='string'||typeof r.reflection!=='string'||!cents(r.day12)||!cents(r.total)||
+ (r.creditedDays!==undefined&&(!Array.isArray(r.creditedDays)||new Set(r.creditedDays).size!==r.creditedDays.length||!r.creditedDays.every(day=>Number.isInteger(day)&&day>=1&&day<=11)))||
  !Array.isArray(r.rows)||r.rows.length!==12||!r.rows.every((a,i)=>Array.isArray(a)&&a.length===5&&typeof a[0]==='string'&&a[1]===(i+1)*(12-i)&&['A','B'].includes(a[2])&&cents(a[3])&&cents(a[4]))||
  r.rows.reduce((v,a)=>v+a[3],0)!==r.total)throw Error('Invalid class report')
  return r

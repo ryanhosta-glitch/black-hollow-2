@@ -61,7 +61,8 @@ export function progress(o,s){
  const builds=chapters.filter(x=>x.filed).length
  const solved=chapters.reduce((t,x)=>t+x.correct.size,0)
  const firstRecorded=Boolean(s.firstLight)&&!chapters[Number(s.firstLight)-1]?.correct.has('units'+s.firstLight)
- const xp=(solved+Number(firstRecorded))*5+builds*25+masteredQuests(s).length*10
+ const creditedXP=o.modules.reduce((total,m)=>total+(m.creditXP||0),0)
+ const xp=(solved+Number(firstRecorded))*5+creditedXP+builds*25+masteredQuests(s).length*10
  return {chapters,builds,xp,rank:ranks[builds===12?3:builds>=6?2:builds>=2?1:0]}
 }
 export function missionWorld(m,s){

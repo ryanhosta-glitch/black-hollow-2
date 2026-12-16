@@ -74,6 +74,7 @@ export function purchaseReceipt(m,paid=false){
   ['Shipping fees',sum(rows,'freight')]
  ]
  return `<section class="purchase-receipt" aria-label="${paid?'Paid receipt':'Order receipt preview'}">
+ ${m.shortcutCredit?'<p>Teacher-credited order · Standard supplier</p>':''}
  ${table(['Item','Quantity','Price per pack','Line total'],rows.map(r=>[r.product,r.packages+' × '+r.pack+' '+r.unit,money(r.p),money(r.total)]))}
  <dl class="receipt-totals">${join(costs.filter(([label,amount])=>amount||label==='Items before fees'),([label,amount])=>`<dt>${label}</dt><dd>${money(amount)}</dd>`)}
  <dt><strong>${paid?'Total paid':'Total to pay'}</strong></dt><dd><strong>${money(m.total)}</strong></dd></dl>

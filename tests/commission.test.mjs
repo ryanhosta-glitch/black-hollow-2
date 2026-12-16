@@ -4,12 +4,15 @@ import {readFileSync} from 'node:fs'
 import {days,commissionDays} from '../north_pole/commission/content.mjs'
 import {money,read,calendar,simulated,roundDiv,plan} from '../north_pole/commission/engine.mjs'
 import {check,status,matches} from '../north_pole/commission/questions.mjs'
-import {overview,config,encode,decode,keyFor,visitRules} from '../north_pole/commission/model.mjs'
+import {overview,config,encode,decode,keyFor,visitRules,fields,grantShortcutCredit} from '../north_pole/commission/model.mjs'
 import {profile} from './commission-profile.mjs'
 import {helpKey,learningHelp,missionState,studentReview} from '../north_pole/commission/student-route.mjs'
 import {interiorPlan,roomDoor,roomGrid} from '../north_pole/commission/interior-plan.mjs'
 import {creditAccount,discoverStory,purchaseEquipment,recordCredits,validIdentity,weatherAt} from '../north_pole/commission/headquarters.mjs'
 import {assignedDay,shortcutCodes} from '../north_pole/commission/day-shortcut.mjs'
+import {prepare,periods,receipt,submitted} from '../north_pole/commission/course.mjs'
+import {account,trade,finance,recordCommissionPay,commissionDayPay} from '../north_pole/commission/bank.mjs'
+import {constructionStage,progress as estateProgress} from '../north_pole/commission/progression.mjs'
 
 test('published shortcut codes select every day and honor current classroom closures',()=>{
  const classroom=config(JSON.parse(readFileSync(new URL('../north_pole/commission/classroom.json',import.meta.url),'utf8')))
@@ -20,6 +23,44 @@ test('published shortcut codes select every day and honor current classroom clos
  assert.throws(()=>assignedDay({...classroom,dayShortcut8:''},'HOLLY08'),/did not match/)
  assert.throws(()=>config({...classroom,dayShortcut8:'holly01'}),/different shortcut codes/)
  assert.throws(()=>config({...classroom,dayShortcut8:'bad code'}),/3–32 letters/)
+})
+
+test('teacher credit gives the prior orders and benefits without replacing student work or checking the active day',()=>{
+ const c=config(JSON.parse(readFileSync(new URL('../north_pole/commission/classroom.json',import.meta.url),'utf8')))
+ const s={alias:'ShortcutQA',order2:'1.25',pick2:'B',scratch:'My own working'}
+ grantShortcutCredit(s,c,12)
+ const saved=encode(s)
+ grantShortcutCredit(s,c,12)
+ assert.equal(encode(s),saved)
+ const initial=overview(decode(saved),c)
+ assert.equal(initial.course.count,11)
+ assert.equal(initial.course.ready,false)
+ assert.equal(initial.correct,0)
+ assert.equal(s.order2,'1.25')
+ assert.equal(s.pick2,'B')
+ assert.equal(initial.modules[1].shortcutCredit,true)
+ assert.equal(initial.modules[11].coreDone,false)
+ assert.equal(constructionStage(initial.modules[6],s),7)
+ assert.equal(creditAccount(initial,s).balance,275)
+ assert.equal(estateProgress(initial,s).xp,11*40)
+ const bank=account(initial,s,c)
+ assert.equal(bank.paidDays,11)
+ assert.equal(bank.purchases,initial.modules.slice(0,11).reduce((sum,m)=>sum+m.total,0))
+ assert.ok(bank.purchases>0)
+ assert.equal(overview(decode(saved),{...c,goods:'20'}).stats.total,initial.stats.total)
+ const day=commissionDays(c)[11]
+ prepare(day,s,c,fields)
+ s.pick12='B'
+ for(const q of overview(s,c).modules[11].short){s[q.id]=String(q.expected);check(s,q)}
+ s.signed12='yes'
+ assert.equal(overview(s,c).course.ready,true)
+ for(const q of overview(s,c).course.checks){s[q.id]=String(q.expected);check(s,q)}
+ s.takeaway='The final delivery includes a transportation cost.'
+ receipt(overview(s,c),s)
+ const report=submitted(decode(encode(s)))
+ assert.equal(report.rows[1][2],'A')
+ assert.equal(report.rows[11][2],'B')
+ assert.deepEqual(report.creditedDays,[1,2,3,4,5,6,7,8,9,10,11])
 })
 
 test('Commission credits are earned once and keep player rewards separate from orders',()=>{
@@ -239,8 +280,6 @@ test('wishes follow actions only and leave expenses and achievements intact',()=
  assert.equal(overview(s,{}).complete,12)
 })
 
-import {prepare,periods,receipt,submitted} from '../north_pole/commission/course.mjs'
-import {fields} from '../north_pole/commission/model.mjs'
 test('short route prices twelve verses and preserves the submitted report through free play',()=>{
  const s={alias:'Jolly'},c={}
  assert.deepEqual(periods(c),[3,6,9,12])
@@ -278,7 +317,6 @@ test('classroom preparation respects existing quotes and teacher closures',()=>{
  assert.equal(s.d2i0price,undefined)
 })
 
-import {account,trade,finance,recordCommissionPay,commissionDayPay} from '../north_pole/commission/bank.mjs'
 test('commission pay and a bridge loan can fund the twelve most expensive offers',()=>{
  const c=config(JSON.parse(readFileSync('north_pole/commission/classroom.json','utf8')))
  const s={alias:'PaydayQA',catalogPolicy:JSON.stringify(c)}

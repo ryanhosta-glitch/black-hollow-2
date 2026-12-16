@@ -1,10 +1,10 @@
 import {validateExchange} from '../winter/exchange.mjs'
-import {financeData,terms} from './bank.mjs'
-import {core,course,submitted} from './course.mjs'
+import {financeData,recordCommissionPay,terms} from './bank.mjs'
+import {core,course,prepare,submitted} from './course.mjs'
 import {commissionDays} from './content.mjs'
 import {plan,calendar,totals,validURL,fixed,sum} from './engine.mjs'
 import {questions as makeQuestions,status,matches} from './questions.mjs'
-import {shortcutCodes} from './day-shortcut.mjs'
+import {shortcutCodes,shortcutCreditDays} from './day-shortcut.mjs'
 export const namespace='bh-christmas:v1:'
 export const fields=['vendor','product','price','pack','ship','discount','url','source','date','notes','dimensions','basis','catalogId','pricing']
 export const keyFor=alias=>namespace+alias.trim().toLowerCase()
@@ -19,6 +19,7 @@ export function decode(raw){
  }
  if(s.edition)throw Error('Use the catalog adventure for this file.')
  validateExchange(s)
+ shortcutCreditDays(s)
  if(s.catalogPolicy)config(JSON.parse(s.catalogPolicy))
  financeData(s)
  submitted(s)
@@ -53,8 +54,17 @@ export function visitRules(s,current){
  return {...frozen,...live}
 }
 export const badgeNames=['Responsible Birdkeeper','Master of Fractions','Decimal Detective','Master of Measurement','Golden Mathematician','Christmas Engineer','Pond Architect','Professional Payroll Specialist','Stage Manager','Floor Planner','Budget Strategist','Keeper of the Christmas Ledger']
+export function grantShortcutCredit(s,c,target){
+ const previous=overview(s,c).modules.slice(0,target-1)
+ const added=previous.filter(m=>!m.coreDone&&!m.done)
+ if(!added.length)return
+ if(!s.catalogPolicy)s.catalogPolicy=JSON.stringify(c)
+ s.shortcutCredits=shortcutCreditDays(s).concat(added.map(m=>m.n)).sort((a,b)=>a-b).join(',')
+ for(const m of added)if(m.catalog)recordCommissionPay(s,m.n)
+}
 export function overview(s,c){
  if(s.catalogPolicy)c=visitRules(s,c)
+ const shortcutCredits=new Set(shortcutCreditDays(s))
  const modules=commissionDays(c).map(d=>{
  const n=d.n,p=plan(d,s,c),qs=makeQuestions(d,p,c)
  const correct=qs.filter(q=>status(s,q)==='Correct').length
@@ -66,6 +76,14 @@ export function overview(s,c){
  const short=core({...d,...p,qs},s)
  const coreDone=!!s['signed'+n]&&!missingResearch&&short.length>0&&short.every(q=>status(s,q)==='Correct')
  const state=done?'Completed':ready?'Ready for review':s['visit'+n]||p.rows.length?'In progress':'Not started'
+ if(shortcutCredits.has(n)&&!done&&!coreDone){
+  const standard={['pick'+n]:'A'},rules={...c,['off'+n]:'no'}
+  prepare(d,standard,rules,fields)
+  const order=plan(d,standard,rules)
+  const requirements=core({...d,...order,qs:makeQuestions(d,order,rules)},standard)
+  const creditXP=requirements.filter(q=>!short.some(draft=>draft.id===q.id&&status(s,draft)==='Correct')).length*5
+  return {...d,...order,short,coreDone:true,shortcutCredit:true,creditXP,quotes,researched,missingResearch,qs,correct,ready,done,state:'Teacher credited'}
+ }
  return {...d,...p,short,coreDone,quotes,researched,missingResearch,qs,correct,ready,done,state}
  })
  const rows=modules.flatMap(m=>m.rows),schedule=calendar(rows),stats=totals(rows)

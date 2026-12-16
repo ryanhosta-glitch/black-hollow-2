@@ -19,9 +19,9 @@ import {challengeFor,sidequests} from './sidequests.mjs'
 import {firstGift,parlor} from './parlor.mjs'
 import {spec,sampleOffer,alternatives,quote,money,sum,read,validURL} from './engine.mjs'
 import {status,check,matches} from './questions.mjs'
-import {overview,fields,keyFor,encode,decode,config,visitRules} from './model.mjs'
+import {overview,fields,keyFor,encode,decode,config,visitRules,grantShortcutCredit} from './model.mjs'
 import {helpKey,learningHelp,missionState} from './student-route.mjs'
-import {assignedDay,codePattern,shortcutCodes} from './day-shortcut.mjs'
+import {assignedDay,codePattern,shortcutCodes,shortcutCreditDays} from './day-shortcut.mjs'
 import {interiorPlan} from './interior-plan.mjs'
 import {roomView,startInterior} from './interior.mjs'
 import {certificateView,creditAccount,discoverStory,gazetteView,identityView,profileView,purchaseEquipment,quartersView,recordCredits,specialties,validIdentity} from './headquarters.mjs'
@@ -93,7 +93,7 @@ function openWork(alias,day){
  c=visitRules(s,classroom);days=commissionDays(c)
  recordCredits(overview(s,c),s)
  save()
- if(data&&day)return openLesson(day)
+ if(data&&day)return openShortcut(day)
  identityDay=day
  navigate(data?'house':'identity')
 }
@@ -145,8 +145,18 @@ function openGift(day){
 function openLesson(day){
  const d=days[Number(day)-1]
  if(!d||disabled(d))return
- n=d.n;prepare(d,s,c,fields)
+ n=d.n
+ if(!shortcutCreditDays(s).includes(n))prepare(d,s,c,fields)
  delete s.fromLesson;s.last=String(n);s.routeMode='class';save();navigate('lesson')
+}
+function openShortcut(day){
+ const before=overview(s,c).course.count
+ grantShortcutCredit(s,c,day)
+ const updated=overview(s,c)
+ recordCredits(updated,s)
+ openLesson(day)
+ const added=updated.course.count-before
+ if(added)notice('Earlier gifts are ready. Your teacher credited '+added+' '+(added===1?'order':'orders')+' and added the matching rewards to your estate.')
 }
 function openExtended(day,resume=false,math=false){
  const d=days[Number(day)-1]
@@ -223,7 +233,7 @@ function missionPanel(){
  if(page==='checkpoint')instruction=o.course.ready?'Add all twelve gift orders to find the final Christmas cost.':'Open the next gift when you’re ready.'
  if(page==='audit')instruction='Use the twelve checked gift orders to add up the numbers below.'
  if(lesson&&current.question==='bill'+n)instruction='Add the costs in the order below, then check your gift total.'
- if(lesson&&(gift.coreDone||gift.done))instruction='This gift is paid. Open the receipt or choose another gift.'
+ if(lesson&&(gift.coreDone||gift.done))instruction=gift.shortcutCredit?'Your teacher credited this gift. Open the receipt or choose another gift.':'This gift is paid. Open the receipt or choose another gift.'
  const topic=page==='interior'?room.title:lesson?'Day '+n+' · '+gift.title:current.day?current.title:''
  const rewardText=reward?(subtotalAwarded(s,n)?'Your practice share is in the Winter Exchange portfolio.':'Optional · Check the subtotals to earn one share in the practice Winter Exchange.'):''
  return `<details class="next-step" data-next-step="${esc(key)}" ${minimizedSteps.has(key)?'':'open'}><summary>Next Step</summary>
@@ -256,7 +266,7 @@ function codeForm(id,label,backup=false){
 }
 function shortcutForm(signedIn){
  const codeAttrs=`required maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" pattern="${codePattern}"`
- return `<p>Use the day code from your teacher to open that gift. Earlier gifts will still be available.</p>
+ return `<p>Use the day code from your teacher to open that gift. Unfinished earlier gifts will be credited, with their orders and rewards added to your estate.</p>
  <form id="day-shortcut"><label>Day shortcut code<input name="daycode" ${codeAttrs}></label>
  ${signedIn?'':`<label>Your private agent code<input name="alias" type="password" ${codeAttrs}></label><p>Use your usual agent code to keep your work, or choose a new private code for your first visit.</p>`}
  <button>Open my assigned day</button><p role="alert" id="shortcut-feedback"></p></form>`
@@ -486,7 +496,7 @@ main.onsubmit=e=>{
   let day
   try{day=assignedDay(classroom,fields.get('daycode'))}
   catch(error){document.getElementById('shortcut-feedback').textContent=error.message;return}
-  return s.alias?openLesson(day):openWork(fields.get('alias').trim(),day)
+  return s.alias?openShortcut(day):openWork(fields.get('alias').trim(),day)
  }
  if(e.target.id==='commission-identity'){
   const name=e.target.querySelector('[data-key=commissionName]').value.trim()
@@ -496,7 +506,7 @@ main.onsubmit=e=>{
   s.commissionName=name;s.commissionDepartment=department;s.attire=attire
   s.commissionIdentity='yes';s.coat=String(designOptions.attire.indexOf(attire))
   const day=identityDay;identityDay=undefined
-  save();soundscape.effect('page');return day?openLesson(day):navigate('house')
+  save();soundscape.effect('page');return day?openShortcut(day):navigate('house')
  }
  if(e.target.id==='gift-check'){
   if(c.closed==='yes'||disabled(days[n-1]))return

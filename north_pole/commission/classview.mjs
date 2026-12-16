@@ -39,7 +39,7 @@ export function planView(o,s,c){
  const list=o.modules.slice(start,Math.min(12,end))
  const complete=list.length&&list.every(m=>m.done||m.coreDone)
  return `<article><h2>Period ${i+1} · ${list.length?'Days '+(start+1)+'–'+end:'Final accounting'}${complete?' ✓':''}</h2>
- <div class="actions">${join(list,m=>btn('lesson:'+m.n,esc(m.n+' · '+m.title)+`<small class="gift-status">${m.done||m.coreDone?'Completed':s['pick'+m.n]||s['units'+m.n]||s['visit'+m.n]?'In Progress':'Not Started'}</small>`,c['off'+m.n]==='yes'?'disabled':''))}
+ <div class="actions">${join(list,m=>btn('lesson:'+m.n,esc(m.n+' · '+m.title)+`<small class="gift-status">${m.shortcutCredit?'Teacher credited':m.done||m.coreDone?'Completed':s['pick'+m.n]||s['units'+m.n]||s['visit'+m.n]?'In Progress':'Not Started'}</small>`,c['off'+m.n]==='yes'?'disabled':''))}
  ${i===stops.length-1?(ready?finish():'Then add up the twelve invoices and explain a hidden cost.') : ''}</div></article>`
  })}${r?'</details>':''}`
 }
@@ -127,6 +127,10 @@ function catalogLesson(m,s,c,o,guest){
  <div class="actions">${c.optionalActivities!=='no'?btn('day:'+m.n,'Extra math for this gift'):''}${btn('go:course','All gifts')}</div></details>`
 }
 export function lesson(m,s,c,o,guest=false){
+ if(m.shortcutCredit)return `<div class="eyebrow">Day ${m.n} of 12</div><h1>${esc(m.title)}</h1>
+ <p>This gift was credited with the standard supplier. Its cost is included in your Christmas total, and its rewards are in your estate.</p>
+ <details><summary>View credited receipt</summary>${purchaseReceipt(m,true)}</details>
+ <div class="actions">${btn('mission','Back to my current gift')}${btn('go:course','All gifts')}</div>${missionWorld(m,s)}`
  if(m.catalog)return catalogLesson(m,s,c,o,guest)
  const {stops}=o.course
  const index=stops.findIndex(end=>end>=m.n)
@@ -173,6 +177,7 @@ export function reportCard(s,printable=true){
  return `<article class="classreport"><div class="eyebrow">Christmas procurement · Agent ${esc(s.alias)} · ${esc(r.date)}</div>
  <h2>${money(r.total)} for 364 gift units</h2>
  <p>Day 12 alone added ${money(r.day12)}. This is a classroom estimate using researched or simulated quotes. Later play leaves this report unchanged.</p>
+ ${r.creditedDays?.length?`<p>Teacher-credited orders · Days ${r.creditedDays.join(', ')}</p>`:''}
  ${table(['Verse','Units','Offer','Cost','Researched quotes'],r.rows.map(([name,count,pick,cost,research])=>[name,count,pick,money(cost),research]))}
  <p>${esc(r.reflection)}</p>${printable?btn('printClass','Print class report / Save PDF'):''}</article>`
 }
