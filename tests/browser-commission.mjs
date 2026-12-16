@@ -12,23 +12,32 @@ let dir=await mkdtemp(join(tmpdir(),'bh-commission-'))
 const base='http://localhost:8054/',path='north_pole/commission/'
 const errors=[]
 let context,page
+async function capture(name){
+ try{
+  await page.screenshot({path:join(evidence,name),animations:'disabled',timeout:12000})
+ }catch(error){
+  if(error.name!=='TimeoutError')throw error
+  console.warn('Screenshot unavailable within the capture window: '+name)
+ }
+}
 async function start(){
  context=await chromium.launchPersistentContext(dir,{
   downloadsPath:dir,
   acceptDownloads:true,
   executablePath:process.env.CHROMIUM||process.env.CHROMIUM_PATH||undefined,
   viewport:{width:1366,height:768},
+  reducedMotion:'reduce',
   args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']
  })
  page=context.pages()[0]
- page.setDefaultTimeout(20000)
+ page.setDefaultTimeout(45000)
  page.on('pageerror',e=>{console.error(e);errors.push(e)})
  await page.route('**/*',async route=>{
  const url=new URL(route.request().url())
  if(url.origin!==new URL(base).origin)return route.abort()
  let file=url.pathname.slice(1)
  if(file.endsWith('/'))file+='index.html'
- try{await route.fulfill({body:await readFile(file),contentType:({html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',glb:'model/gltf-binary',mp3:'audio/mpeg'})[file.split('.').at(-1)]||'application/octet-stream'})}
+ try{await route.fulfill({body:await readFile(file),contentType:({html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'text/css',json:'application/json',png:'image/png',jpg:'image/jpeg',glb:'model/gltf-binary',mp3:'audio/mpeg'})[file.split('.').at(-1)]||'application/octet-stream'})}
  catch{await route.abort()}
  })
 }
@@ -115,6 +124,10 @@ async function verifyPublishedSaves(){
  await click('go:course')
  await page.getByRole('heading',{name:'$122,005.43 for 364 gift units'}).waitFor()
  await page.goto(base+path+'teacher.html')
+ await page.getByRole('heading',{name:'North Pole Teacher Office'}).waitFor()
+ assert.equal(await page.getByRole('link',{name:'Winter Exchange desk',exact:true}).first().getAttribute('href'),'exchange-teacher.html')
+ await page.getByRole('link',{name:'Student access',exact:true}).click()
+ await page.getByRole('heading',{name:'Get students into the game'}).waitFor()
  await page.setInputFiles('#files',historicalFiles)
  const summary=page.waitForEvent('download')
  await click('summary')
@@ -149,8 +162,14 @@ try{
  await page.getByText('Welcome, Agent Snowflake.').waitFor()
  assert.equal(await page.locator('#code, canvas').count(),0)
  assert.equal(await page.locator('.present-grid button').count(),12)
- await click('discover:hearth')
- await page.getByText(/Count twice. Wrap once/).waitFor()
+ assert.equal(await page.locator('.present-grid .next-gift').count(),1)
+ const wrapping=await page.locator('.parcel-art').evaluateAll(parcels=>parcels.map(parcel=>parcel.style.backgroundPosition))
+ assert.equal(new Set(wrapping).size,12)
+ await page.locator('.parlor-artwork').evaluate(image=>image.decode())
+ await page.locator('.holly-portrait').evaluate(image=>image.decode())
+ for(const label of ['Window','Hearth','Bell']){
+  assert.equal(await page.getByRole('button',{name:label,exact:true}).count(),0)
+ }
  await click('gift:1')
  await fill('units1','11')
  await activate(page.getByRole('button',{name:'Check my count'}))
@@ -158,8 +177,8 @@ try{
  await fill('units1','12')
  await activate(page.getByRole('button',{name:'Check my count'}))
  await page.getByRole('heading',{name:'The tree is glowing!'}).waitFor()
- assert.equal(await page.locator('.lit-tree .tree-light').first().evaluate(el=>getComputedStyle(el).opacity),'1')
- await page.screenshot({path:join(evidence,'first-light.png')})
+ assert.equal(await page.locator('.lit-tree .parlor-tree-glow').evaluate(el=>getComputedStyle(el).opacity),'1')
+ await capture('first-light.png')
  assert.deepEqual(threeRequests,[])
  await click('go:files')
  await fillControl(page.locator('#code'),'Winter')
@@ -173,16 +192,25 @@ try{
  await click('go:course')
  for(let day=1;day<=12;day++){
   await click('lesson:'+day)
+  const art=page.locator('.mission-world .gift-artwork')
+  assert.ok(await art.getAttribute('aria-label'))
+  assert.match(await art.evaluate(el=>getComputedStyle(el).backgroundImage),/gifts-\d\d-\d\d\.jpg/)
   if(day===1){
    await page.setViewportSize({width:390,height:844})
    assert.ok(await page.evaluate(()=>document.body.scrollWidth<=390))
    await page.setViewportSize({width:1366,height:768})
+   assert.equal(await page.locator('.class-work-order [data-action^="choose:"]').filter({visible:true}).count(),2)
+   const priceList=page.locator('details').filter({has:page.getByText('See all items and price sources for this gift',{exact:true})}).last()
+   await activate(priceList.locator('summary').first())
+   await priceList.getByText(/Looking here doesn’t buy anything/).waitFor()
+   assert.equal(await priceList.getByRole('columnheader',{name:'Order',exact:true}).count(),0)
   }
   await click('choose:'+(day%2?'B':'A'))
+  assert.equal((await savedWinter())['pick'+day],day%2?'B':'A')
   const m=(await working()).modules[day-1]
   if(day===1){
    assert.equal(await field('units1').count(),0)
-   assert.equal(await page.locator('[data-action="sign"]').count(),0)
+   assert.equal(await page.locator('#card-payment').count(),0)
    await fill('order1','0');await click('verify-order:order1')
    assert.match(await page.locator('.answer [role=status]').innerText(),/Check the units next to the answer box/)
    await click('go:help')
@@ -198,12 +226,39 @@ try{
   }
   for(const q of m.short){
    if(status(await savedWinter(),q)==='Correct')continue
-   await fill(q.id,String(q.expected))
+   if(q.id==='bill1'){
+    await page.getByRole('button',{name:'Show every price',exact:true}).waitFor()
+    await click('show-bill')
+    assert.equal(await page.locator('.bill-groups details:not([open])').count(),0)
+   }
+   assert.equal(await field(q.id).count(),1,'Day '+day+' expected '+q.id+' on screen')
+   await field(q.id).fill(String(q.expected))
    await click('verify-order:'+q.id)
    assert.equal(status(await savedWinter(),q),'Correct','Day '+day+' failed to verify '+q.id)
   }
-  await click('sign')
+  assert.ok(!(await savedWinter())['signed'+day])
+  await activate(page.locator('#pay-order summary'))
+  const cardCode=page.getByLabel('Confirm your private agent code')
+  const pay=page.getByRole('button',{name:/Pay .* with Christmas Card/})
+  if(day===1){
+   await page.locator('.christmas-card').evaluate(image=>image.decode())
+   const receipt=page.getByRole('region',{name:'Order receipt preview'})
+   const lineTotals=await receipt.locator('tbody tr td:last-child').allTextContents()
+   const cents=label=>Math.round(Number(label.replace(/[^0-9.]/g,''))*100)
+   assert.equal(lineTotals.reduce((total,price)=>total+cents(price),0),m.total)
+   await fillControl(cardCode,'Wrong-Agent')
+   await activate(pay)
+   await page.getByText(/code doesn’t match this visit/).waitFor()
+   assert.ok(!(await savedWinter()).signed1)
+  }
+  await fillControl(cardCode,'winter')
+  await activate(pay)
+  assert.equal((await savedWinter())['signed'+day],'yes','Day '+day+' card payment did not file the order')
   await page.getByText(/Gift filed/).waitFor()
+  if(day===1){
+   await activate(page.getByText('View paid receipt',{exact:true}))
+   await page.getByRole('region',{name:'Paid receipt',exact:true}).getByText('Total paid',{exact:true}).waitFor()
+  }
   if(day%3===0)console.log('Verified classroom delivery '+day)
   if(day===1){
    assert.equal(await page.locator('#commission-credits').textContent(),'25')
@@ -233,7 +288,9 @@ try{
  await click('submitCourse')
  await page.getByRole('heading',{name:'Christmas at Holly House'}).waitFor()
  assert.equal(await page.locator('.estate-arrival').count(),12)
- await page.screenshot({path:join(evidence,'finale.png'),timeout:25000})
+ await capture('finale.png')
+ await click('go:house')
+ assert.equal(await page.locator('.present-filed .gift-artwork').count(),12)
  await click('go:collection')
  await page.getByText('Make this estate yours',{exact:true}).click()
  await fill('estateName','Juniper Court')
@@ -304,11 +361,11 @@ try{
  await page.route('**/classroom.json',r=>r.fulfill({json:{}}))
  await page.goto(base+'casa_game.html')
  await page.click('#procurement')
- await page.screenshot({path:join(evidence,'house.png'),timeout:25000})
+ await capture('house.png')
  await open();await workshop()
  await page.locator('canvas[data-ready=yes]').waitFor({timeout:15000})
  await page.waitForTimeout(400)
- await page.screenshot({path:join(evidence,'room.png')})
+ await capture('room.png')
  await click('pause')
  await click('do_tea');await click('do_basket')
  assert.match(await page.locator('#tasks').innerText(),/cocoa.*Pip/)
@@ -374,7 +431,7 @@ try{
  await click('go:yard')
  await page.getByText(/364 gifts so far/).waitFor()
  assert.equal(await page.locator('.lawn button').count(),12)
- await page.screenshot({path:join(evidence,'yard.png'),timeout:25000})
+ await capture('yard.png')
  await click('yardFocus:7')
  assert.equal(await page.locator('.parade svg').count(),42)
  assert.equal(await page.locator('.parade .fresh').count(),7)

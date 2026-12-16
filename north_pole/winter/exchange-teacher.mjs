@@ -7,7 +7,7 @@ import {money,fixed} from './engine.mjs'
 import {table,esc,download} from './ui.mjs'
 const $=k=>document.getElementById(k)
 const eventOptions=Object.keys(events).map(e=>'<option>'+e+'</option>').join('')
-let room,key,data,busy=false,privateList=new Map()
+let room,username,key,data,busy=false,privateList=new Map()
 const message=t=>$('status').textContent=t
 function render(codes){
  const {roster,season,turn,settings:g,news,log}=data
@@ -51,7 +51,7 @@ async function send(op,extra={},after=()=>{}){
  if(busy)return
  busy=true
  try{
-  data=await request(room,key,{op,revision:data?.revision,...extra})
+  data=await request(room,key,{op,username,revision:data?.revision,...extra})
   const codes=data.codes;delete data.codes
   after()
   for(const {name,key} of codes)privateList.set(name,{...privateList.get(name),key})
@@ -64,7 +64,7 @@ $('login').onsubmit=e=>{
  e.preventDefault()
  if(busy)return
  privateList=new Map();data=null
- room=$('room').value.trim().toUpperCase();key=$('key').value.trim();$('key').value=''
+ room=$('room').value.trim().toUpperCase();username=$('username').value.trim();key=$('key').value.trim();$('key').value=''
  $('desk').innerHTML='';send(e.submitter.value,{count:+$('count').value})
 }
 $('imports').onchange=async()=>{

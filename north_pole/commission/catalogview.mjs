@@ -33,12 +33,12 @@ export function catalogView(c,teacher){
  ${teacher?`<td>${field(c,productPriceKey(p.id),'Price for '+p.id,null,'inputmode="decimal"')}</td>`:''}</tr>`)}
  </tbody></table></div>`
 }
-export function itemList(m,c,{totals=false,override}={}){
+export function itemList(m,c,{totals=false,override,showOrder=true}={}){
  const rows=override||m.rows
  return `<p id="classroom-quote">Classroom quotations cover practice supplies and services. Care allowance is ${Number(c.care||7)} days per delivery.</p>
- <div class="scroll"><table><thead><tr><th>Item</th><th>Package price</th><th>Order</th><th>Vendor</th>${totals?'<th>Delivered cost</th>':''}</tr></thead><tbody>
+ <div class="scroll"><table><thead><tr><th>Item</th><th>Package price</th>${showOrder?'<th>Order</th>':''}<th>Vendor</th>${totals?'<th>Delivered cost</th>':''}</tr></thead><tbody>
  ${join(rows,r=>`<tr><td>${productPicture(r)} ${esc(r.product||r.name)}<br><small>${esc(r.catalogId)} · ${esc(r.dimensions)}</small></td>
- <td>${money(r.p)} / ${esc(r.pack)} ${esc(r.unit)}</td><td>${r.packages} packages for ${r.need} ${esc(r.unit)}</td>
+ <td>${money(r.p)} / ${esc(r.pack)} ${esc(r.unit)}</td>${showOrder?`<td>${r.packages} packages for ${r.need} ${esc(r.unit)}</td>`:''}
  <td>${esc(r.vendor)} · ${sourceLink(r.url)}<br><small>${esc(priceTypes[r.pricing]||r.source)} · ${r.pricing==='reference'?'Price unverified':esc(r.date)}</small></td>
  ${totals?'<td>'+money(r.total)+'</td>':''}</tr>`)}
  </tbody></table></div>`

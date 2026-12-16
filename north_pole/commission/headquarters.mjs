@@ -1,5 +1,6 @@
 import {progress} from './progression.mjs'
 import {button,esc,field,join} from './ui.mjs'
+import {dailyGazette,dailyGazetteArticle} from '../winter/daily-gazette.mjs'
 
 export const specialties=['Gift Purchasing','Workshop','Village Dispatch']
 export const equipment=[
@@ -46,10 +47,11 @@ export function weatherAt(date=new Date()){
 }
 const agent=s=>s.commissionName||'Agent'
 export function identityView(s,designOptions){
- return `<section class="credential-panel"><h1>Choose your agent identity</h1><p>Pick a nickname, a coat and a department. Use a made-up name.</p>
- <form id="commission-identity">${field(s,'commissionName','Agent nickname',null,'maxlength="24" required autocomplete="off"')}
- ${field(s,'commissionDepartment','Department',specialties,'required')}
- ${field(s,'attire','Coat',designOptions.attire,'required')}
+ const identity={commissionDepartment:specialties[0],attire:designOptions.attire[0],...s}
+ return `<section class="credential-panel"><h1>Choose your agent identity</h1><p>Make up a nickname for your Christmas buyer. Change your coat or department whenever you like.</p>
+ <form id="commission-identity">${field(identity,'commissionName','Agent nickname',null,'maxlength="24" required autocomplete="off"')}
+ ${field(identity,'commissionDepartment','Department',specialties,'required')}
+ ${field(identity,'attire','Coat',designOptions.attire,'required')}
  <button type="submit">${s.commissionIdentity==='yes'?'Save my identity':'Start my adventure'}</button></form>${s.commissionIdentity==='yes'?button('go:house','Back to Holly House'):button('exit','Back to the porch')}</section>`
 }
 export function profileView(o,s){
@@ -72,9 +74,10 @@ export function certificateView(o,s){
  const {rank,builds}=progress(o,s)
  return `<article class="credential-panel promotion-certificate"><p class="eyebrow">North Pole Commission</p><h1>${builds>=2?'Certificate of Promotion':'Apprentice Appointment'}</h1><p>Aunt Holly recognizes</p><h2>${esc(agent(s))}</h2><p>${esc(rank)} · ${builds} verified gift orders</p>${button('print','Print certificate')}</article>`
 }
-export function gazetteView(o,s){
+export function gazetteView(o,s,showExchange=true){
  const count=approvedGifts(o).length,clues=(s.commissionClues||'').split(',')
- return `<section class="gazette"><h1>The North Pole Gazette</h1><p>Fictional village news · ${weatherAt()}</p><h2>Department announcements</h2>
+ return `<section class="gazette"><h1>The North Pole Gazette</h1>${dailyGazetteArticle(dailyGazette())}
+ ${showExchange?button('go:exchange','Visit the Winter Exchange'):''}<h2>Department announcements</h2>
  <p>${count} of twelve Christmas orders are approved. The Supply Shop is open during village hours.</p>
  ${join(stories,(chapter,index)=>count<chapter.minimum?'':`<article><h2>${esc(chapter.title)}</h2><p><strong>${esc(chapter.clerk)}</strong> reports</p><p>${esc(chapter.news)}</p>
  ${clues.includes(String(index))?`<p class="secret-note">${esc(chapter.detail)}</p>`:index===0||clues.includes(String(index-1))?button('clue:'+index,esc(chapter.object)):'<p>Follow the earlier clue to find this entry.</p>'}</article>`)}

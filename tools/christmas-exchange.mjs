@@ -10,11 +10,14 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const prefix='/north_pole/commission/'
 const digest=key=>createHash('sha256').update(key).digest()
 const token=()=>randomBytes(18).toString('base64url')
-export function classroom(directory,secret){
+export function classroom(directory,secret,teacherUsername=''){
  check(typeof secret==='string'&&secret.length>=24,'Set HOLLY_TEACHER_KEY to a random secret of at least 24 characters.')
+ const username=teacherUsername.trim().toLowerCase()
+ check(!username||/^[a-z0-9._-]{3,64}$/.test(username),'Set HOLLY_TEACHER_USERNAME to 3–64 letters, numbers, dots, underscores or hyphens.')
  mkdirSync(directory,{recursive:true,mode:0o700})
  function api(key,a){
   const teacher=timingSafeEqual(digest(key),digest(secret))
+  if(teacher&&username)check(typeof a.username==='string'&&a.username.trim().toLowerCase()===username,'Check the teacher username and host key.')
   check(typeof a.room==='string'&&/^[A-Z0-9]{4,12}$/.test(a.room),'Use a class ID of 4–12 letters or numbers.')
   const file=join(directory,a.room+'.json')
   const create=teacher&&a.op==='create'
@@ -84,9 +87,9 @@ export function classroom(directory,secret){
     res.end(JSON.stringify(api(auth.slice(7),JSON.parse(body))));return
    }
    if(path==='/'){res.writeHead(302,{Location:prefix});res.end();return}
-   if(req.method==='GET'&&(/^\/north_pole\/(?:commission|winter)\/(?:[a-z0-9_-]+\.(?:html|mjs|css|webp)|classroom\.json)?$/i.test(path)||/^\/north_pole\/commission\/assets\/[\w/-]+\.(?:json|png|mp3|glb)$/.test(path)||['build/three.module.js','examples/jsm/loaders/GLTFLoader.js','examples/jsm/utils/BufferGeometryUtils.js'].some(name=>path==='/node_modules/three/'+name))){
+   if(req.method==='GET'&&(/^\/north_pole\/(?:commission|winter)\/(?:[a-z0-9_-]+\.(?:html|mjs|css|webp)|classroom\.json)?$/i.test(path)||/^\/north_pole\/commission\/assets\/[\w/-]+\.(?:json|png|jpg|mp3|glb)$/.test(path)||['build/three.module.js','examples/jsm/loaders/GLTFLoader.js','examples/jsm/utils/BufferGeometryUtils.js'].some(name=>path==='/node_modules/three/'+name))){
     const f=path.endsWith('/')?path+'index.html':path
-    res.setHeader('Content-Type',({glb:'model/gltf-binary',mp3:'audio/mpeg',png:'image/png',webp:'image/webp',mjs:'text/javascript',js:'text/javascript',css:'text/css',html:'text/html',json:'application/json'})[f.split('.').pop()])
+    res.setHeader('Content-Type',({glb:'model/gltf-binary',mp3:'audio/mpeg',png:'image/png',jpg:'image/jpeg',webp:'image/webp',mjs:'text/javascript',js:'text/javascript',css:'text/css',html:'text/html',json:'application/json'})[f.split('.').pop()])
     res.end(readFileSync(join(root,f)));return
    }
    res.writeHead(404);res.end()
@@ -95,6 +98,6 @@ export function classroom(directory,secret){
 }
 if(resolve(process.argv[1]||'')===fileURLToPath(import.meta.url)){
  const port=Number(process.env.PORT||8181)
- classroom(process.env.HOLLY_DATA||join(homedir(),'.holly-exchange'),process.env.HOLLY_TEACHER_KEY)
+ classroom(process.env.HOLLY_DATA||join(homedir(),'.holly-exchange'),process.env.HOLLY_TEACHER_KEY,process.env.HOLLY_TEACHER_USERNAME)
  .listen(port,'127.0.0.1',()=>console.log('Classroom running at http://127.0.0.1:'+port+prefix))
 }
