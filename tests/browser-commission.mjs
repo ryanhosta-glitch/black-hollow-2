@@ -116,7 +116,7 @@ async function verifyDayShortcuts(){
  assert.ok(!work.signed8)
  await click('go:ledger')
  await activate(page.locator('#day-receipt-2 > summary'))
- await page.getByText('Teacher-credited order · Standard supplier',{exact:true}).waitFor()
+ await page.locator('#day-receipt-2').getByText('Teacher-credited order · Standard supplier',{exact:true}).waitFor()
  await page.reload();await open('WINTER_ELF-02')
  await click('mission')
  await page.locator('.mission-strip').getByText(/Day 8 ·/).waitFor()
