@@ -20,6 +20,13 @@
       "modifications": "Original procedural mesh, shape and SVG work."
     },
     {
+      "name": "Holly House parlor, Aunt Holly portrait, wrapped presents and twelve gift illustrations",
+      "creator": "BlackHollow project with OpenAI imagegen",
+      "source": "Original generated Victorian parlor, fox portrait and three Christmas gift atlases",
+      "files": ["holly-parlor.jpg", "aunt-holly.jpg", "wrapped-presents.jpg", "gifts-01-04.jpg", "gifts-05-08.jpg", "gifts-09-12.jpg"],
+      "modifications": "Scaled and encoded as local JPEG assets. Day scenes select one quadrant of the active atlas."
+    },
+    {
       "name": "Christmas soundtrack and effects",
       "creator": "See soundtrack manifest",
       "source": "audio/christmas/manifest.json",

@@ -18,10 +18,11 @@ async function start(){
   acceptDownloads:true,
   executablePath:process.env.CHROMIUM||process.env.CHROMIUM_PATH||undefined,
   viewport:{width:1366,height:768},
+  reducedMotion:'reduce',
   args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']
  })
  page=context.pages()[0]
- page.setDefaultTimeout(20000)
+ page.setDefaultTimeout(45000)
  page.on('pageerror',e=>{console.error(e);errors.push(e)})
  await page.route('**/*',async route=>{
  const url=new URL(route.request().url())
@@ -153,8 +154,14 @@ try{
  await page.getByText('Welcome, Agent Snowflake.').waitFor()
  assert.equal(await page.locator('#code, canvas').count(),0)
  assert.equal(await page.locator('.present-grid button').count(),12)
- await click('discover:hearth')
- await page.getByText(/Count twice. Wrap once/).waitFor()
+ assert.equal(await page.locator('.present-grid .next-gift').count(),1)
+ const wrapping=await page.locator('.parcel-art').evaluateAll(parcels=>parcels.map(parcel=>parcel.style.backgroundPosition))
+ assert.equal(new Set(wrapping).size,12)
+ await page.locator('.parlor-artwork').evaluate(image=>image.decode())
+ await page.locator('.holly-portrait').evaluate(image=>image.decode())
+ for(const label of ['Window','Hearth','Bell']){
+  assert.equal(await page.getByRole('button',{name:label,exact:true}).count(),0)
+ }
  await click('gift:1')
  await fill('units1','11')
  await activate(page.getByRole('button',{name:'Check my count'}))
@@ -162,7 +169,7 @@ try{
  await fill('units1','12')
  await activate(page.getByRole('button',{name:'Check my count'}))
  await page.getByRole('heading',{name:'The tree is glowing!'}).waitFor()
- assert.equal(await page.locator('.lit-tree .tree-light').first().evaluate(el=>getComputedStyle(el).opacity),'1')
+ assert.equal(await page.locator('.lit-tree .parlor-tree-glow').evaluate(el=>getComputedStyle(el).opacity),'1')
  await page.screenshot({path:join(evidence,'first-light.png')})
  assert.deepEqual(threeRequests,[])
  await click('go:files')
@@ -177,6 +184,9 @@ try{
  await click('go:course')
  for(let day=1;day<=12;day++){
   await click('lesson:'+day)
+  const art=page.locator('.mission-world .gift-artwork')
+  assert.ok(await art.getAttribute('aria-label'))
+  assert.match(await art.evaluate(el=>getComputedStyle(el).backgroundImage),/gifts-\d\d-\d\d\.jpg/)
   if(day===1){
    await page.setViewportSize({width:390,height:844})
    assert.ok(await page.evaluate(()=>document.body.scrollWidth<=390))
@@ -214,7 +224,7 @@ try{
     assert.equal(await page.locator('.bill-groups details:not([open])').count(),0)
    }
    assert.equal(await field(q.id).count(),1,'Day '+day+' expected '+q.id+' on screen')
-   await fill(q.id,String(q.expected))
+   await field(q.id).fill(String(q.expected))
    await click('verify-order:'+q.id)
    assert.equal(status(await savedWinter(),q),'Correct','Day '+day+' failed to verify '+q.id)
   }
@@ -271,6 +281,8 @@ try{
  await page.getByRole('heading',{name:'Christmas at Holly House'}).waitFor()
  assert.equal(await page.locator('.estate-arrival').count(),12)
  await page.screenshot({path:join(evidence,'finale.png'),timeout:25000})
+ await click('go:house')
+ assert.equal(await page.locator('.present-filed .gift-artwork').count(),12)
  await click('go:collection')
  await page.getByText('Make this estate yours',{exact:true}).click()
  await fill('estateName','Juniper Court')

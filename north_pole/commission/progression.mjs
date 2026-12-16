@@ -2,7 +2,7 @@ import {status} from './questions.mjs'
 import {money} from './engine.mjs'
 import {submitted} from './course.mjs'
 import {masteredQuests} from './sidequests.mjs'
-import {art} from './art.mjs'
+import {giftArtwork,parlorArtwork} from './illustrations.mjs'
 import {button,esc,field,join} from './ui.mjs'
 
 export const projects=[
@@ -89,11 +89,11 @@ function plotScene(n,state,s,fete=false){
 }
 export function missionWorld(m,s){
  const state=phaseState(m,s)
- const [label,icon,,building]=projects[m.n-1]
+ const [,,,building]=projects[m.n-1]
  const materials=m.short.find(q=>q.id==='order'+m.n)
  const detail=materials&&status(s,materials)==='Correct'?(materials.unit==='USD'?money(Math.round(materials.expected*100)):materials.expected+' '+(materials.unit||'packages')):''
- const message=state.filed?'Supplies delivered · Ready for Christmas guests':state.supply?'Supplies prepared for your order':state.stage?'Plans underway':'Snow lies over the empty site'
- return `<figure class="mission-world">${plotScene(m.n,state,s)}<figcaption><strong>${building}</strong><span>${message}${detail?' · '+detail:''}</span></figcaption></figure>`
+ const message=state.filed?'Supplies delivered · Ready for Christmas guests':state.supply?'Supplies prepared for your order':'Project preview · Send your order to bring it to life'
+ return `<figure class="mission-world${state.filed?' gift-delivered':''}">${giftArtwork(m.n)}<figcaption><strong>${building}</strong><span>${message}${detail?' · '+detail:''}</span></figcaption></figure>`
 }
 export function collection(o,s,finale=false,optional=true){
  const {chapters,builds,rank,xp}=progress(o,s)
@@ -106,7 +106,7 @@ export function collection(o,s,finale=false,optional=true){
   return `<article class="estate-plot">${plotScene(x.n,x,s,finale)}<h2>${label}</h2><p>${x.filed?building+' · '+ornament:x.supply?'Supplies planned':x.stage?'Site plans underway':'Awaiting a project'}</p>
   ${!finale&&x.stage?field({...s,['plot'+x.n]:plotBays[fitForPlot(s,x.n)]},'plot'+x.n,'Placement for '+label,plotBays):''}</article>`
  })}</div>`
- if(finale&&report)return `<section class="finale"><div class="room-picture lit-tree reward-tree">${art(true)}</div>
+ if(finale&&report)return `<section class="finale"><div class="room-picture lit-tree reward-tree">${parlorArtwork(true)}</div>
  <h1>Christmas at ${esc(name)}</h1><p>The lamps are lit. The band is here. You made all twelve deliveries possible.</p>
  <p class="finale-cost">${money(report.total)} <span>for ${report.rows.reduce((a,r)=>a+r[1],0)} gifts</span></p>
  <div class="actions">${button('go:collection','Skip the celebration')}${button('go:course','View my report')}${button('go:certificate','View certificate')}${button('go:village','Visit and photograph my village')}</div>${estate}</section>`

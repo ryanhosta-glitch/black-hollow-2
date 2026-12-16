@@ -7,14 +7,14 @@ import {banner,planView,lesson,checkpoint,audit} from './classview.mjs'
 import {estateHTML,startEstate} from './estate.mjs'
 import {yard} from './yard.mjs'
 import {commission,commissionDays,reflections} from './content.mjs'
-import {art} from './art.mjs'
+import {parlorArtwork} from './illustrations.mjs'
 import {audioSettings,createHollyAudio} from './audio.mjs'
 import {startVillage,villageView} from './village.mjs'
 import {catalogView,itemList} from './catalogview.mjs'
 import {fractionTiles,workshopMath} from './missions.mjs'
 import {collection,designOptions,missionWorld,progress} from './progression.mjs'
 import {challengeFor,sidequests} from './sidequests.mjs'
-import {discoveries,firstGift,parlor} from './parlor.mjs'
+import {firstGift,parlor} from './parlor.mjs'
 import {spec,sampleOffer,alternatives,quote,money,sum,read,validURL} from './engine.mjs'
 import {status,check,matches} from './questions.mjs'
 import {overview,fields,keyFor,encode,decode,config,visitRules} from './model.mjs'
@@ -25,7 +25,7 @@ import {certificateView,creditAccount,discoverStory,gazetteView,identityView,pro
 import {decode as decodeWinter,keyFor as winterKeyFor} from '../winter/model.mjs'
 import {button as btn,field,esc,join,table,download,invoice,breakdown,review} from './ui.mjs'
 const main=document.querySelector('main'),header=document.querySelector('header')
-let c,classroom,days,s={},guest=false,discovery='',activeQuest='',villageFocus=0,page='porch',n=1,stage=0,o,current,room,msg='',motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
+let c,classroom,days,s={},guest=false,activeQuest='',villageFocus=0,page='porch',n=1,stage=0,o,current,room,msg='',motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
 const go=(p,label,attrs)=>btn('go:'+p,label,attrs)
 const input=(...args)=>field(s,...args)
 const disabled=d=>c['off'+d.n]==='yes'
@@ -171,7 +171,7 @@ function studentNavigation(){
 function missionPanel(){
  if(page==='interior')return `<section class="mission-strip" aria-label="Current objective"><div><strong>${room.day?'Day '+room.day+' · Building visit':'Building visit'}</strong><p>Walk to the counter or look around.</p></div><div class="actions">${go('house','Home')}</div></section>`
  const inTask=['lesson','gift','day','audit'].includes(page)
- if(inTask)return ''
+ if(inTask||page==='house')return ''
  const checkpoint=page==='checkpoint'||page==='reward'
  const shownTitle=page==='reward'?'Count checked · Tree lit':page==='checkpoint'?'Gift complete · '+o.modules[n-1].title:current.title
  const instruction=checkpoint&&page==='reward'?'Use your count to buy supplies.':current.instruction
@@ -202,7 +202,7 @@ function codeForm(id,label){
  return `<form id="${id}"><label>Private agent code<input id="code" required maxlength="32" autocomplete="off" pattern="[-a-zA-Z0-9_]{3,32}" aria-describedby="code-help"></label><button>${label}</button></form><p id="code-help">Use 3–32 letters, numbers, dashes or underscores. Keep your code private.</p>`
 }
 function porch(){
- return `<section class="arrival"><div class="porch-art">${art()}</div>
+ return `<section class="arrival"><div class="porch-art"><img src="../winter/holly.webp" width="1672" height="941" fetchpriority="high" alt="Snow-covered Holly House, with amber windows and a wreath on its red Victorian door"></div>
  <div class="arrival-copy"><div class="eyebrow">North Pole Commission</div><h1>Holly House</h1>
  <p>A golden light in the snow. Twelve gifts under the tree.</p>
  ${c.closed==='yes'?'<p>The house is closed by your teacher.</p>':`${btn('door','Step inside →','class="arrival-enter"')}
@@ -215,7 +215,7 @@ function beginVisit(){
   const saved=sessionStorage.getItem(draftKey)
   if(saved)s=decode(saved)
  }catch{}
- guest=true;discovery='';navigate(s.commissionIdentity==='yes'||s.firstLight?'house':'identity')
+ guest=true;navigate(s.commissionIdentity==='yes'||s.firstLight?'house':'identity')
 }
 function keepVisit(alias,showFiles=true){
  if(!/^[-a-z0-9_]{3,32}$/i.test(alias))return notice('Enter a valid private code.')
@@ -338,7 +338,7 @@ function render(){
  const onboarding=page==='identity'&&s.commissionIdentity!=='yes'
  header.innerHTML='<a href="../../casa_game.html">← Black Hollow</a>'+(s.alias&&!onboarding?studentNavigation():'')
  if(s.alias){o=overview(s,c);current=missionState(o,s,c)}
- const views={identity:()=>identityView(s,designOptions),profile:()=>profileView(o,s),quarters:()=>quartersView(o,s),certificate:()=>certificateView(o,s),gazette:()=>gazetteView(o,s,c.optionalActivities!=='no'),exchange:exchangePage,interior:interiorView,village:()=>villageView(o,s,c),help:missionHelp,supplies:suppliesView,settings:()=>'<h1>Play settings</h1>'+btn('motion',motion?'Reduce motion':'Enable motion')+audioSettings(s,soundscape.title,soundscape.available)+`<div class="actions">${input('graphics','Graphics quality',['low','medium','high'])}${c.guided==='no'?'<p>Guided directions are off for this class.</p>':btn('guidance',guided()?'Turn off guided directions':'Turn on guided directions')}</div>`+go('village','Return to the village')+go('house','Back to the parlor'),catalog:()=>catalogView(c),collection:()=>collection(o,s,false,c.optionalActivities!=='no'),finale:()=>collection(o,s,true),sidequests:()=>sidequests(s,activeQuest),bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o,guest),checkpoint:()=>checkpoint(o,n)+approvalPanel()+(guest?'<p>Keep this order for next time. '+go('files','Save my visit')+'</p>':'')+missionWorld(o.modules[n-1],s)+btn('visitPlot:'+n,'Visit this project in the village')+go('collection','See my estate')+(c.optionalActivities==='no'?'':`<details><summary>Optional bank game</summary>${offerBank(o,s,c)}</details>`),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:()=>parlor(o,s,c,discovery,current),workshop:dashboard,gift:()=>firstGift(s,c,o.modules[n-1],false),reward:()=>firstGift(s,c,o.modules[n-1],true),welcome:()=>'<div class="banner">'+art(true)+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+go('house','Back to the parlor'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>My Spending</h1>'+assumptions()+breakdown(o),report,
+ const views={identity:()=>identityView(s,designOptions),profile:()=>profileView(o,s),quarters:()=>quartersView(o,s),certificate:()=>certificateView(o,s),gazette:()=>gazetteView(o,s,c.optionalActivities!=='no'),exchange:exchangePage,interior:interiorView,village:()=>villageView(o,s,c),help:missionHelp,supplies:suppliesView,settings:()=>'<h1>Play settings</h1>'+btn('motion',motion?'Reduce motion':'Enable motion')+audioSettings(s,soundscape.title,soundscape.available)+`<div class="actions">${input('graphics','Graphics quality',['low','medium','high'])}${c.guided==='no'?'<p>Guided directions are off for this class.</p>':btn('guidance',guided()?'Turn off guided directions':'Turn on guided directions')}</div>`+go('village','Return to the village')+go('house','Back to the parlor'),catalog:()=>catalogView(c),collection:()=>collection(o,s,false,c.optionalActivities!=='no'),finale:()=>collection(o,s,true),sidequests:()=>sidequests(s,activeQuest),bank:()=>bankPage(o,s,c),course:()=>planView(o,s,c),lesson:()=>lesson(o.modules[n-1],s,c,o,guest),checkpoint:()=>checkpoint(o,n)+approvalPanel()+(guest?'<p>Keep this order for next time. '+go('files','Save my visit')+'</p>':'')+missionWorld(o.modules[n-1],s)+btn('visitPlot:'+n,'Visit this project in the village')+go('collection','See my estate')+(c.optionalActivities==='no'?'':`<details><summary>Optional bank game</summary>${offerBank(o,s,c)}</details>`),audit:()=>audit(o,s,c),yard:()=>yard(o,s),porch,house:()=>parlor(o,s,c,current),workshop:dashboard,gift:()=>firstGift(s,c,o.modules[n-1],false),reward:()=>firstGift(s,c,o.modules[n-1],true),welcome:()=>'<div class="banner">'+parlorArtwork()+'</div><h1>A Christmas Commission</h1><div class="letter">'+esc(commission)+'</div>'+go('house','Back to the parlor'),day:()=>modulePage(o.modules[n-1]),calendar,ledger:()=>'<h1>My Spending</h1>'+assumptions()+breakdown(o),report,
  files:agentFiles}
  main.innerHTML='<p role="alert" id="notice"></p>'+(s.alias&&!onboarding?missionPanel():'')+views[page]()+((['day','calendar','lesson','audit'].includes(page))?'<aside><details><summary>Scratchpad & tools</summary>'+input('scratch','Private working notes','long')+(c.calculator==='no'?'':'<div class="actions"><label>Number<input id="left"></label><label>Operation<select id="op"><option>+</option><option>−</option><option>×</option><option>÷</option></select></label><label>Number<input id="right"></label>'+btn('calc','=')+'<output id="result"></output></div>')+'</details></aside>':'')
  if(page==='exchange')stopExchange=openExchange(o,s,c,save)
@@ -503,13 +503,6 @@ document.onclick=e=>{
   return
  }
  case 'guidance':s.guided=guided()?'no':'yes';save();return render()
- case 'discover':{
-  discovery=discoveries[arg]
-  const story=document.querySelector('.object-story')
-  story.hidden=false;story.textContent=discovery
-  soundscape.effect(arg==='bell'?'bell':arg==='hearth'?'build':'page')
-  return
- }
  case 'gift':return openGift(arg)
  case 'visitPlot':
   villageFocus=Number(arg);return navigate('village')
@@ -654,7 +647,7 @@ document.onclick=e=>{
  case 'export':return download('commission-'+s.alias+'.json',encode(s))
  case 'delete':if(!confirm('Permanently delete this agent file from this browser?'))return
  disconnect();localStorage.removeItem(keyFor(s.alias));s={};return navigate('porch')
- case 'exit':save();disconnect();s={};guest=false;discovery='';return navigate('porch')
+ case 'exit':save();disconnect();s={};guest=false;return navigate('porch')
  case 'sample':case 'samples':{
  const list=[]
  for(const i of d.items)for(const alt of i===d.focus?[false,true]:[false]){
