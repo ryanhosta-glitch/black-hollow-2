@@ -1,5 +1,5 @@
 import {disconnect,queueMarket,openExchange,exchangePage,watchGazette} from '../winter/exchange-panel.mjs'
-import {awardSubtotalShare,snapshot as marketSnapshot} from '../winter/market-work.mjs'
+import {awardSubtotalShare,snapshot as marketSnapshot,subtotalAwarded} from '../winter/market-work.mjs'
 import {ordersLedger,pendingSubtotals} from './order-receipt.mjs'
 import {account,trade,finance,terms} from './bank.mjs'
 import {bankPage,preview,wallet,offerBank} from './bankview.mjs'
@@ -184,9 +184,11 @@ function missionPanel(){
  if(page==='checkpoint')instruction=o.course.ready?'Add all twelve gift orders to find the final Christmas cost.':'Open the next gift when you’re ready.'
  if(page==='audit')instruction='Use the twelve checked gift orders to add up the numbers below.'
  if(lesson&&current.question==='bill'+n)instruction='Add the costs in the order below, then check your gift total.'
+ const topic=page==='interior'?room.title:current.day?current.title:''
+ const rewardText=reward?(subtotalAwarded(s,n)?'Your practice share is in the Winter Exchange portfolio.':'Optional · Check the subtotals to earn one share in the practice Winter Exchange.'):''
  return `<details class="next-step" data-next-step="${esc(key)}" ${minimizedSteps.has(key)?'':'open'}><summary>Next Step</summary>
- <div class="mission-strip" aria-label="Current objective"><div><strong>Your next step</strong><p>${esc(instruction)}</p>
- ${reward?'<p class="next-reward">Optional · Check the subtotals to earn one share in the practice Winter Exchange.</p>':''}</div>
+ <div class="mission-strip" aria-label="Current objective"><div><strong>Your next step</strong>${topic?'<small>'+esc(topic)+'</small>':''}<p>${esc(instruction)}</p>
+ ${rewardText?'<p class="next-reward">'+esc(rewardText)+'</p>':''}</div>
  <div class="actions">${!inPlace&&(guided()||page==='help')?btn('mission','Take Me There'):''}${btn('minimize-step','Minimize')}</div></div></details>`
 }
 function missionHelp(){
