@@ -109,7 +109,7 @@ export function collection(o,s,finale=false,optional=true){
  if(finale&&report)return `<section class="finale"><div class="room-picture lit-tree reward-tree">${art(true)}</div>
  <h1>Christmas at ${esc(name)}</h1><p>The lamps are lit. The band is here. You made all twelve deliveries possible.</p>
  <p class="finale-cost">${money(report.total)} <span>for ${report.rows.reduce((a,r)=>a+r[1],0)} gifts</span></p>
- <div class="actions">${button('go:collection','Skip the celebration')}${button('go:course','View my report')}</div>${estate}</section>`
+ <div class="actions">${button('go:collection','Skip the celebration')}${button('go:course','View my report')}${button('go:certificate','View certificate')}${button('go:village','Visit and photograph my village')}</div>${estate}</section>`
  return `<section class="estate-book"><div class="eyebrow">Estate & collection</div><h1>${esc(name)}</h1>
  <p><strong>${rank}</strong> · ${builds} of 12 projects opened · ${xp} XP <span aria-label="Your chosen outfit">${attire[design(s,'attire')]}</span></p>
  ${report?button('go:finale','Play the Christmas finale'):''}

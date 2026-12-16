@@ -126,6 +126,14 @@ export function createInterior(canvas,plan,s,invalidate){
   box(second,walnut,0,1,0,1.35,2,.65)
   for(let i=0;i<4;i++)for(let j=0;j<3;j++)box(second,i%2?oak:0x95694f,(j-1)*.44,.31+i*.45,.35,.39,.38,.075)
   break
+ case 'quarters':
+  table(show);box(show,cream,0,1.16,.1,.7,.04,.4)
+  box(second,walnut,0,.35,0,1.36,.68,1.85);box(second,cream,0,.72,0,1.25,.11,1.72)
+  box(second,plan.color,0,.8,.28,1.19,.12,1.07);box(second,cream,0,.83,-.52,1,.23,.41)
+  if(plan.equipment?.includes('lantern'))lantern(show,.6,1.36,0)
+  if(plan.equipment?.includes('compass'))round(show,gold,-.4,1.18,0,.35,.08,.35)
+  if(plan.equipment?.includes('press'))round(show,red,0,1.28,-.24,.19,.3,.19)
+  break
  default:table(show);parcel(show,-.55,.08,red);parcel(show,.57,-.11,pine);table(second);break
  }
  const agent=actor(scene,0,0,[0x34665e,red,0x294967,0xd39348][Number(s.coat)]||pine)

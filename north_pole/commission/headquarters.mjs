@@ -66,7 +66,7 @@ export function quartersView(o,s){
  <p>${owned.length?owned.map(item=>item.icon+' '+item.name).join(' · '):'Your desk is ready for your first piece of equipment.'}</p>
  <h2>Equipment locker</h2><ul>${join(equipment,item=>`<li>${esc(item.name)} · ${item.cost} credits
  ${owned.includes(item)?'· In your quarters':count<item.minimum?`· Unlocks after ${item.minimum} approved orders`:button('equipment:'+item.id,'Get '+esc(item.name),balance<item.cost?'disabled':'')}</li>`)}</ul>
- ${button('go:collection','View my village and collectibles')}</section>`
+ <div class="actions">${button('inside:quarters','Enter my quarters')}${button('go:collection','View my village and collectibles')}</div></section>`
 }
 export function certificateView(o,s){
  const {rank,builds}=progress(o,s)

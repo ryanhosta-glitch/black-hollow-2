@@ -146,6 +146,11 @@ function openInterior(id){
 function interiorView(){
  if(room.id==='hall')return roomView(room,'',btn('mission','Buy The Day of Christmas')+go('profile','Agent card')+go('quarters','My quarters')+go('gazette','Department announcements')+((s.commissionClues||'').split(',').includes('0')?btn('inside:records','Unlock the records room'):'')+go('house','Visit the Christmas parlor'))
  if(room.id==='records')return roomView(room,'',go('gazette','Open the story records')+btn('inside:hall','Return to headquarters'))
+ if(room.id==='quarters'){
+  room.title=s.commissionName?s.commissionName+'’s quarters':'Agent Quarters'
+  room.equipment=creditAccount(o,s).owned.map(item=>item.id)
+  return roomView(room,'',go('quarters','Open my equipment locker')+go('profile','Agent card')+btn('inside:hall','Return to headquarters'))
+ }
  if(room.id==='bank')return roomView(room,'',go('bank','Open my play-money account'))
  const m=o.modules[(room.day||current.day||Number(s.last)||1)-1]||o.modules[0]
  room.filed=Boolean(room.day&&(m.done||m.coreDone))
