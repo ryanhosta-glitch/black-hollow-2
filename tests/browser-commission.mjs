@@ -270,23 +270,22 @@ try{
   }
   assert.ok(!(await savedWinter())['signed'+day])
   await activate(page.locator('#pay-order summary'))
-  const cardCode=page.getByLabel('Confirm your private agent code')
-  const pay=page.getByRole('button',{name:/Pay .* with Christmas Card/})
+  const cardCode=page.locator('#card-code')
   if(day===1){
    await page.locator('.christmas-card').evaluate(image=>image.decode())
    const receipt=page.getByRole('region',{name:'Order receipt preview'})
    const lineTotals=await receipt.locator('tbody tr td:last-child').allTextContents()
    const cents=label=>Math.round(Number(label.replace(/[^0-9.]/g,''))*100)
    assert.equal(lineTotals.reduce((total,price)=>total+cents(price),0),m.total)
-   await fillControl(cardCode,'Wrong-Agent')
-   await activate(pay)
+   await cardCode.fill('Wrong-Agent')
+   await cardCode.press('Enter')
    await page.getByText(/code doesn’t match this visit/).waitFor()
    assert.ok(!(await savedWinter()).signed1)
   }
-  await fillControl(cardCode,'winter')
+  await cardCode.fill('winter')
   const unpaid=page.locator('#accept-unpaid')
   if(await unpaid.count())await unpaid.check()
-  await activate(pay)
+  await cardCode.press('Enter')
   assert.equal((await savedWinter())['signed'+day],'yes','Day '+day+' card payment did not file the order')
   await page.getByText(/Gift filed/).waitFor()
   if(day===1){
