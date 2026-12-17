@@ -4,11 +4,15 @@ import { icon, weather, portrait, product } from "./art.mjs";
 import * as E from "./engine.mjs";
 import { scene, esc, time } from "./scene.mjs";
 import { tips, report, csv } from "./assessment.mjs";
+import { deskLayout, deskPager } from "./desk.mjs";
 const M = (cents) => E.money(cents).replace(/\B(?=(\d{3})+\.)/g, ",");
 const { date, goods, staff, rules: R, buildings, qty, net } = E;
 const $ = (id) => document.getElementById(id),
   dialog = document.querySelector("dialog"),
   nav = document.querySelector("nav");
+const desk = deskPager($("panel"), $("desk-pages"));
+const reportDesk = deskPager($("modal"), $("modal-pages"));
+const workspace = document.querySelector("main");
 const key = "blackHollow.ferre.1",
   archive = key + ".archive.";
 let firstVisit = false,
@@ -23,7 +27,9 @@ let firstVisit = false,
   archiveKeys = [],
   timer,
   audio,
-  locked = false;
+  locked = false,
+  shopperIndex = 0,
+  commentIndex = 0;
 try {
   const saved = localStorage.getItem(key);
   firstVisit = saved === null;
@@ -84,7 +90,8 @@ function sound() {
   o.stop(audio.currentTime + 0.24);
 }
 const compactLot = matchMedia("(max-width: 800px)");
-compactLot.addEventListener("change", () => top());
+compactLot.addEventListener("change", top);
+deskLayout.addEventListener("change", top);
 function top() {
   document.body.classList.toggle("still", s.still);
   $("top").innerHTML =
@@ -118,14 +125,15 @@ function top() {
   lens.innerHTML = scene(s, false, compactLot.matches);
   if (!lens.parentNode) {
     const mask = document.createElement("div");
-    mask.style.cssText = "overflow:clip;width:100%;flex:none";
+    mask.className = "camera-frame";
     mask.append(lens);
     viewport.replaceChildren(mask);
   }
   const clock = lens.querySelector(".clock");
   viewport.querySelector(":scope > .clock")?.remove();
   viewport.append(clock);
-  lens.style.transform = "scale(" + lens.firstElementChild.dataset.zoom + ")";
+  const zoom = Number(lens.firstElementChild.dataset.zoom);
+  lens.style.transform = "scale(" + (deskLayout.matches ? Math.min(1.24, zoom) : zoom) + ")";
   viewport.scrollLeft = offset;
   viewport.style.setProperty("--elapsed", -(performance.now() / 1000) + "s");
 }
@@ -444,50 +452,63 @@ function customers() {
     btn("Checkout", "ring", "primary") +
     btn("Recommend", "help") +
     btn("Tend stock", "care") +
-    '</div><div id="live">' +
-    feed() +
-    "</div>"
+    '</div><div id="live"><div class="customer-head"><b>Customer comments</b>' +
+    '<span id="queue-status"></span></div><div id="queue-card"></div>' +
+    '<div class="feed-controls" aria-label="Customers in line">' +
+    '<button type="button" data-feed="shopper:-1">‹ Previous shopper</button>' +
+    '<span id="shopper-position"></span>' +
+    '<button type="button" data-feed="shopper:1">Next shopper ›</button></div>' +
+    '<div class="customer-head"><b>Recent activity</b></div><div id="comments"></div>' +
+    '<div class="feed-controls" aria-label="Farm activity pages">' +
+    '<button type="button" data-feed="comment:-1">‹ Newer</button>' +
+    '<span id="comment-position"></span>' +
+    '<button type="button" data-feed="comment:1">Older ›</button></div></div>'
   );
 }
-function feed() {
-  return (
-    "<b>" +
-    s.queue.length +
-    " waiting · " +
-    M(s.d.sales) +
-    " sales · " +
-    (s.minute < s.next
-      ? "Ready in " + (s.next - s.minute) + " min"
-      : "Ready to help") +
-    "</b>" +
-    grid(
-      s.queue.map((c) =>
-        card(
-          customerPortrait(c.name) +
-            esc(c.name) +
-            " · " +
-            E.groups[c.group] +
-            (c.family ? " × " + c.family : ""),
-          product(c.i) +
-            goods[c.i][0] +
-            " · Budget " +
-            M(c.budget) +
-            "<br>Waiting " +
-            c.wait +
-            " / " +
-            (c.limit + 10 * E.built(s, 3)) +
-            " min " +
-            (c.help ? "✓ Helped" : "") +
-            `<progress aria-label="Time spent waiting" value="${c.wait}" max="${c.limit + 10 * E.built(s, 3)}"></progress>`,
-        ),
-      ),
-    ) +
-    "<p>" +
-    s.team.map((e) => staff[e.i][0] + " · " + e.tasks + " tasks").join(" / ") +
-    "</p>" +
-    s.log.map((line) => "<div class=entry>" + esc(line) + "</div>").join("")
-  );
+const commentsPerPage = 3;
+function refreshCustomers() {
+  if (!$("live")) return;
+  $("queue-status").textContent = s.queue.length + " waiting · " + M(s.d.sales) + " sales · " +
+    (s.minute < s.next ? "Ready in " + (s.next - s.minute) + " min" : "Ready to help");
+  shopperIndex = Math.min(shopperIndex, Math.max(0, s.queue.length - 1));
+  const c = s.queue[shopperIndex];
+  const patience = c ? c.limit + 10 * E.built(s, 3) : 0;
+  $("queue-card").innerHTML = c
+    ? card(customerPortrait(c.name) + esc(c.name) + " · " + E.groups[c.group] +
+        (c.family ? " × " + c.family : ""),
+      '<blockquote>' + product(c.i) + 'I’m looking for ' + esc(goods[c.i][0]) + '.</blockquote>' +
+      '<small>Budget ' + M(c.budget) + ' · Waiting ' + c.wait + ' / ' + patience +
+      ' min' + (c.help ? ' · Helped' : '') + (shopperIndex ? '' : ' · First in line') + '</small>' +
+      '<progress aria-label="Time spent waiting" value="' + c.wait + '" max="' + patience + '"></progress>')
+    : '<p class="empty-feed">No shoppers are waiting right now.</p>';
+  const commentPages = Math.max(1, Math.ceil(s.log.length / commentsPerPage));
+  commentIndex = Math.min(commentIndex, commentPages - 1);
+  const start = commentIndex * commentsPerPage;
+  $("comments").innerHTML = s.log.slice(start, start + commentsPerPage)
+    .map((line) => '<div class="entry">' + esc(line) + '</div>').join("") ||
+    '<p class="empty-feed">Shopper requests and sale updates will appear here.</p>';
+  for (const [name, index, count] of [
+    ["shopper", shopperIndex, s.queue.length], ["comment", commentIndex, commentPages],
+  ]) {
+    const back = document.querySelector('[data-feed="' + name + ':-1"]');
+    const forward = document.querySelector('[data-feed="' + name + ':1"]');
+    back.parentElement.hidden = count <= 1;
+    back.disabled = index === 0;
+    forward.disabled = index + 1 >= count;
+    $(name + "-position").textContent = (index + 1) + " / " + count;
+  }
+  desk.refresh();
 }
+$("panel").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-feed]");
+  if (!button || inTraining) return;
+  const [type, direction] = button.dataset.feed.split(":");
+  if (type === "shopper") shopperIndex += Number(direction);
+  else commentIndex += Number(direction);
+  refreshCustomers();
+  if (button.disabled)
+    button.parentElement.querySelector("button:enabled")?.focus({ preventScroll: true });
+});
 function figures(entries) {
   return (
     '<dl class="figures">' +
@@ -863,12 +884,14 @@ function train(resume = null) {
     (el) => el.open,
   );
   const view = $("scene").scrollLeft;
+  const deskPage = $("panel").scrollTop;
   inTraining = true;
   guide = practice = false;
   coach = showTraining({
     resume,
     first: firstVisit,
     cents,
+    revealDesk: (element, control) => desk.reveal(element, control) || reportDesk.reveal(element, control),
     show(farm, page, modalName) {
       s = farm;
       s.still = previous.s.still;
@@ -890,6 +913,7 @@ function train(resume = null) {
         .querySelectorAll("details")
         .forEach((el, i) => (el.open = opened[i]));
       $("scene").scrollLeft = view;
+      $("panel").scrollTop = deskPage;
     },
   });
 }
@@ -898,6 +922,7 @@ function render() {
     clearInterval(timer);
     timer = null;
   }
+  workspace.dataset.phase = s.phase;
   top();
   const tabs =
     s.phase === "plan"
@@ -927,11 +952,17 @@ function render() {
   if (hints[tab] && !s.seen.includes(tab)) s.seen.push(tab);
   notice = "";
   const next = steps[steps.indexOf(tab) + 1];
-  $("panel").dataset.page = tab;
+  const panel = $("panel");
+  const samePage = panel.dataset.page === tab && !inTraining;
+  const panelOffset = panel.scrollTop;
+  panel.dataset.page = tab;
   $("panel").innerHTML =
     (guide && steps.includes(tab) && next
       ? "<p>" + btn("Next · " + next + " →", "tab:" + next, "primary") + "</p>"
       : "") + pages[tab]();
+  panel.scrollTop = samePage ? panelOffset : 0;
+  refreshCustomers();
+  desk.refresh();
   save();
   if (inTraining) $("status").textContent = "";
   if (!inTraining && s.phase === "live" && !timer)
@@ -945,19 +976,21 @@ function run() {
     sound();
     tab = "";
     render();
-    nav.scrollIntoView({ block: "nearest" });
+    if (!deskLayout.matches) nav.scrollIntoView({ block: "nearest" });
     return;
   }
   save();
   if (performance.now() - last > 400 || s.minute % 30 === 0) {
     last = performance.now();
     top();
-    if ($("live")) $("live").innerHTML = feed();
+    refreshCustomers();
   }
 }
 function modal(html) {
   $("modal").innerHTML = html;
   if (!dialog.open) dialog.showModal();
+  $("modal").scrollTop = 0;
+  reportDesk.refresh();
 }
 function files() {
   try {
@@ -1024,6 +1057,8 @@ function book() {
       item.hidden = !item.textContent
         .toLowerCase()
         .includes(val("search").toLowerCase());
+    $("modal").scrollTop = 0;
+    reportDesk.refresh();
   };
 }
 $("dismiss").onclick = () => {
@@ -1185,6 +1220,7 @@ document.addEventListener("click", (e) => {
         speed: [1, 3, 12][$("speed").selectedIndex],
       });
       E.open(s);
+      shopperIndex = commentIndex = 0;
       guide = false;
       break;
     }
@@ -1195,7 +1231,7 @@ document.addEventListener("click", (e) => {
       if (inTraining) break;
       save();
       top();
-      $("live").innerHTML = feed();
+      refreshCustomers();
       return;
     case "resolve":
       E.resolve(s, i);
@@ -1246,10 +1282,12 @@ document.addEventListener("click", (e) => {
     if (replacement && !replacement.disabled)
       replacement.focus({ preventScroll: true });
   }
-  if (a === "open" && s.phase === "live")
-    $("scene").scrollIntoView({ block: "start" });
-  else if (["tab", "advance", "guide", "audit"].includes(a))
-    nav.scrollIntoView({ block: "nearest" });
+  if (!deskLayout.matches) {
+    if (a === "open" && s.phase === "live")
+      $("scene").scrollIntoView({ block: "start" });
+    else if (["tab", "advance", "guide", "audit"].includes(a))
+      nav.scrollIntoView({ block: "nearest" });
+  }
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.id === "answer") {

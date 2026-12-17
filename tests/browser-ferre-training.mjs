@@ -23,7 +23,7 @@ try {
   const screenshot = (name) =>
     page.screenshot({ path: "/tmp/day0-" + name + ".png", fullPage: false });
   const width = Number(process.env.FARM_WIDTH || 1280);
-  await page.setViewportSize({ width, height: width < 700 ? 700 : 850 });
+  await page.setViewportSize({ width, height: Number(process.env.FARM_HEIGHT || (width < 700 ? 700 : 850)) });
   await page.goto(url);
   await page.waitForSelector("#training h2");
   await page.evaluate(() => document.fonts.ready);
@@ -119,6 +119,10 @@ try {
       await page.evaluate(() => document.body.scrollWidth <= innerWidth),
       step.title,
     );
+    if (width >= 781)
+      assert(await page.evaluate(() =>
+        window.scrollY === 0 && document.documentElement.scrollHeight <= innerHeight
+      ), step.title);
     await button.click();
   }
   const first = JSON.parse(await saved());

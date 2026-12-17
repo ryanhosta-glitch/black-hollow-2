@@ -8,6 +8,8 @@ Choose **Skip training** at any point or finish all seven lessons. Day 1 begins 
 
 Select **Save & reports → Practice day** for a free-play trial without the step-by-step instructions. Practice uses a separate temporary farm. Exit practice or finish its math check to return.
 
+On a Chromebook, shopper requests and checkout controls are on the left and the live farm is on the right. Use **Previous** and **Next** at the bottom of the desk or a report when it has more than one page.
+
 1. Check the forecast and Gazette. **Guide me through today** walks you through the morning. Farm cash buys supplies. Your earnings belong to you.
 2. Order a few trees. Multiply the price in cents by the quantity. For example, three trees at $28.50 cost 3 × 2,850 cents, or $85.50.
 3. Hire a cashier or plan to press **Checkout** yourself. Check shift hours. A booth improves checkout. It is optional. The cart unlocks cocoa and a completed greenhouse unlocks Norfolk pines.

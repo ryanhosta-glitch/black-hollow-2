@@ -1033,17 +1033,6 @@ th {
   min-width: 100px;
   padding-inline: 5px;
 }
-#live > b {
-  display: block;
-  font-size: 18px;
-  letter-spacing: -0.02em;
-}
-#live .grid:empty {
-  display: none;
-}
-#live p {
-  margin: 12px 0;
-}
 #live .entry {
   background: #fffc;
   border-left: 3px solid #89b5a9;
@@ -1120,10 +1109,6 @@ th {
 #scene {
   scroll-margin-top: 8px;
 }
-#live .product {
-  width: 42px;
-  height: 42px;
-}
 @media (max-width: 800px) {
   #scene .clock {
     font-size: 11px;
@@ -1173,4 +1158,324 @@ th {
 .transaction-ledger th[scope="row"] {
   text-align: left;
   font-weight: normal;
+}
+
+.camera-frame {
+  overflow: clip;
+  width: 100%;
+  flex: none;
+}
+.customer-head,
+.feed-controls,
+.page-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.customer-head {
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+#queue-status,
+.feed-controls span,
+.page-controls span {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.feed-controls,
+.page-controls {
+  margin-top: 8px;
+}
+.feed-controls[hidden],
+.page-controls[hidden] {
+  display: none;
+}
+.feed-controls button,
+.page-controls button {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+#queue-card .card {
+  padding: 10px 13px;
+}
+#queue-card .card h3 {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+#queue-card blockquote {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-weight: 650;
+}
+#queue-card .product,
+#queue-card .portrait {
+  width: 27px;
+  height: 27px;
+  margin-right: 4px;
+}
+#live progress {
+  height: 6px;
+  margin-top: 4px;
+}
+#live .entry,
+#live .empty-feed {
+  padding: 5px 9px;
+  line-height: 1.3;
+  margin: 0;
+}
+#live .customer-head:not(:first-child) {
+  margin-top: 11px;
+}
+
+@media screen and (min-width: 781px) and (min-height: 460px) {
+  html, body {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  body {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  header {
+    padding: 5px 2%;
+    gap: 9px;
+    flex-wrap: nowrap;
+  }
+  header a {
+    font-size: 18px;
+  }
+  header a svg {
+    width: 29px;
+    height: 29px;
+  }
+  header strong {
+    display: none;
+  }
+  header button {
+    padding: 5px 6px;
+    font-size: 13px;
+  }
+  main {
+    grid-row: 2;
+    width: min(1540px, 97%);
+    margin: 0 auto;
+    padding: 8px 0 10px;
+    min-height: 0;
+    display: grid;
+    gap: 7px 13px;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas: "heading heading" "tabs tabs" "message message" "desk action";
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  main[data-phase="live"],
+  main[data-phase="event"],
+  main[data-phase="closing"] {
+    grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
+  }
+  #top {
+    grid-area: heading;
+  }
+  #top .split {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+  #top h1 {
+    font-size: clamp(22px, 3vw, 38px);
+  }
+  #top .label {
+    margin-bottom: 0;
+    font-size: 10px;
+  }
+  .stats {
+    width: auto;
+    padding: 5px 0;
+  }
+  .stats > div {
+    display: block;
+    white-space: nowrap;
+    padding: 0 clamp(7px, 1.2vw, 18px);
+  }
+  .stats i {
+    display: none;
+  }
+  .stats b {
+    display: block;
+    font-size: 18px;
+  }
+  .stats small {
+    font-size: 12px;
+  }
+  nav {
+    grid-area: tabs;
+    margin: 0;
+    padding: 3px;
+    gap: 3px;
+    grid-template-columns: none;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+  }
+  nav button,
+  nav button:only-child {
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+  #status {
+    grid-area: message;
+  }
+  #status:not(:empty) {
+    padding: 4px 8px;
+    margin: 0;
+    border-radius: 7px;
+  }
+  #desk {
+    grid-area: desk;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 0;
+    min-width: 0;
+  }
+  #panel, #modal {
+    overflow: hidden;
+    min-height: 0;
+    min-width: 0;
+    overscroll-behavior: contain;
+    scroll-behavior: auto;
+    padding: 4px;
+  }
+  #scene {
+    grid-area: action;
+    margin: 0;
+    min-height: 0;
+    min-width: 0;
+    display: block;
+    background: linear-gradient(#bad8e1, #e0edf0 60%, #bdcfdb);
+  }
+  #scene :is(.camera-frame, .camera, .panorama) {
+    height: 100%;
+    width: 100%;
+  }
+  #scene .clock {
+    top: 8px;
+    left: 8px;
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  #scene .clock span {
+    font-size: 12px;
+  }
+  #scene .clock .weather {
+    width: 18px;
+    height: 18px;
+  }
+  #training:not([hidden]) {
+    grid-row: 3;
+    position: static;
+    width: min(1050px, 97%);
+    transform: none;
+    margin: 0 auto 6px;
+  }
+  .coach-body {
+    padding: 6px 12px;
+  }
+  .coach-body .portrait {
+    width: 36px;
+    height: 36px;
+  }
+  .coach-copy h2 {
+    font-size: 17px;
+  }
+  .coach-copy p,
+  .coach-copy strong {
+    font-size: 13px;
+  }
+  .lesson-progress {
+    padding: 4px 10px;
+  }
+  main .grid, main .briefing {
+    gap: 9px;
+    margin: 8px 0;
+  }
+  main .card, main details {
+    padding: 10px 12px;
+  }
+  main h2 {
+    font-size: 23px;
+  }
+  main h3 {
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+  main p {
+    margin-bottom: 8px;
+  }
+  [data-page="Design"] .card {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 4px 8px;
+  }
+  [data-page="Design"] .card > :is(h3, p, button) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  [data-page="Design"] :is(input, select) {
+    width: 100%;
+  }
+  #panel label {
+    margin-bottom: 5px;
+  }
+  #panel :is(button, input, select) {
+    padding-block: 5px;
+  }
+  .figures {
+    grid-template-columns: repeat(auto-fit, minmax(min(115px, 100%), 1fr));
+    gap: 5px;
+  }
+  .figures > div {
+    padding: 5px 8px;
+  }
+  .figures :is(dt, dd) {
+    font-size: 13px;
+  }
+  .transaction-ledger :is(td, th) {
+    white-space: normal;
+    padding: 4px;
+    font-size: 12px;
+  }
+  [data-page="Customers"] .row {
+    gap: 5px;
+    padding: 6px;
+  }
+  [data-page="Customers"] .row button {
+    min-width: 0;
+  }
+  #live {
+    margin-top: 7px;
+  }
+  #live .customer-head:not(:first-child) {
+    margin-top: 7px;
+  }
+  #live .feed-controls {
+    margin-top: 4px;
+  }
+  dialog[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: min(86dvh, 680px);
+    padding: 10px 16px;
+    overflow: hidden;
+  }
+  dialog[open]:has(#training) {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  #dismiss {
+    justify-self: end;
+    margin: 0;
+  }
 }

@@ -32,11 +32,15 @@
       <div id="scene"></div>
       <div role="status" id="status"></div>
       <nav aria-label="Farm activities"></nav>
-      <section id="panel"></section>
+      <div id="desk">
+        <section id="panel" aria-label="Farm desk"></section>
+        <div class="page-controls" id="desk-pages" aria-label="Farm desk pages" hidden></div>
+      </div>
     </main>
     <dialog>
       <button id="dismiss">Close ×</button>
       <div id="modal"></div>
+      <div class="page-controls" id="modal-pages" aria-label="Report pages" hidden></div>
     </dialog>
     <input hidden type="file" accept=".json" id="file" />
     <script type="module" src="farm.mjs"></script>

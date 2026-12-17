@@ -479,7 +479,7 @@ function validation(step, f, cents) {
         return ["answer", step.hint];
   }
 }
-export function showTraining({ resume, first, show, leave, cents }) {
+export function showTraining({ resume, first, show, leave, cents, revealDesk }) {
   const root = byId("training"),
     dialog = document.querySelector("dialog");
   const oldScroll = window.scrollY,
@@ -524,6 +524,7 @@ export function showTraining({ resume, first, show, leave, cents }) {
     window.scrollTo(0, first ? 0 : oldScroll);
   }
   function reveal(el) {
+    if (revealDesk(el)) return;
     if (dialog.open) {
       dialog.scrollTop = 0;
       return;
@@ -593,6 +594,8 @@ export function showTraining({ resume, first, show, leave, cents }) {
     const focus = fields[0] || target;
     focus.focus({ preventScroll: true });
     if (focus.tagName === "INPUT" && focus.type === "number") focus.select();
+    if (revealDesk(fields[0] || (step.action ? target : area), step.action ? target : area))
+      return;
     const visibleHeight = innerHeight - root.offsetHeight;
     // Keep the question, rounding rule and answer controls together above the coach.
     if (
