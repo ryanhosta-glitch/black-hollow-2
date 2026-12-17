@@ -12,7 +12,7 @@ Select **Save & reports → Practice day** for a free-play trial without the ste
 2. Order a few trees. Multiply the price in cents by the quantity. For example, three trees at $28.50 cost 3 × 2,850 cents, or $85.50.
 3. Hire a cashier or plan to press **Checkout** yourself. Check shift hours. A booth improves checkout. It is optional. The cart unlocks cocoa and a completed greenhouse unlocks Norfolk pines.
 4. Choose hours, speed and prices. Once open, follow the queue. Recommend a product, help at checkout or tend the stock. A manager action takes five game minutes. Change prices to help shoppers on a budget.
-5. Review the day's results and optional worker bonuses. Fix every math problem to advance. A mistake never changes the real bill.
+5. Review the day’s results and optional worker bonuses. Start the math check for a rotating assignment from the day’s records. The farm settles town tax and commission before you answer. Correct any outstanding order math and the closing assignment to advance.
 6. Use **Save & reports → Download JSON** before changing devices. On your next device, use **Import JSON**. Open only one farm tab at a time. Use **Black Hollow** to return to town.
 
 ## Teacher and setup guide
@@ -23,7 +23,7 @@ Import [empty-lot.json](empty-lot.json) for a repeatable starting market or [ope
 
 For example, $10 in sales gives $0.625 in town tax, which rounds to $0.63. Take $0.63 from the $10.63 collected and $10 remains. The manager earns $0.50 commission, leaving $9.50 before other costs.
 
-Use **Math report** for skill and first-attempt scores, split at day 15. Print from the report. **Teacher CSV** includes the problem, expected and first values in cents, attempts and completion. Use the game ledger separately to discuss cash, inventory and profit. Ask why spending $100 on trees changes cash immediately and changes profit later. Reports and saves are local learning aids, editable by anyone with device access.
+Use **Math report** for skill and first-attempt scores, split at day 15. Print from the report. **Teacher CSV** includes the problem, expected and first values, attempts and completion. Monetary answers use cents and inventory answers have their own item-count columns. Use the game ledger separately to discuss cash, inventory and profit. Ask why spending $100 on trees changes cash immediately and changes profit later. Reports and saves are local learning aids, editable by anyone with device access.
 
 ### Day 0 for teachers
 
@@ -44,7 +44,7 @@ The existing production entry is casa_game.html. The separate module follows the
 |3 · §3|engine.mjs, farm.mjs. Building placement, construction, seven workers, paid shifts and experience|Construction, resignation and overtime tests. Fixed applicant list.|
 |4 · §2–4|engine.mjs, farm.mjs. Audience ads, visitors, budgets, repeat business, queues, reputation and pricing|Trading and live price tests. Family decisions use one shared budget.|
 |5 · §3,4,6|scene.mjs, farm.css, farm.mjs. Side view, changing sky, design, three emergency actions|Storm pause and browser checks. Stylized SVG and emoji. One emergency scenario.|
-|6 · §5|assessment.mjs, engine.mjs, farm.mjs. Orders, seven closing calculations, correction history, handbook|Incorrect purchase, evening correction and CSV checks. Worked hints reveal answers.|
+|6 · §5|assessment.mjs, engine.mjs, farm.mjs. Orders, rotating closing assignments, correction history, handbook|Incorrect purchase, evening correction and CSV checks. Worked hints reveal answers.|
 |7 · §4,6|engine.mjs, farm.mjs. Pay, bonus, prevention, takeover, final settlement, letter, reflection and certificate|Recovery, profit share, wind protection and season tests. Challenge format is a sales goal.|
 |8 · §5,6|farm.css, farm.mjs. Guided navigation, motion control, quiet default and isolated practice|Practice exit and desktop screen review. Student and assistive technology trials pending.|
 |9 · §6|engine.mjs, farm.mjs, assessment.mjs. Schema validation, local archives, JSON, print and CSV|Example import, malformed save, browser round trip and archive export. No cloud sync.|
@@ -57,7 +57,9 @@ Confirmed start is $5,000 and November 25 to December 25. Base pay is $100 plus 
 Other tuning is provisional. Edit rules, goods, staff and buildings in engine.mjs. Forecast, traffic, care, shifts and demand coefficients are in morning, arrive, tick, close and advance. Keep the same tuning when resuming a saved season.
 
 - Planning and audit have no timers. The normal clock runs four simulated minutes per second. Faster modes multiply this by 3 or 12. Default shift is 9 am to 5 pm.
-- Cents round half up on nonnegative charges. Fictional 6.25% town sales tax is collected on top of daily sales. Round to the nearest cent, with half a cent rounded up. At the math check the drawer includes that tax, and base pay and earlier rewards have already been paid. Calculate the tax, subtract it from the drawer, calculate the 5% commission on pretax sales and subtract it from farm cash. Each correct subtraction moves the money once. Tax goes to town, commission goes to the manager. In-progress audits saved before this change finish under their original rules. The business pays compensation. Audit answers use the ledger before evening accuracy rewards, spoilage, recovery and final profit share. Reports show final settlement.
+- Town tax is 6.25% of daily pretax sales. The ledger adds each sale’s change to the rounded daily tax reserve and shows it separately from spendable farm cash. At closing, the farm sends the reserve to town and credits the manager with 5% of pretax sales. The amounts round to the nearest cent, with half a cent rounded up.
+- In the season, closing rotates through sales, inventory, regular wages, town tax, commission, profit and cash reconciliation. The final day checks sales, profit and cash. Earlier orders that need correction still appear first. Day 0 demonstrates each payment step on its practice farm. Older saves already in a math check finish their original payment sequence.
+- Open **Transactions** under the closing results, in the math check ledger, or in a completed day’s report. Each entry shows the game time, cash change, farm cash, tax held and stock value. Older days retain their summaries. A day resumed from an older save starts recording at its imported balance. Closing questions use the books before evening accuracy rewards, spoilage, recovery and final profit share. The completed day’s ledger includes those entries.
 - Construction stays at cost until disposal. Purchases become expenses through sale or disposal. Liquidation recovers 50% of construction and 55% of durable and healthy living inventory at cost. The rest is written off. New recovery funds restore at least $3,000 before takeover wages. Grants are financing and excluded from profit.
 - Marginal profit share uses 5%, 10%, 15%, 20% and 25% at $0, $2,500, $5,000, $10,000 and $20,000 of pre-share profit. First-try math pays $1, capped at nine order rewards daily. Donations require healthy overnight trees and ten earlier cut-tree sales for one award. Ad copy has no effect.
 - Check demand, price and wage balance, product sizes, employee effectiveness, special quantities, ad reach, three-day bonus duration, overtime acceptance and reward sizes with a class before release. Validate 3–5 minutes per complete day and reading load with fifth graders.

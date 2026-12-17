@@ -1160,3 +1160,17 @@ th {
   transform-origin: 50% 100%;
   transition: transform 0.85s cubic-bezier(0.22, 0.7, 0.25, 1);
 }
+
+.transaction-ledger {
+  overflow-x: auto;
+}
+
+.transaction-ledger th,
+.transaction-ledger td {
+  white-space: nowrap;
+}
+
+.transaction-ledger th[scope="row"] {
+  text-align: left;
+  font-weight: normal;
+}

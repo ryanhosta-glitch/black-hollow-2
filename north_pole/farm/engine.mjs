@@ -136,6 +136,24 @@ export function share(profit) {
   }
   return total;
 }
+function newLedger(s, resumed = false) {
+  return {
+    cash: s.cash,
+    stock: goods.map((_, i) =>
+      sum(s.lots.filter((lot) => lot.i === i).map((lot) => lot.n)),
+    ),
+    inventoryValue: stock(s),
+    tax: resumed && ["live", "event", "closing", "evening"].includes(s.phase)
+      ? pct(s.d.sales, rules.tax)
+      : 0,
+    minute: s.minute,
+    resumed,
+    rows: [],
+  };
+}
+function record(s, kind, label, cash = 0, details = {}) {
+  s.d.ledger?.rows.push({ minute: s.minute, kind, label, cash, ...details });
+}
 function morning(s) {
   s.phase = "plan";
   s.queue = [];
@@ -177,6 +195,7 @@ function morning(s) {
     rewards: [],
     leads: 0,
     conversions: 0,
+    ledger: newLedger(s),
   };
   s.team.forEach((e) => {
     e.tasks = 0;
@@ -193,10 +212,11 @@ function note(s, msg) {
   s.log.unshift(msg);
   s.log.length = Math.min(16, s.log.length);
 }
-function expense(s, label, v) {
+function expense(s, label, v, kind = "expense") {
   s.cash -= v;
   s.d.expenses += v;
   s.d.fees.push({ label, v });
+  if (v) record(s, kind, label, -v);
 }
 function award(s, name, v = rules.award) {
   if (s.awards.includes(name)) return;
@@ -215,6 +235,7 @@ export function build(s, i) {
     return;
   s.cash -= b[1];
   s.d.capital += b[1];
+  record(s, "construction", b[0], -b[1]);
   s.sites.push({ i, left: b[2] });
 }
 export function hire(s, i) {
@@ -245,18 +266,20 @@ export function answerMath(s, p, a) {
   if (s.phase === "audit" && p !== s.math.find((item) => !item.ok)) return;
   p.answers.push(a);
   p.ok = a === p.value;
-  if (p.ok && s.phase === "audit" && s.d.settlement) {
+  if (p.ok && s.phase === "audit" && s.d.settlement && !s.d.settlement.automatic) {
     const d = s.d,
       flow = d.settlement;
     if (p.skill === "Pay sales tax" && !flow.taxPaid) {
       s.cash -= d.tax;
       flow.taxPaid = true;
+      if (d.tax) record(s, "tax", "Town tax paid", -d.tax, { tax: -d.tax });
     }
     if (p.skill === "Pay commission" && !flow.commissionPaid) {
       s.cash -= flow.commission;
       s.pay += flow.commission;
       d.salary += flow.commission;
       flow.commissionPaid = true;
+      if (flow.commission) record(s, "commission", "Manager commission", -flow.commission);
     }
   }
   if (
@@ -290,6 +313,9 @@ export function order(s, i, n, a) {
   s.cash -= v;
   s.d.orders += v;
   s.lots.push({ i, n, cost, age: 0, wear: 0 });
+  record(s, "order", "Delivery · " + goods[i][0], -v, {
+    product: i, units: n, inventory: v,
+  });
   const p = problem(s, "Multiplication", n + " × " + money(cost), v, a);
   if (i === 8 && s.forecast[1] === 3) s.lots.at(-1).prepared = s.day + 1;
   return p.ok
@@ -304,6 +330,9 @@ export function removeLot(s, k, donate = false) {
     s.donated += l.n;
   } else if (["durable", "food"].includes(goods[l.i][4])) return;
   s.d.cogs += l.n * l.cost;
+  record(s, "inventory", (donate ? "Donation · " : "Compost · ") + goods[l.i][0], 0, {
+    product: l.i, units: -l.n, inventory: -l.n * l.cost,
+  });
   s.lots.splice(k, 1);
 }
 export function open(s) {
@@ -422,7 +451,12 @@ function serve(s, clerk = 7) {
   if (s.mess) s.mess = s.mess.filter((m) => m.i !== c.i);
   s.lots = s.lots.filter((x) => x.n);
   d.cogs += l.cost;
+  const tax = pct(d.sales + price, rules.tax) - pct(d.sales, rules.tax);
   d.sales += price;
+  record(s, "sale", "Sale · " + goods[c.i][0], price, {
+    product: c.i, units: -1, inventory: -l.cost,
+  });
+  if (tax) record(s, "tax", "Town tax collected", 0, { tax });
   s.cash += price;
   d.units[c.i]++;
   d.amount[c.i] += price;
@@ -601,7 +635,7 @@ export function close(s, offer) {
     }
     const v = round((rate * (minutes + extra * 1.5)) / 60);
     d.wages.push({ name, minutes, extra, v, tasks: e.tasks });
-    expense(s, name, v);
+    expense(s, "Wages · " + name, v, "wages");
     if (minutes) s.people[e.i].xp++;
     e.bad = minutes > 540 || minutes === 0 ? e.bad + 1 : 0;
     if (e.boost) e.boost--;
@@ -630,7 +664,7 @@ export function close(s, offer) {
 }
 export function bonus(s, e) {
   if (s.phase !== "evening" || e.paid || s.cash < rules.bonus) return;
-  expense(s, "Bonus", rules.bonus);
+  expense(s, "Bonus · " + staff[e.i][0], rules.bonus, "wages");
   e.paid = true;
   e.bad = 0;
   if (random(s) < 0.8) e.boost = 3;
@@ -649,10 +683,21 @@ function liquidate(s) {
   s.d.other += v;
   s.d.cogs += stock(s) + assets(s);
   s.cash += v;
+  if (s.sites.length)
+    record(s, "construction", "Building resale", pct(assets(s), rules.buildingSale));
+  for (const lot of s.lots) {
+    const type = goods[lot.i][4];
+    const proceeds = type === "durable" || (type === "living" && grade(lot) < 2)
+      ? pct(lot.n * lot.cost, rules.salvage)
+      : 0;
+    record(s, "inventory", "Season or recovery clearance · " + goods[lot.i][0], proceeds, {
+      product: lot.i, units: -lot.n, inventory: -lot.n * lot.cost,
+    });
+  }
   s.lots = [];
   s.sites = [];
 }
-export function audit(s) {
+export function audit(s, { guided = false } = {}) {
   if (s.phase !== "evening") return;
   const d = s.d;
   if (
@@ -680,14 +725,31 @@ export function audit(s) {
     };
     liquidate(s);
   }
-  // Move the day's collected tax into the closing drawer only at audit.
-  // This keeps tax out of spendable funds while shopping and awarding bonuses.
   d.tax = pct(d.sales, rules.tax);
   const commission = pct(d.sales, rules.commission);
   const fixedPay = rules.base + sum(d.rewards.map((r) => r.v));
   d.salary = fixedPay;
   s.pay += fixedPay;
-  s.cash += d.tax - fixedPay;
+  s.cash -= fixedPay;
+  record(s, "manager", "Manager base pay", -rules.base);
+  for (const reward of d.rewards)
+    record(s, "manager", "Manager reward · " + reward.name, -reward.v);
+  if (!guided) {
+    // The drawer's tax reserve never becomes spendable farm cash.
+    d.settlement = { automatic: true, commission, taxPaid: true, commissionPaid: true };
+    if (d.tax) record(s, "tax", "Town tax paid", 0, { tax: -d.tax });
+    s.cash -= commission;
+    s.pay += commission;
+    d.salary += commission;
+    if (commission) record(s, "commission", "Manager commission", -commission);
+    assignClosing(s);
+    s.phase = "audit";
+    return;
+  }
+
+  // Day 0 practises the two transfers using its isolated scripted drawer.
+  s.cash += d.tax;
+  record(s, "tax", "Move reserve into training drawer", d.tax);
   d.settlement = { commission, taxPaid: false, commissionPaid: false };
   const afterTax = s.cash - d.tax;
   const finalCash = afterTax - commission;
@@ -730,6 +792,45 @@ export function audit(s) {
   );
   s.phase = "audit";
 }
+function assignClosing(s) {
+  const d = s.d;
+  const sales = () => problem(s, "Addition",
+    d.amount.filter(Boolean).map(money).join(" + ") || "$0 + $0", d.sales);
+  const inventory = () => {
+    const ledger = d.ledger;
+    const movements = goods.map((_, i) => ledger?.rows.filter((row) => row.product === i) ?? []);
+    const i = movements.reduce((best, rows, k) =>
+      rows.length > movements[best].length ? k : best, 0);
+    const opening = ledger?.stock[i] ?? 0;
+    const received = sum(movements[i].map((row) => Math.max(row.units, 0)));
+    const removed = sum(movements[i].map((row) => Math.max(-row.units, 0)));
+    problem(s, "Inventory reconciliation",
+      goods[i][0] + " · " + opening + " counted + " + received + " received − " + removed + " removed",
+      (opening + received - removed) * 100);
+  };
+  const wages = () => {
+    const worked = d.wages.find((w) => w.minutes);
+    const rate = staff.find(([name]) => name === worked?.name)?.[2] ?? 0;
+    const minutes = worked?.minutes ?? 0;
+    problem(s, "Employee wages", (worked ? worked.name + " · " : "No employee worked · ") +
+      minutes + " minutes × " + money(rate) + " per hour ÷ 60", round((rate * minutes) / 60));
+  };
+  const tax = () => problem(s, "Sales tax", rules.tax + "% of " + money(d.sales), d.tax);
+  const commission = () => problem(s, "Commission",
+    rules.commission + "% of " + money(d.sales), d.settlement.commission);
+  const profit = () => problem(s, "Subtraction",
+    money(d.sales + d.other) + " − " + money(d.cogs + d.expenses + d.salary), net(d));
+  const reconcile = () => problem(s, "Reconciliation",
+    money(d.opening) + " + " + money(d.sales + d.other) + " − " +
+      money(d.orders + d.capital + d.expenses + d.salary), s.cash);
+  if (s.day === 31) {
+    sales();
+    profit();
+    reconcile();
+  } else {
+    [sales, inventory, wages, tax, commission, profit, reconcile][(s.day - 1) % 7]();
+  }
+}
 export function advance(s) {
   if (s.phase !== "audit" || s.math.some((p) => !p.ok)) return;
   const d = s.d;
@@ -741,6 +842,7 @@ export function advance(s) {
   s.cash -= extra;
   s.pay += extra;
   d.salary += extra;
+  if (extra) record(s, "manager", "Closing math rewards", -extra);
   d.closing = s.cash;
   s.history.push(d);
   if (s.day < 31 && s.cash < 0) {
@@ -752,6 +854,8 @@ export function advance(s) {
       morning(s);
       const grant = i === 0 ? Math.max(0, rules.recovery - s.cash) : 0;
       s.cash += grant - rules.base;
+      if (grant) record(s, "recovery", "Recovery funds", grant);
+      record(s, "manager", "Manager base pay", -rules.base);
       s.pay += rules.base;
       Object.assign(s.d, {
         takeover: true,
@@ -768,6 +872,7 @@ export function advance(s) {
     s.cash -= s.share;
     s.pay += s.share;
     s.d.salary += s.share;
+    if (s.share) record(s, "manager", "Season profit share", -s.share);
     s.d.closing = s.cash;
     s.phase = "done";
     return;
@@ -787,6 +892,9 @@ export function advance(s) {
   s.lots = s.lots.filter((l) => {
     if (l.i === 8 && grade(l) === 4) {
       s.d.cogs += l.cost * l.n;
+      record(s, "inventory", "Spoilage · " + goods[l.i][0], 0, {
+        product: l.i, units: -l.n, inventory: -l.cost * l.n,
+      });
       return false;
     }
     return true;
@@ -1017,8 +1125,7 @@ export function restore(raw) {
         d.lost &&
         typeof d.lost === "object",
     );
-    // Older saves already paid both amounts at the start of their audit.
-    // Finish those audits unchanged. New saves record each payment explicitly.
+    // Keep the saved transfer sequence for an in-progress older audit.
     const flow = d.settlement;
     if (flow !== undefined) {
       check(
@@ -1029,7 +1136,8 @@ export function restore(raw) {
           typeof flow.taxPaid === "boolean" &&
           typeof flow.commissionPaid === "boolean",
       );
-      if (i < s.history.length || s.phase === "done")
+      check(flow.automatic === undefined || flow.automatic === true);
+      if (flow.automatic || i < s.history.length || s.phase === "done")
         check(flow.taxPaid && flow.commissionPaid);
       else {
         check(s.phase === "audit");
@@ -1085,6 +1193,33 @@ export function restore(raw) {
         (i === s.history.length ? s.cash : d.closing),
     );
     check(d.opening === (d.day === 1 ? 500000 : s.history[d.day - 2].closing));
+    const ledger = d.ledger;
+    if (ledger !== undefined) {
+      check(
+        ledger && int(ledger.cash, -1e10) && int(ledger.minute, 0, 1620) &&
+        vector(ledger.stock, goods.length, 200) && int(ledger.inventoryValue) &&
+        int(ledger.tax) && typeof ledger.resumed === "boolean" &&
+        list(ledger.rows, 4000, (r) =>
+          r && int(r.minute, 0, 1620) && str(r.kind) && str(r.label) &&
+          int(r.cash, -1e10) && (r.tax === undefined || int(r.tax, -1e10)) &&
+          (r.product === undefined
+            ? r.units === undefined && r.inventory === undefined
+            : int(r.product, 0, goods.length - 1) && int(r.units, -200, 200) &&
+              int(r.inventory, -1e10))
+        ),
+      );
+      const current = i === s.history.length;
+      check(ledger.cash + sum(ledger.rows.map((r) => r.cash)) === (current ? s.cash : d.closing));
+      if (current) {
+        check(ledger.inventoryValue + sum(ledger.rows.map((r) => r.inventory ?? 0)) === stock(s));
+        for (const [product, opening] of ledger.stock.entries()) {
+          const movement = sum(ledger.rows.filter((r) => r.product === product).map((r) => r.units));
+          check(opening + movement === sum(s.lots.filter((lot) => lot.i === product).map((lot) => lot.n)));
+        }
+      }
+      check(ledger.tax + sum(ledger.rows.map((r) => r.tax ?? 0)) ===
+        (current && !d.settlement?.taxPaid ? pct(d.sales, rules.tax) : 0));
+    }
   }
   check(
     s.pay ===
@@ -1093,8 +1228,12 @@ export function restore(raw) {
   );
   if (s.phase === "done")
     check(s.day === 31 && int(s.share) && s.history.at(-1).closing === s.cash);
-  if (s.phase === "audit")
-    check(s.math.some((p) => p.day === s.day && p.skill === "Reconciliation"));
+  if (s.phase === "audit") {
+    const tasks = s.math.filter((p) => p.day === s.day && p.skill !== "Multiplication");
+    check(s.d.settlement?.automatic
+      ? tasks.length === (s.day === 31 ? 3 : 1)
+      : tasks.some((p) => p.skill === "Reconciliation"));
+  }
   if (s.phase === "closing")
     check(s.minute === s.end && s.queue.length && cashiers(s).length);
   if (["live", "event"].includes(s.phase))
@@ -1104,5 +1243,7 @@ export function restore(raw) {
         int(s.penalty, -1440) &&
         int(s.next, 0, 1445),
     );
+  if (!s.d.ledger && !["audit", "done"].includes(s.phase))
+    s.d.ledger = newLedger(s, true);
   return s;
 }

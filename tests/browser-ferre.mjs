@@ -84,6 +84,15 @@ try {
       else break;
     }
     await click("audit");
+    const closing = await state();
+    assert(closing.d.settlement.taxPaid && closing.d.settlement.commissionPaid);
+    if (day === 2) {
+      const ledger = page.getByText("Ledger for checking", { exact: true });
+      await ledger.click();
+      await page.locator("summary").getByText("Transactions", { exact: true }).click();
+      await page.getByRole("columnheader", { name: "Tax held" }).waitFor();
+      await page.reload();
+    }
     for (const p of (await state()).math.filter((p) => !p.ok)) {
       await page.fill("#answer", (p.value / 100).toFixed(2));
       await page.keyboard.press("Enter");
@@ -97,9 +106,9 @@ try {
   for (const name of [
     "Multiplication",
     "Sales tax",
-    "Pay sales tax",
+    "Inventory reconciliation",
     "Commission",
-    "Pay commission",
+    "Employee wages",
   ])
     assert(skills.includes(name));
   await click("archive:0");

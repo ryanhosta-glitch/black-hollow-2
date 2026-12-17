@@ -497,6 +497,29 @@ function figures(entries) {
     "</dl>"
   );
 }
+function transactionLedger(d) {
+  const ledger = d.ledger;
+  if (!ledger) return "<p>This day has a summary from an older save.</p>";
+  let cash = ledger.cash, tax = ledger.tax, inventory = ledger.inventoryValue;
+  const clock = (minute) =>
+    String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
+  const line = (minute, label, change) =>
+    '<tr><td>' + clock(minute) + '</td><th scope="row">' + esc(label) +
+    '</th><td>' + change + '</td><td>' + M(cash) + '</td><td>' + M(tax) +
+    '</td><td>' + M(inventory) + '</td></tr>';
+  const opening = line(ledger.minute, ledger.resumed ? "Balance when older save resumed" : "Opening balance", "—");
+  const rows = ledger.rows.map((r) => {
+    cash += r.cash;
+    tax += r.tax ?? 0;
+    inventory += r.inventory ?? 0;
+    const label = r.units === undefined ? r.label : r.label + " (" + (r.units > 0 ? "+" : "") + r.units + ")";
+    return line(r.minute, label, r.cash ? M(r.cash) : "—");
+  });
+  return '<div class="transaction-ledger" tabindex="0" role="region" aria-label="Transaction ledger">' +
+    '<table><thead><tr><th scope="col">Time</th><th scope="col">Transaction</th><th scope="col">Cash change</th>' +
+    '<th scope="col">Farm cash</th><th scope="col">Tax held</th><th scope="col">Stock value</th>' +
+    '</tr></thead><tbody>' + opening + rows.join("") + '</tbody></table></div>';
+}
 function breakdown(d) {
   return (
     figures([
@@ -510,7 +533,8 @@ function breakdown(d) {
         : []),
       ["Asset sales", d.other],
       ["Stock and assets used", d.cogs],
-      ["Expenses", d.expenses],
+      ["Gross profit", d.sales + d.other - d.cogs],
+      ["Expenses (including staff pay)", d.expenses],
       ["Manager pay", d.salary],
       ["Profit", net(d)],
       ["Opening cash", d.opening],
@@ -563,13 +587,15 @@ function breakdown(d) {
       : "") +
     '<p class="rewards">' +
     d.rewards.map((r) => esc(r.name) + " " + M(r.v)).join(" · ") +
-    "</p>"
+    "</p>" + detail("Transactions", transactionLedger(d))
   );
 }
 function evening() {
   return (
     card("Mr. Ferre’s note", advice(s.d), "gold") +
-    "<p>Tonight you’ll pay <b>6.25% town tax</b> from the money shoppers paid and earn <b>5% commission</b>. Use sales before tax for both. Round to the nearest cent. Half a cent rounds up.</p>" +
+    (inTraining
+      ? "<p>Use pretax sales to practise paying the 6.25% town tax and your 5% commission.</p>"
+      : "<p>Closing sends the 6.25% town tax to the town and credits your 5% commission. Today’s assignment uses the farm’s records.</p>") +
     card(
       "Before manager pay",
       breakdown(s.d) +
@@ -594,8 +620,10 @@ function evening() {
     "</p>"
   );
 }
-const moneyTasks = {
+const closingTasks = {
   Addition: "Add up today’s sales before tax.",
+  "Inventory reconciliation": "How many items should the farm have? Count every item still on the lot, including stock that cannot be sold.",
+  "Employee wages": "Calculate the regular wages on this timecard before any overtime.",
   "Sales tax": "How much town tax did shoppers pay? Use sales before tax.",
   "Pay sales tax":
     "The drawer includes the tax. How much farm cash will be left after you pay the town?",
@@ -622,15 +650,17 @@ function transferProgress(d) {
 }
 function math() {
   const i = s.math.findIndex((p) => !p.ok),
-    p = s.math[i];
+    p = s.math[i],
+    whole = p?.skill === "Inventory reconciliation",
+    format = (v) => whole ? String(v / 100) : M(v);
   return (
     (p
       ? card(
           "Math check · " + esc(p.skill),
-          (moneyTasks[p.skill]
-            ? "<p class=task-question>" + moneyTasks[p.skill] + "</p>"
+          (closingTasks[p.skill]
+            ? "<p class=task-question>" + closingTasks[p.skill] + "</p>"
             : "") +
-            (["Sales tax", "Commission"].includes(p.skill)
+            (["Sales tax", "Commission", "Employee wages"].includes(p.skill)
               ? '<p class="rounding">Round to the nearest cent. Half a cent rounds up.</p>'
               : "") +
             "<h2>" +
@@ -638,16 +668,17 @@ function math() {
             "</h2>" +
             input(
               "answer",
-              p.skill.startsWith("Pay ") ? "Cash left $" : "Your answer $",
+              whole ? "Items remaining" : p.skill.startsWith("Pay ") ? "Cash left $" : "Your answer $",
+              "", "number", whole ? 'step="1" min="0"' : 'step="0.01"',
             ) +
             btn("Check answer", "check:" + i, "primary") +
             (p.answers.length
               ? "<p>Try again. Your last answer was " +
-                M(p.answers.at(-1)) +
+                format(p.answers.at(-1)) +
                 ". " +
-                tips[p.skill] +
+                (tips[p.skill] || "") +
                 "</p>" +
-                detail("Show a worked hint", esc(p.q) + " = " + M(p.value))
+                detail("Show a worked hint", esc(p.q) + " = " + format(p.value))
               : "") +
             transferProgress(s.d) +
             "<p>The first nine correct orders per day and each correct first audit answer earn " +
@@ -783,7 +814,7 @@ const pages = {
   "Open farm": hours,
   Customers: customers,
   Prices: prices,
-  Reports: () => history(),
+  Reports: () => detail("Today’s transactions", transactionLedger(s.d)) + history(),
   Emergency: () =>
     card(
       "⚠ Wind knocked down your sign. Clock stopped.",
@@ -981,7 +1012,7 @@ function book() {
         Money:
           "Tax is " +
           R.tax +
-          "% on top of daily sales. Round to the nearest cent. Half a cent rounds up. For example, $10 × 0.0625 = $0.625, so the town gets $0.63. Pay this from the drawer. Your 5% commission comes from farm cash. It is based on sales before tax. Inventory affects profit when sold or discarded. Construction is an asset until liquidation.",
+          "% on top of daily sales. Round to the nearest cent. Half a cent rounds up. For example, $10 × 0.0625 = $0.625, so the town gets $0.63. The farm sends the reserve to town at closing and pays your 5% commission from farm cash. It is based on sales before tax. Inventory affects profit when sold or discarded. Construction is an asset until liquidation.",
         ...tips,
       })
         .map(([k, v]) => card(k, v))
@@ -1179,13 +1210,15 @@ document.addEventListener("click", (e) => {
       );
       break;
     case "audit":
-      E.audit(s);
+      E.audit(s, { guided: inTraining });
       break;
     case "check": {
       const answer = cents("answer");
-      if (Number.isSafeInteger(answer) && Math.abs(answer) <= 1e10)
+      const whole = s.math[i]?.skill === "Inventory reconciliation";
+      if (Number.isSafeInteger(answer) && Math.abs(answer) <= 1e10 &&
+          (!whole || (answer >= 0 && answer % 100 === 0)))
         E.answerMath(s, s.math[i], answer);
-      else notice = "Enter dollars with up to two decimal places.";
+      else notice = whole ? "Enter a whole number of items." : "Enter dollars with up to two decimal places.";
       break;
     }
     case "advance":
