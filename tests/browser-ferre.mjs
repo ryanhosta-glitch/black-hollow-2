@@ -47,6 +47,24 @@ try {
   await click("hire:0");
   await click("tab:Build");
   await click("build:0");
+  await click("tab:Design");
+  await page.getByLabel("Coat color", { exact: true }).selectOption({ label: "Snow blue" });
+  await page.getByLabel("Building paint", { exact: true }).selectOption({ label: "Evergreen" });
+  assert.equal(await page.locator('#manager-preview path[fill="#306591"]').count(), 2);
+  const beforeDesign = (await state()).look;
+  assert.notEqual(beforeDesign.coat, "#306591");
+  await page.getByLabel("Custom coat color", { exact: true }).fill("#2155a4");
+  assert.equal(await page.locator("#coat-preset").inputValue(), "");
+  assert.equal(await page.locator('#manager-preview path[fill="#2155a4"]').count(), 2);
+  await click("design");
+  assert.equal((await state()).look.coat, "#2155a4");
+  assert.equal((await state()).look.paint, "#256451");
+  assert.equal(await page.locator("#scene #paint stop").first().getAttribute("stop-color"), "#256451");
+  assert.equal(await page.locator("#scene #coat stop").first().getAttribute("stop-color"), "#2155a4");
+  await page.reload();
+  await click("tab:Design");
+  assert.equal(await page.locator("#design-coat").inputValue(), "#2155a4");
+  assert.equal(await page.locator("#coat-preset").inputValue(), "");
   await click("tab:Open farm");
   await page.fill("#p0", "55");
   await click("price:0");
@@ -86,6 +104,9 @@ try {
       const legacy = structuredClone(day4);
       delete legacy.look.coat;
       delete legacy.look.paint;
+      const migratedDay4 = structuredClone(day4);
+      migratedDay4.look.coat = "#bc4836";
+      migratedDay4.look.paint = "#994331";
       const corrupted = structuredClone(legacy);
       corrupted.cash++;
       await selectSave("Ferre-day-4.json", JSON.stringify(corrupted));
@@ -94,7 +115,7 @@ try {
       await selectSave("Ferre-day-4.json", JSON.stringify(legacy));
       await page.getByText("Day 4 · Nov 28 · Morning").waitFor();
       await click("loadSave");
-      assert.deepEqual(await state(), day4);
+      assert.deepEqual(await state(), migratedDay4);
 
       const autosave = await browser.newPage({ viewport: { width: 1366, height: 600 } });
       try {
@@ -102,7 +123,7 @@ try {
           JSON.stringify(legacy));
         await autosave.goto(page.url());
         await autosave.getByText("Nov 28 · Day 4 of 31").waitFor();
-        assert.deepEqual(await autosave.evaluate(() => JSON.parse(localStorage.getItem("blackHollow.ferre.1"))), day4);
+        assert.deepEqual(await autosave.evaluate(() => JSON.parse(localStorage.getItem("blackHollow.ferre.1"))), migratedDay4);
       } finally {
         await autosave.close();
       }

@@ -1493,3 +1493,44 @@ th {
 #scene[hidden] {
   display: none;
 }
+
+
+.design-color {
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: top;
+}
+.design-color > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.design-color select {
+  flex: 1;
+  padding-inline: 5px;
+}
+#panel .design-color input[type="color"] {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 30px;
+  padding: 2px;
+  cursor: pointer;
+}
+[data-page="Design"] label[for$="-preset"] {
+  margin-right: 0;
+}
+[data-page="Design"] .card > h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#manager-preview {
+  display: inline-flex;
+  background: #e6f0ec;
+  border-radius: 8px;
+}
+#manager-preview svg {
+  width: 41px;
+  height: 48px;
+}

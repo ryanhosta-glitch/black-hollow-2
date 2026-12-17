@@ -31,6 +31,7 @@ try {
     sample,
   );
   await page.goto(url);
+  await page.locator("#scene svg.panorama").waitFor();
   assert.equal(await page.locator("#scene use[href='#window']").count(), 3);
   await page.evaluate(() => document.fonts.ready);
   async function shot(name) {

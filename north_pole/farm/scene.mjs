@@ -116,6 +116,15 @@ function site(b, i, l) {
  <circle cx="49" cy="69" r="2" fill="#ffcf78"/>
  ${b.i === 5 ? '<path d="M-4 48h94" stroke="#fbebcb" stroke-width="8"/><path d="M-4 48h94" stroke="#c64d41" stroke-dasharray="9 9" stroke-width="8"/>' : ""}</g></g>`;
 }
+export const managerAvatars = ["🧑🏽", "👩🏻", "👨🏿", "👩🏾", "🧑🏼"];
+const managerSkinColors = ["#edb07c", "#ffdab4", "#74432e", "#af694b", "#f6c799"];
+const managerSkin = (avatar) => managerSkinColors[managerAvatars.indexOf(avatar)] ?? managerSkinColors[0];
+
+export function managerPreview(avatar, coat) {
+  return '<svg viewBox="-32 -81 64 89" role="img" aria-label="Manager preview">' +
+    manager(managerSkin(avatar), coat, false) + "</svg>";
+}
+
 function manager(skin, coat, reaching) {
   return `<g transform="translate(0 0)"><ellipse rx="28" ry="6" fill="#426785" opacity=".23"/>
  <path stroke="#31384a" stroke-width="11" stroke-linecap="round" d="M-7-17v14h-3m17-14v14h3"/>
@@ -186,7 +195,6 @@ export function scene(s, archive = false, compact = false) {
   const melt = w === 4 ? day : 0;
   const lineY = base + rows * 135 + (action ? 428 : 130);
   const height = lineY + 40;
-  const colors = ["#edb07c", "#ffdab4", "#74432e", "#af694b", "#f6c799"];
   const stock = available
     .map(({ i, n }, k) => {
       const col = compact ? k % 5 : k,
@@ -226,16 +234,15 @@ export function scene(s, archive = false, compact = false) {
           : frame.job
             ? 1.38
             : 1.23;
-  const managerSkin =
-    colors[["🧑🏽", "👩🏻", "👨🏿", "👩🏾", "🧑🏼"].indexOf(l.skin)] || colors[0];
+  const skin = managerSkin(l.skin);
   const used = new Set();
   const cast = people(
     s,
     width,
     lineY,
     {
-      skin: managerSkin,
-      draw: (reaching) => manager(managerSkin, "url(#coat)", reaching),
+      skin,
+      draw: (reaching) => manager(skin, "url(#coat)", reaching),
     },
     frame,
     (b, x, y, span) => {

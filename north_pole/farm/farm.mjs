@@ -2,7 +2,7 @@ import { showTraining, rememberedLesson } from "./training.mjs";
 import { customerPortrait } from "./people.mjs";
 import { icon, weather, portrait, product } from "./art.mjs";
 import * as E from "./engine.mjs";
-import { scene, esc, time } from "./scene.mjs";
+import { scene, esc, time, managerAvatars, managerPreview } from "./scene.mjs";
 import { tips, report, csv } from "./assessment.mjs";
 import { deskLayout, deskPager } from "./desk.mjs";
 const M = (cents) => E.money(cents).replace(/\B(?=(\d{3})+\.)/g, ",");
@@ -380,9 +380,48 @@ function build() {
     )
   );
 }
+const designFields = {
+  name: "Manager name",
+  skin: "Manager avatar",
+  coat: "Coat color",
+  paint: "Building paint",
+  style: "Building style",
+  sign: "Farm sign",
+  decor: "Lights",
+  path: "Path",
+  fence: "Fence",
+  garden: "Garden",
+  display: "Tree display",
+};
+const colorOptions = [
+  ["Holly red", "#bc4836"],
+  ["Cedar", "#994331"],
+  ["Evergreen", "#256451"],
+  ["Snow blue", "#306591"],
+  ["Plum", "#754b83"],
+  ["Gold", "#b77b2e"],
+  ["Charcoal", "#394652"],
+];
+function designColor(key, label, value) {
+  const color = value.toLowerCase();
+  const custom = !colorOptions.some(([, hex]) => hex === color);
+  const presets = colorOptions.map(([name, hex]) =>
+    `<option value="${hex}"${hex === color ? " selected" : ""}>${name}</option>`
+  ).join("");
+  return `<div class="design-color">
+    <label for="${key}-preset">${label}</label>
+    <div>
+      <select id="${key}-preset" data-color-preset="${key}">
+        ${presets}<option value="" disabled${custom ? " selected" : ""}>Custom</option>
+      </select>
+      <input type="color" id="design-${key}" data-design-color value="${esc(color)}"
+        aria-label="Custom ${label.toLowerCase()}">
+    </div>
+  </div>`;
+}
 function customize() {
   const options = {
-    skin: ["🧑🏽", "👩🏻", "👨🏿", "👩🏾", "🧑🏼"],
+    skin: managerAvatars,
     style: ["Lodge", "Cabin"],
     decor: ["None", "Gold lights", "Berry lights"],
     path: ["Snow", "Brick", "Gravel"],
@@ -391,39 +430,32 @@ function customize() {
     display: ["Rows", "Tall"],
   };
   return card(
-    "Design your farm",
-    Object.entries(s.look)
-      .map(([k, v]) =>
-        options[k]
-          ? select(
-              k,
-              {
-                skin: "Manager",
-                style: "Building style",
-                decor: "Lights",
-                display: "Tree display",
-              }[k] || k,
-              options[k],
-              v,
-            )
-          : input(
-              k,
-              {
-                name: "Manager name",
-                sign: "Farm sign",
-                paint: "Building paint",
-                coat: "Coat",
-              }[k] || k,
-              v,
-              ["paint", "coat"].includes(k) ? "color" : "text",
-              'maxlength="26"',
-            ),
-      )
+    'Design your farm <span id="manager-preview">' + managerPreview(s.look.skin, s.look.coat) + "</span>",
+    Object.entries(designFields)
+      .map(([key, label]) => {
+        const value = s.look[key];
+        if (key === "coat" || key === "paint") return designColor(key, label, value);
+        if (Object.hasOwn(options, key)) return select(key, label, options[key], value);
+        return input(key, label, value, "text", 'maxlength="26"');
+      })
       .join("") +
       "<p>Lights, paths, fences, landscaping and displays attract visitors. Each extra change helps a little less.</p>" +
       btn("Apply design", "design", "primary"),
   );
 }
+function refreshDesignPreview() {
+  for (const key of ["coat", "paint"]) {
+    const color = $("design-" + key).value;
+    $(key + "-preset").value = colorOptions.some(([, hex]) => hex === color) ? color : "";
+  }
+  $("manager-preview").innerHTML = managerPreview(val("skin"), val("design-coat"));
+}
+$("panel").addEventListener("input", ({ target }) => {
+  const key = target.dataset.colorPreset;
+  if (key && target.value) $("design-" + key).value = target.value;
+  if (key || target.hasAttribute("data-design-color") || target.id === "skin")
+    refreshDesignPreview();
+});
 function ads() {
   return card(
     "Reach local shoppers",
@@ -925,6 +957,7 @@ function train(resume = null) {
         .querySelectorAll("details")
         .forEach((el, i) => (el.open = opened[i]));
       $("scene").scrollLeft = view;
+      if ($("manager-preview")) refreshDesignPreview();
       $("panel").scrollTop = deskPage;
     },
   });
@@ -1270,7 +1303,11 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "design":
-      for (const k of Object.keys(s.look)) s.look[k] = val(k);
+      for (const key of Object.keys(designFields)) {
+        const field = key === "coat" || key === "paint" ? "design-" + key : key;
+        s.look[key] = val(field);
+      }
+      notice = "Design saved.";
       break;
     case "compost":
     case "donate":

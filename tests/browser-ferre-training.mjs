@@ -79,8 +79,12 @@ try {
       await page.fill("#a0", "50");
     }
     if (step.action === "hire:0") await screenshot("team");
-    if (step.action === "design")
+    if (step.action === "design") {
       await page.selectOption("#decor", "Berry lights");
+      await page.getByLabel("Coat color", { exact: true }).selectOption({ label: "Evergreen" });
+      assert.equal(await page.locator("#design-coat").inputValue(), "#256451");
+      assert.equal(await page.locator('#manager-preview path[fill="#256451"]').count(), 2);
+    }
     if (step.action === "price:0") await page.fill("#p0", "50");
     if (step.action === "help") {
       await screenshot("shopper");

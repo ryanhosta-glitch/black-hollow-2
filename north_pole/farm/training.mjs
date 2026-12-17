@@ -159,9 +159,12 @@ const lessons = [
     act(
       "design",
       "Light up the farm",
-      "You’ll get to design your own farm on Day 1. Today we’ll try some lights.",
-      "Choose Gold lights or Berry lights under Lights. Click Apply design.",
-      { fields: ["decor"], replay: (f, lights) => (f.look.decor = lights) },
+      "Try on a coat color and watch it change in the manager preview. This is your practice farm.",
+      "Choose Gold lights or Berry lights, then click Apply design.",
+      {
+        fields: ["decor", "skin", "coat-preset", "design-coat", "paint-preset", "design-paint"],
+        replay: (f, lights) => (f.look.decor = lights),
+      },
     ),
     read(
       "Look at your lights",
