@@ -12,6 +12,7 @@ const key = "blackHollow.ferre.1",
   archive = key + ".archive.";
 let firstVisit = false,
   inTraining = false,
+  coach,
   s,
   practice = false,
   real,
@@ -84,7 +85,7 @@ function sound() {
 function top() {
   document.body.classList.toggle("still", s.still);
   $("top").innerHTML =
-    `<div class="split"><div><div class="label">${icon("calendar")}${practice ? "Practice · " : ""}${date(s.day)} · Day ${s.day} of 31</div><h1>Ferre Christmas Tree Farm</h1></div><div class="stats">${[
+    `<div class="split"><div><div class="label">${icon("calendar")}${inTraining ? "Day 0 · Training" : (practice ? "Practice · " : "") + date(s.day) + " · Day " + s.day + " of 31"}</div><h1>Ferre Christmas Tree Farm</h1></div><div class="stats">${[
       ["Farm cash", M(s.cash), "wallet"],
       ["Your earnings", M(s.pay), "coins"],
       ["Reputation", s.rep + "/100", "star"],
@@ -528,7 +529,7 @@ function breakdown(d) {
         d.leads +
         " ad visits"
       : "") +
-    "<p>" +
+    '<p class="rewards">' +
     d.rewards.map((r) => esc(r.name) + " " + M(r.v)).join(" · ") +
     "</p>"
   );
@@ -752,17 +753,42 @@ const hints = {
 function train(resume = null) {
   if (s.phase === "live" || inTraining) return;
   dialog.close();
+  const previous = { s, tab, guide, practice, notice, archiveKeys };
+  const drafts = [...$("panel").querySelectorAll("input,select")].map((el) => [
+    el.id,
+    el.value,
+  ]);
+  const opened = [...$("panel").querySelectorAll("details")].map(
+    (el) => el.open,
+  );
+  const view = $("scene").scrollLeft;
   inTraining = true;
-  showTraining({
+  guide = practice = false;
+  coach = showTraining({
     resume,
     first: firstVisit,
-    still: s.still,
+    cents,
+    show(farm, page, modalName) {
+      s = farm;
+      s.still = previous.s.still;
+      s.quiet = true;
+      tab = page;
+      notice = "";
+      render();
+      if (modalName === "files") files();
+      if (modalName === "book") book();
+    },
     leave() {
+      coach = null;
       inTraining = false;
-      if (firstVisit) {
-        firstVisit = false;
-        render();
-      }
+      firstVisit = false;
+      ({ s, tab, guide, practice, notice, archiveKeys } = previous);
+      render();
+      for (const [id, value] of drafts) if ($(id)) $(id).value = value;
+      $("panel")
+        .querySelectorAll("details")
+        .forEach((el, i) => (el.open = opened[i]));
+      $("scene").scrollLeft = view;
     },
   });
 }
@@ -806,7 +832,9 @@ function render() {
       ? "<p>" + btn("Next · " + next + " →", "tab:" + next, "primary") + "</p>"
       : "") + pages[tab]();
   save();
-  if (s.phase === "live" && !timer) timer = setInterval(run, 250 / s.speed);
+  if (inTraining) $("status").textContent = "";
+  if (!inTraining && s.phase === "live" && !timer)
+    timer = setInterval(run, 250 / s.speed);
 }
 let last = 0;
 function run() {
@@ -832,9 +860,9 @@ function modal(html) {
 }
 function files() {
   try {
-    archiveKeys = Object.keys(localStorage).filter((x) =>
-      x.startsWith(archive),
-    );
+    archiveKeys = inTraining
+      ? []
+      : Object.keys(localStorage).filter((x) => x.startsWith(archive));
   } catch {}
   modal(
     "<h2>Save & reports</h2><p>Autosaves on this device. A JSON file travels with you.</p>" +
@@ -897,13 +925,18 @@ function book() {
         .includes(val("search").toLowerCase());
   };
 }
-$("dismiss").onclick = () => dialog.close();
+$("dismiss").onclick = () => {
+  if (!inTraining) dialog.close();
+  else if (coach.allow($("dismiss"))) coach.next();
+};
 $("file").onchange = async () => {
   const f = $("file").files[0];
   if (!f) return;
   try {
+    if (inTraining) return;
     if (f.size > 5000000) throw Error();
     const imported = E.restore(await f.text());
+    if (inTraining) return;
     if (confirm("Replace this season with the imported file?")) {
       s = imported;
       locked = false;
@@ -917,8 +950,10 @@ $("file").onchange = async () => {
   $("file").value = "";
 };
 document.addEventListener("click", (e) => {
-  const action = e.target.dataset.act;
-  if (!action || inTraining) return;
+  const button = e.target.closest("button[data-act]");
+  if (!button || button.disabled || (inTraining && !coach.allow(button)))
+    return;
+  const action = button.dataset.act;
   const [a, x] = action.split(":"),
     i = Number(x);
   if (!s.quiet && window.AudioContext) audio ??= new AudioContext();
@@ -927,8 +962,10 @@ document.addEventListener("click", (e) => {
     case "train":
       return train();
     case "book":
+      if (inTraining) return coach.next();
       return book();
     case "files":
+      if (inTraining) return coach.next();
       return files();
     case "export":
       return download("Ferre-day-" + s.day + ".json", JSON.stringify(s));
@@ -1054,6 +1091,7 @@ document.addEventListener("click", (e) => {
     case "help":
     case "care":
       E.assist(s, a);
+      if (inTraining) break;
       save();
       $("live").innerHTML = feed();
       return;
@@ -1087,6 +1125,7 @@ document.addEventListener("click", (e) => {
       tab = "";
       break;
   }
+  if (inTraining) return coach.next();
   if (s.awards.length > before) {
     sound();
     notice = "★ " + s.awards.slice(before).join(" · ");
@@ -1107,7 +1146,7 @@ document.addEventListener("click", (e) => {
     nav.scrollIntoView({ block: "nearest" });
 });
 document.addEventListener("keydown", (e) => {
-  if (!inTraining && e.key === "Enter" && e.target.id === "answer") {
+  if (e.key === "Enter" && e.target.id === "answer") {
     e.preventDefault();
     document.querySelector('[data-act^="check:"]').click();
   }

@@ -2,9 +2,9 @@
 
 ## Student guide
 
-Choose **Ferre Christmas Tree Farm** on the Black Hollow welcome screen. On your first visit, Mr. Ferre meets you on **Day 0**. Follow the green button. The clock waits for you. Click **Back** to try a step again or use the lesson list to jump to another topic. Use **Show me how** for math help.
+Choose **Ferre Christmas Tree Farm** on the Black Hollow welcome screen. On your first visit, Mr. Ferre meets you on **Day 0**. Follow the gold outlines on the farm. Use the real game buttons and fields. Choose **Next** when Mr. Ferre asks you to look at something. The clock waits for you. Click **Back** to try a step again or use the lesson list to jump to another topic. Use **Show me how** for math help.
 
-Choose **Skip training · Start Day 1** at any point or finish all seven lessons. Day 1 begins with an empty farm, $5,000 in farm cash and $0 in your pocket. To practice again before opening or after closing, choose **Day 0 training** at the top or in **Handbook**. Choose **Back to my farm** to leave the lesson.
+Choose **Skip training** at any point or finish all seven lessons. Day 1 begins with an empty farm, $5,000 in farm cash and $0 in your pocket. To practice again before opening or after closing, choose **Day 0 training** at the top or in **Handbook**. Choose **Back to my farm** to leave the lesson.
 
 Select **Save & reports → Practice day** for a free-play trial without the step-by-step instructions. Practice uses a separate temporary farm. Exit practice or finish its math check to return.
 
@@ -25,11 +25,11 @@ Use **Math report** for skill and first-attempt scores, split at day 15. Print f
 
 ### Day 0 for teachers
 
-The seven lessons cover pay, morning planning, setup, serving shoppers, bonuses, math and reports. The 39 short steps are untimed. Day 0 uses fixed shoppers, prices and a scripted clock. The same engine calculates purchases, sales, wages and rewards. Each step rebuilds the example from the start, so returning to a lesson cannot repeat a payment. The example pay slip includes $100 daily pay, $5 commission, $20 for the first sale, $12 for the challenge and $5 for five correct calculations. Retries are guided and ungraded. Only the lesson position and chosen lights are saved separately from real play. No practice answers go into the real teacher report.
+The seven lessons cover pay, morning planning, setup, serving shoppers, bonuses, math and reports. The 47 short steps are untimed. Each uses the regular farm screens. Unrelated controls are disabled during training. Day 0 uses fixed shoppers, prices and a scripted clock. The same engine calculates purchases, sales, wages and rewards. Going back or jumping to a lesson rebuilds the example, so a payment cannot be counted twice. The final lesson shows a simulated season in the real certificate view. The example pay slip includes $100 daily pay, $5 commission, $20 for the first sale, $12 for the challenge and $5 for five correct calculations. Retries are guided and ungraded. Only the lesson position and chosen lights are saved separately from real play. No practice answers go into the real teacher report.
 
 For a child usability check, watch whether the student can buy two trees, explain who gets the $5, find a math hint, and begin a real day without an adult pointing. A browser test checks the controls but cannot measure comprehension.
 
-Run `node tests/browser-ferre-training.mjs` with the server described below to test the entire walkthrough, retries, saved progress, lesson selection and return to the real game. The full-season browser test uses the skip option.
+Run `node tests/browser-ferre-training.mjs` with the server described below to test the entire walkthrough, retries, saved progress, lesson selection and return to the real game. Set FARM_WIDTH=375 to repeat the walkthrough on a narrow screen. The full-season browser test uses the skip option.
 
 ## Architecture and traceability
 

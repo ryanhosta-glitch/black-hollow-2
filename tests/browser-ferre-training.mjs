@@ -13,12 +13,17 @@ try {
   });
   page.setDefaultTimeout(4000);
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) => {
+    console.error(e);
+    errors.push(e.message);
+  });
   const saved = () =>
     page.evaluate(() => localStorage.getItem("blackHollow.ferre.1"));
   const click = (id) => page.locator('[data-lesson="' + id + '"]').click();
   const screenshot = (name) =>
-    page.screenshot({ path: "/tmp/day0-" + name + ".png", fullPage: true });
+    page.screenshot({ path: "/tmp/day0-" + name + ".png", fullPage: false });
+  const width = Number(process.env.FARM_WIDTH || 1280);
+  await page.setViewportSize({ width, height: width < 700 ? 700 : 850 });
   await page.goto(url);
   await page.waitForSelector("#training h2");
   await page.evaluate(() => document.fonts.ready);
@@ -36,21 +41,54 @@ try {
         step.title,
       );
     }
-    if (step.action === "Order") {
-      await page.setViewportSize({ width: 375, height: 700 });
-      await click("next");
+    const button =
+      step.action === "dismiss"
+        ? page.locator("#dismiss")
+        : step.action
+          ? page.locator('[data-act="' + step.action + '"]').first()
+          : page.locator('[data-lesson="next"]');
+    assert(await page.locator("main").isVisible());
+    assert.equal(await page.locator("#training [data-act]").count(), 0);
+    if (step.action) {
+      assert(
+        await button.evaluate((el) => el.classList.contains("lesson-target")),
+        step.title,
+      );
+      assert(await button.isEnabled(), step.title);
+      const visible = await button.evaluate((el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        const limit = el.closest("dialog")
+          ? innerHeight
+          : document.querySelector("#training").getBoundingClientRect().top;
+        return top >= 0 && bottom <= limit;
+      });
+      assert(visible, "Target hidden at " + step.title);
+    }
+    if (step.action === "buy:0") {
+      assert(await page.locator('[data-act="buy:1"]').isDisabled());
+      assert(await page.locator("#n0").isEnabled());
+      await screenshot("market");
+
+      await button.click();
       assert.match(await page.textContent("#retry"), /Quantity/);
-      await page.fill("#quantity", "2");
-      await page.fill("#total", "25");
-      await click("next");
+      await page.fill("#n0", "2");
+      await page.fill("#a0", "25");
+      await button.click();
       await screenshot("order");
       assert.match(await page.textContent("#retry"), /50/);
-      await page.fill("#total", "50");
+      await page.fill("#a0", "50");
     }
-    if (step.action === "Set") await page.fill("#price", "50");
-    if (step.action === "Apply design")
-      await page.selectOption("#lights", "Berry lights");
-    if (step.action === "Check answer") {
+    if (step.action === "hire:0") await screenshot("team");
+    if (step.action === "design")
+      await page.selectOption("#decor", "Berry lights");
+    if (step.action === "price:0") await page.fill("#p0", "50");
+    if (step.action === "help") {
+      await screenshot("shopper");
+      const time = await page.innerText(".clock");
+      await page.waitForTimeout(550);
+      assert.equal(await page.innerText(".clock"), time);
+    }
+    if (step.hint) {
       await page.fill("#answer", "7");
       await page.keyboard.press("Enter");
       assert(await page.textContent("#retry"));
@@ -58,14 +96,19 @@ try {
       const answer = current.math.find((p) => !p.ok).value / 100;
       await page.fill("#answer", String(answer));
     }
-    if (step.action === "My bonuses") await screenshot("commission");
-    if (step.title === "Read your pay slip")
-      assert.match(await page.innerText("#training"), /142\.00/);
+    if (step.focus === "#panel .figures")
+      assert.match(await page.innerText("#panel"), /142\.00/);
+    if (step.modal) {
+      assert(await page.locator("dialog").isVisible());
+      await screenshot(step.modal);
+      if (step.modal === "book") await page.fill("#search", "tax");
+    }
+    if (step.focus === ".certificate") await screenshot("certificate");
     assert(
       await page.evaluate(() => document.body.scrollWidth <= innerWidth),
       step.title,
     );
-    await click("next");
+    await button.click();
   }
   const first = JSON.parse(await saved());
   assert.equal(first.day, 1);
