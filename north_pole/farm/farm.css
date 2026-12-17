@@ -1479,3 +1479,12 @@ th {
     margin: 0;
   }
 }
+
+
+.import-error {
+  padding: 8px 11px;
+  border: 1px solid #e6b79b;
+  border-radius: 8px;
+  background: #fff0e6;
+  color: #743220;
+}
