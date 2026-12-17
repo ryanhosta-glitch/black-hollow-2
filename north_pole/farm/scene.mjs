@@ -32,6 +32,7 @@ function definitions(s, night, dusk) {
  ${gradient("ice", ["#fffefa", "#ebf5ff", "#90b4ce"], 0.65)}
  ${gradient("snow", night ? ["#a6bacf", "#7090b2"] : ["#fffdf4", "#e3f1fb", "#bed6e7"])}
  ${gradient("timber", ["#bc7140", "#8f4526", "#54271e"], 0.24)}
+ ${gradient("checkoutWood", ["#b37649", "#935733", "#5d3527"], 0.14)}
  ${gradient("paint", [s.look.paint, s.look.paint, "#552c25"], 0.7)}
  ${gradient("coat", [s.look.coat, s.look.coat, "#362431"], 0.8)}
  ${gradient("pane", ["#fff6ba", "#ffa441"])}
@@ -193,8 +194,8 @@ export function scene(s, archive = false, compact = false) {
   const day = Math.min(1, Math.max(0, (m - s.start) / 180));
   const cover = w === 1 ? 0.18 + 0.82 * day : w === 4 ? 0 : w === 3 ? 0.75 : 0;
   const melt = w === 4 ? day : 0;
-  const lineY = base + rows * 135 + (action ? 428 : 130);
-  const height = lineY + 40;
+  const lineY = base + rows * 135 + (action ? (compact ? 328 : 356) : 130);
+  const height = lineY + (action ? 57 : 40);
   const stock = available
     .map(({ i, n }, k) => {
       const col = compact ? k % 5 : k,
@@ -225,15 +226,11 @@ export function scene(s, archive = false, compact = false) {
         ? "#bcb9ad"
         : "#b9d4e5";
   const zoom =
-    !playing || s.still || frame.kind === "wide"
+    !playing || s.still || frame.kind === "wide" || frame.kind === "sale"
       ? 1
       : compact
         ? 1.025
-        : frame.kind === "sale"
-          ? 1.53
-          : frame.job
-            ? 1.38
-            : 1.23;
+        : frame.job ? 1.38 : 1.23;
   const skin = managerSkin(l.skin);
   const used = new Set();
   const cast = people(
@@ -252,6 +249,7 @@ export function scene(s, archive = false, compact = false) {
     },
   );
   const illustration = `<svg class="panorama" viewBox="0 0 ${width} ${height}" data-zoom="${zoom}" role="img" aria-label="Black Hollow farm · ${f.sites.length} improvements · ${inventory || "Empty lot"} · ${s.queue.length} waiting">
+ <g data-yard>
  ${definitions(s, night, dusk)}
  <defs>${available.map(({ i }) => `<g id="stock${i}">${itemArt(i)}</g>`).join("")}</defs>
  <rect width="${width}" height="${height}" fill="url(#snow)"/>
@@ -280,20 +278,22 @@ export function scene(s, archive = false, compact = false) {
      : ""
  }
  <path fill="none" stroke="${melt ? "#cdb889" : "#abc5d7"}" stroke-width="65" opacity=".32" d="M${width * 0.18} ${base - depth * 42}Q${width * 0.7} ${base + 170} ${width * 0.5} ${height}"/>
+ ${action ? `<path d="M0 ${lineY - 30}Q${width * .46} ${lineY - 126} ${width} ${lineY - 38}V${height}H0Z" fill="#a0bacd" opacity=".20"/>
+ ${many(24, (k) => `<path d="M${(k * 97) % width} ${lineY - 27 + (k * 11) % 49}q9-4 19-2" stroke="${k % 2 ? "#fdfcfa" : "#698da8"}" stroke-width="2" opacity=".27" fill="none"/>`)}` : ""}
  <g transform="translate(0 ${lineY})">
  <path fill="${pathColor}" d="M0-57Q${width / 2}-78 ${width}-53v69H0Z"/>
  <path fill="#fff" opacity=".52" d="M0-42Q${width / 2}-60 ${width}-48V4Q${width / 2}-7 0 12Z"/>
  ${many(30, (i) => `<ellipse fill="#617d8d" opacity=".18" cx="${(i * 127) % width}" cy="${-44 + ((i * 29) % 47)}" rx="${3 + (i % 9)}" ry="2"/>`)}
- <path fill="url(#snow)" d="M0 13Q${width / 2}-2 ${width} 14v26H0Z"/>
+ <path fill="url(#snow)" d="M0 13Q${width / 2}-2 ${width} 14V${height - lineY}H0Z"/>
  </g>
  ${night ? `<rect width="${width}" height="${height}" fill="#0c2048" opacity=".28"/>` : ""}
  ${!compact && available.length ? `${pine(0, base + 120, 1.35)}${pine(width, base + 127, 1.52)}` : ""}
  ${cover ? many(12, (k) => `<ellipse fill="#fff" cx="${(k * width) / 11}" cy="${height}" rx="82" ry="${cover * (26 + (k % 4) * 9)}"/>`) : ""}
  ${stock}
  ${l.garden === "None" ? "" : many(width / 120, (i) => `<text x="${i * 120 + 81}" y="${lineY - 40}" font-size="21">${l.garden === "Holly" ? "🌿" : "🌷"}</text>`)}
- ${cast}
+ </g><g data-cast>${cast}</g><g data-atmosphere>
  ${l.decor === "None" ? "" : many(Math.ceil(width / 39), (i) => `<circle cx="${i * 39}" cy="${6 + 20 * Math.abs(Math.sin(i * 0.4))}" r="5" fill="${i % 2 && l.decor === "Berry lights" ? "#d64034" : "#ffeb89"}"/>`)}
- ${[1, 2, 3].includes(w) ? many(78, (i) => `<circle class="flake" style="--drift:${height + 25}px;animation-delay:calc(var(--elapsed, 0s) - ${i * 0.37}s);animation-duration:${w === 2 ? 1 : 6}s" cx="${(i * 137) % width}" cy="-15" r="${0.9 + (i % 3)}" fill="white"/>`) : ""}</svg>`;
+ ${[1, 2, 3].includes(w) ? many(78, (i) => `<circle class="flake" style="--drift:${height + 25}px;animation-delay:calc(var(--elapsed, 0s) - ${i * 0.37}s);animation-duration:${w === 2 ? 1 : 6}s" cx="${(i * 137) % width}" cy="-15" r="${0.9 + (i % 3)}" fill="white"/>`) : ""}</g></svg>`;
   return (
     (archive
       ? illustration

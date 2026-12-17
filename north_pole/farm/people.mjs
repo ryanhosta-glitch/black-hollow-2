@@ -72,7 +72,7 @@ const reasons = {
   "Long wait": "Too slow",
   Closed: "Closed",
 };
-function guest(c, x, y, s, scale, reaching = false) {
+function guest(c, x, y, s, scale, reaching = false, checkout = false) {
   const n = style(c.name),
     sold = c.reason === "Sold",
     lost = c.reason && !sold;
@@ -90,22 +90,29 @@ function guest(c, x, y, s, scale, reaching = false) {
   const color = sold || lost || late ? "#fff" : "#203e37";
   return `<g transform="translate(${x} ${y}) scale(${scale})" class="${c.reason ? "departing" : "waiting"}">
  <title>${names[n]} · ${labels[c.i]} · ${c.reason || "Waiting"}</title>
+ <g class="${checkout && sold ? "checkout-departure" : ""}">
  <ellipse rx="33" ry="5" fill="#35547744"/>
- <g class="walker" style="animation-delay:calc(var(--elapsed,0s) - ${n * 0.35}s)">
+ <g class="${checkout ? "checkout-customer" : "walker"}" style="animation-delay:calc(var(--elapsed,0s) - ${n * 0.35}s)">
  ${coatBody(n, lost || late, reaching, sold)}
  ${c.family > 1 ? `<g transform="translate(32 0) scale(.54)">${coatBody((n + 3) % 8, late)}</g>` : ""}
- ${sold ? `<g transform="translate(26 -13) scale(${c.i < 5 ? 0.73 : 0.54})">${itemArt(c.i)}</g><path stroke="${looks[n][1]}" stroke-width="12" stroke-linecap="round" fill="none" d="M12-46Q25-34 17-29"/><circle cx="17" cy="-29" r="6" fill="${looks[n][0]}"/>` : ""}
+ ${sold ? `<g transform="translate(26 -31)">
+ <g class="${checkout ? "checkout-handoff" : ""}">
+ <g transform="${checkout && c.i < 4 ? "rotate(-69) translate(0 35) scale(.83)" : "scale(" + (c.i < 5 ? .72 : .54) + ")"}">${itemArt(c.i)}</g>
+ </g></g><path stroke="${looks[n][1]}" stroke-width="12" stroke-linecap="round" fill="none" d="M12-46Q25-34 17-29"/><circle cx="17" cy="-29" r="6" fill="${looks[n][0]}"/>` : ""}
  ${reaching ? arm(0, 0, looks[n][1], looks[n][0], -1, -46) : ""}
  </g>
  <g transform="translate(0 -128)"><rect x="-57" width="114" height="30" rx="13" fill="${fill}" stroke="#3f555c40"/>
  <path fill="${fill}" d="M-9 29H9L0 36Z"/>
  <text y="20" fill="${color}" text-anchor="middle" font-weight="800" font-size="${sold ? 18 : 14}">${bubble}</text></g>
- ${chip(sold ? "+" + money(c.price) : names[n], sold ? 97 : 76, sold ? "#146247" : "#553c56")}</g>`;
+ ${chip(sold ? "+" + money(c.price) : names[n], sold ? 97 : 76, sold ? "#146247" : "#553c56")}</g></g>`;
 }
 // The foreground is a closer view of the same stock and staff as the yard.
 export function shot(s) {
-  const sale = s.departures?.[0],
-    work = s.work,
+  const departures = s.departures || [];
+  const sale = departures.find((entry) =>
+    entry.reason === "Sold" && s.minute - entry.minute < 8
+  ) ?? departures[0];
+  const work = s.work,
     problem = s.mess?.find((m) => m.i < 0 || qty(s, m.i));
   const live = ["live", "event", "closing"].includes(s.phase);
   if (!live && !sale) return { kind: "wide" };
@@ -155,6 +162,25 @@ function tool(i) {
     '<path stroke="#935332" stroke-width="6" d="M0-5V-41"/><path stroke="#526674" stroke-width="10" d="M-10-40H13"/>',
     '<path stroke="#855133" stroke-width="5" d="M-7-48L4-10"/><path fill="#ae5538" d="M-9-15H15L18 0H-6Z"/>',
   ][i % 6];
+}
+function checkoutCounter(hasBooth, price) {
+  return `<g class="checkout-counter" transform="translate(-184 3)">
+ <ellipse cx="101" cy="1" rx="118" ry="15" fill="#25364b" opacity=".24"/>
+ <path d="M8-47H185L211-28V-1L185 7H8Z" fill="#382621"/>
+ <path d="M7-35H187V3H7Z" fill="url(#checkoutWood)"/>
+ <path d="M187-35 211-28V-1L187 3Z" fill="#60382a"/>
+ <path d="M17-31H176V-3H17Z" fill="none" stroke="#e7a869" stroke-opacity=".55"/>
+ <path d="M21-24q21 4 46 0t48 1m-94 13q41-5 65-1m39-14h45m-42 16q27 3 42 0" fill="none" stroke="#45291f" stroke-width="2" opacity=".47"/>
+ <path d="M-1-45 13-59H183L216-39 188-30H-1Z" fill="#d9a066" stroke="#693c29" stroke-width="2"/>
+ <path d="M4-44H205L187-36H4Z" fill="#f5c68a"/>
+ <path d="M33-58v-32h45l18 21-4 11Z" fill="#263c3d" stroke="#132629" stroke-width="2"/>
+ <path d="M39-85h34v15H39Z" fill="#aedfbd"/>
+ <text x="56" y="-74" fill="#204632" font-size="8" font-weight="800" text-anchor="middle">${price ? money(price) : "—"}</text>
+ <path d="M51-64h25m-21 4h27" stroke="#708c7e" stroke-width="2" stroke-dasharray="3 3"/>
+ ${price ? '<path class="checkout-receipt" d="M63-88v-15l18-2v16l-3-2-3 3-3-3-3 3-3-2Z" fill="#fff4d9" stroke="#ad8a60"/>' : ""}
+ <g transform="translate(157 -50)"><ellipse rx="15" ry="5" fill="#5a3a2a40"/><path d="M-9 0l2-20h14l2 20Z" fill="#49332c"/><path d="M-6-3l1-14H5L6-3Z" fill="#ffd780"/><path d="M-11-21 0-29 11-21Z" fill="#5a3932"/></g>
+ <text x="98" y="-11" text-anchor="middle" fill="#fff2d8" font-size="13" font-weight="750">${hasBooth ? "Sales booth" : "Checkout"}</text>
+ </g>`;
 }
 export function people(s, width, y, manager, frame, station) {
   const { kind, actor, c, job } = frame,
@@ -215,7 +241,8 @@ export function people(s, width, y, manager, frame, station) {
   ${working ? `<g transform="translate(24 ${counter ? -27 : -10})">${tool(i)}</g>${reach(i, -9, 0)}` : ""}</g>`;
     })
     .join("");
-  if (!close) return atWork;
+  const crew = '<g data-crew>' + atWork + "</g>";
+  if (!close) return crew;
   const i = job?.i ?? c.i;
   const age = s.minute - (job?.minute ?? c?.minute ?? s.minute);
   const angle = job
@@ -251,44 +278,49 @@ export function people(s, width, y, manager, frame, station) {
       : kind === "help"
         ? "Showing " + labels[i]
         : "Looking at " + labels[i];
-  const zoom = perspective(0);
-  const counter = sale
-    ? `<g transform="translate(-167 6)"><path fill="url(#timber)" d="M0-35H165V0H0Z"/><rect x="-4" y="-42" width="173" height="9" rx="3" fill="#e1a465"/><g transform="translate(48 -42)">${tool(0)}</g><text x="80" y="-12" text-anchor="middle" font-size="14" font-weight="800" fill="white">${built(s, 0) ? "Sales booth" : "Checkout"}</text></g>`
+  const zoom = sale ? (small ? 1.08 : 1.64) : perspective(0);
+  const sold = sale && c.reason === "Sold";
+  // Identity belongs to the visual transaction, not the current render tick.
+  const saleKey = sold
+    ? encodeURIComponent(JSON.stringify([c.minute, c.name, i, c.reason, c.price, c.clerk]))
     : "";
+  const counter = sale ? checkoutCounter(built(s, 0), sold ? c.price : 0) : "";
   const path =
     job && i < 0
       ? `<ellipse rx="${problem ? 90 : Math.max(10, 90 - age * 10)}" ry="${job.kind === "snow" ? 27 : 9}" cy="-5" fill="${job.kind === "snow" ? "white" : "#639db6"}" stroke="#a4cddc"/>`
       : "";
   const extra = s.queue.filter((q) => q !== c);
-  const slots = small ? [-197, 197] : [-278, 278];
-  const leaving = sale || problem;
+  const slots = small ? [-197, 197] : sale ? [-218, 218] : [-278, 278];
+  const leaving = problem;
   const distance = extra.length > 1 && small ? 17 : small ? 93 : 83;
-  const guestX =
-    66 +
-    (s.still
+  const guestX = sale
+    ? 57
+    : 66 + (s.still
       ? 0
       : leaving
-        ? Math.min(distance, Math.max(0, age - (sale ? 4 : 0)) * 12)
+        ? Math.min(distance, Math.max(0, age) * 12)
         : Math.max(0, 4 - (c?.wait || 0)) * 5);
+  const actorX = sale ? -96 : -71;
+  const actorY = sale ? -31 : 0;
   const others = extra
     .slice(0, slots.length)
     .map((q, k) => guest(q, slots[k], -42, s, perspective(90) / zoom))
     .join("");
   return (
-    atWork +
-    `<g data-shot="${kind}" transform="translate(${middle} ${y}) scale(${zoom})">
- <ellipse rx="162" ry="23" fill="#617d8d35"/>
- <g transform="translate(0 -189)">${chip(title, 265, "#224744")}</g>
+    crew +
+    `<g data-shot="${kind}" ${sold ? `data-sale-key="${saleKey}" style="--checkout-duration:${2.55 / s.speed}s"` : ""} transform="translate(${middle} ${y}) scale(${zoom})">
+ <ellipse rx="${sale ? 216 : 162}" ry="23" fill="#617d8d35"/>
+ <g transform="translate(0 ${sale ? -154 : -189})">${chip(title, 265, "#224744")}</g>
  ${others}${extra.length > slots.length ? `<g transform="translate(${slots.at(-1)} -188)">${chip("+" + (extra.length - slots.length) + " more", 96, "#533452")}</g>` : ""}
  ${checking ? `<g transform="translate(-86 0)"><path fill="url(#timber)" d="M-56 0V-68H-48V0M48 0V-68H56V0M-56-48H56V-35H-56Z"/>${qty(s, i) > 1 ? `<g transform="translate(-13 0) scale(.78)">${itemArt(i)}</g>` : ""}</g>` : ""}
  ${path}
- ${actor === undefined ? "" : person(actor, -71, 0)}
+ ${sale ? '<ellipse cx="-74" cy="-11" rx="165" ry="41" fill="#ffda83" opacity=".11"/>' : ""}
+ ${actor === undefined ? "" : person(actor, actorX, actorY)}
  ${counter}
  ${(job && i >= 0) || checking ? `<g class="handled" transform="translate(${checking ? Math.min(15, -21 + c.wait * 6) : -25} 0) rotate(${checking ? Math.min(c.wait, 8) * 2 : angle})">${itemArt(i)}</g>` : ""}
  ${job && !problem && i < 0 ? `<g transform="translate(-30 0)">${tool(5)}</g>` : ""}
- ${actor === undefined ? "" : reach(actor, -71, 0)}
- ${c ? guest(c, guestX, 0, s, 1, checking || (sale && c.reason === "Sold" && age <= 4)) : ""}
- ${sale && c.reason === "Sold" ? `<g transform="translate(${24 - Math.min(age, 8) * 7} -44)"><circle r="11" fill="#ffd35c" stroke="#ae7426" stroke-width="2"/><text y="5" text-anchor="middle" fill="#754523" font-weight="900">$</text></g>` : ""}
+ ${actor === undefined ? "" : `<g class="${sold ? "checkout-clerk" : ""}">${reach(actor, actorX, actorY)}</g>`}
+ ${c ? guest(c, guestX, 0, s, 1, checking, sale) : ""}
  ${problem ? `<g transform="translate(-84 -122)">${chip("Needs care", 120, "#983625")}</g>` : ""}
  </g>`
   );

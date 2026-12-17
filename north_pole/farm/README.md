@@ -17,6 +17,17 @@ On a Chromebook, shopper requests and checkout controls are on the left and the 
 5. Review the day’s results and optional worker bonuses. Start the math check for a rotating assignment from the day’s records. The farm settles town tax and commission before you answer. Correct any outstanding order math and the closing assignment to advance.
 6. Use **Save & reports → Download JSON** before changing devices. On your next device, open **Save & reports → Import JSON** outside Day 0 or an open shift. Choose the original farm JSON, check the day in the preview, and select **Load saved farm**. Open only one farm tab at a time. Use **Black Hollow** to return to town.
 
+
+## Tree artwork references
+
+The display racks and checkout use the same species artwork.
+
+- Balsam fir has a dense, dark crown and a tapered tip. [Michigan DNR](https://www.michigan.gov/dnr/education/michigan-species/plants-trees/balsam-fir)
+- Noble fir has blue-green foliage and upward-curved needles, shown in the lifted tips of its tiers. [Oregon State University](https://landscapeplants.oregonstate.edu/plants/abies-procera)
+- Colorado blue spruce has stiff horizontal branches and prickly, silvery-blue foliage. [Oregon State University](https://landscapeplants.oregonstate.edu/plants/picea-pungens-var-glauca)
+- Norfolk Island pine has widely spaced whorls of horizontal branches. The farm sells it as a potted tree. [NC State Extension](https://plants.ces.ncsu.edu/plants/araucaria-heterophylla/)
+- The aluminum tree uses bright foil needles on regular branches, based on mid-century examples. [Lyon County Museum](https://lyoncomuseum.org/aluminum-christmas-tree/)
+
 ## Teacher and setup guide
 
 From the repository root, serve with `python3 -m http.server 8162 --bind 127.0.0.1`. Visit http://127.0.0.1:8162/casa_game.html or use the direct activity at /north_pole/farm/. No build step, accounts or external services are required for the activity. The existing Pages workflow includes north_pole. The investigation and lighting studio retain their own state.

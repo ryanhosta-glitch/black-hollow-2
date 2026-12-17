@@ -1534,3 +1534,45 @@ th {
   width: 41px;
   height: 48px;
 }
+
+
+.checkout-handoff,
+.checkout-departure,
+.checkout-receipt {
+  animation-duration: var(--checkout-duration, 2.55s);
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
+}
+.checkout-handoff {
+  animation-name: handoff-tree;
+}
+.checkout-departure {
+  animation-name: leave-checkout;
+}
+.checkout-receipt {
+  animation-name: print-receipt;
+}
+@keyframes handoff-tree {
+  0% { transform: translate(-80px, 9px) rotate(-9deg); }
+  30%, 100% { transform: translate(0, 0); }
+}
+@keyframes leave-checkout {
+  0%, 49% { transform: translate(0, 0); }
+  62% { transform: translate(15px, -2px); }
+  72% { transform: translate(27px, 1px); }
+  86% { transform: translate(46px, -2px); }
+  100% { transform: translate(65px, 0); }
+}
+@keyframes print-receipt {
+  0%, 6% { transform: translateY(10px); opacity: 0; }
+  25%, 100% { transform: translateY(0); opacity: 1; }
+}
+
+
+.checkout-clerk .reach {
+  animation: checkout-ring var(--checkout-duration, 2.55s) ease-in-out both;
+}
+@keyframes checkout-ring {
+  0%, 43%, 100% { transform: rotate(0); }
+  18% { transform: rotate(-17deg); }
+}

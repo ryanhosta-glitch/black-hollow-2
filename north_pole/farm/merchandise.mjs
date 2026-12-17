@@ -13,39 +13,71 @@ export const labels = [
 ];
 const repeat = (count, fn) =>
   Array.from({ length: count }, (_, i) => fn(i)).join("");
-const palettes = [
-  ["#145341", "#298155", "#70b56b"],
-  ["#0a413e", "#146455", "#61a68a"],
-  ["#22466a", "#447e91", "#91c7d1"],
-  ["#77869f", "#c4d7ea", "#fffdfb"],
-  ["#215739", "#5c9b46", "#a4c663"],
+// Each tree has its own crown spacing, branch posture and foliage texture.
+const conifers = [
+  { name: "balsam", colors: ["#112f28", "#246044", "#56865b"], height: 107,
+    spread: 31, rise: 9, levels: 9, sweep: -3 },
+  { name: "noble", colors: ["#163b38", "#39705f", "#7caa93"], height: 118,
+    spread: 36, rise: 15, levels: 6, sweep: 8 },
+  { name: "spruce", colors: ["#233c55", "#4a7788", "#a2c0cb"], height: 110,
+    spread: 39, rise: 11, levels: 8, sweep: 0 },
+  null,
+  { name: "norfolk", colors: ["#325637", "#619648", "#a2ba65"], height: 89,
+    spread: 31, rise: 14, levels: 5, sweep: 1 },
 ];
+function bough(span, sweep, colors, style, k) {
+  const [shade, green, tips] = colors;
+  const brush = style === "spruce" ? 4 : style === "norfolk" ? 3 : 5;
+  return [-1, 1].map((side) => {
+    const x = span * (side === 1 ? 1 - (k % 3) * .055 : 1);
+    const needles = repeat(6, (n) => {
+      const t = (n + 1) / 7, px = x * t,
+        py = -sweep * t * t, d = brush * (1 - t * .27);
+      return `M${px - 5} ${py + 1}l${7 + n * .45} ${-d - 3}m${-5 - n * .45} ${d + 1}l${8 + n * .35} ${d - 1}`;
+    });
+    return `<g transform="scale(${side} 1)">
+ <path fill="${shade}" d="M0-7Q${x * .43} -8 ${x} ${-sweep}l-7 3 4 2-11 1 3 3Q${x * .25} 9 0 4Z"/>
+ <path fill="${green}" d="M0-6Q${x * .41} -10 ${x} ${-sweep}l-9 3 4 1-12 2 4 2Q${x * .41} 2 0 2Z"/>
+ <path d="${needles}" stroke="${tips}" stroke-width="${style === "spruce" ? 1 : 1.25}" stroke-linecap="round" opacity=".88" fill="none"/>
+ </g>`;
+  }).join("");
+}
+function aluminumTree() {
+  return `<g data-tree-art="aluminum"><path d="M-18 0 0-9 18 0" stroke="#3b4354" stroke-width="4" fill="none"/>
+ <path d="M0-6v-97" stroke="#acbcc7" stroke-width="4"/>
+ ${repeat(8, (k) => {
+   const span = 36 - k * 3.6;
+   return `<g transform="translate(0 ${-13 - k * 10})">
+ ${[-1, 1].map((side) => `<g transform="scale(${side} 1)">
+ <path d="M0 0 ${span} -10" stroke="#8898ab" stroke-width="2.4"/>
+ <path d="${repeat(9, (n) => {
+   const x = span * (n + 1) / 10;
+   return `M${x} ${-10 * x / span}l${4 + n * .35} -9m${-4 - n * .35} 9l${8 + n * .29} 5`;
+ })}" fill="none" stroke="${k % 2 ? "#edf3fc" : "#b8d1e3"}" stroke-width="1.7"/>
+ <path d="M${span - 4}-14v8m-4-4h8" stroke="#fff8db" stroke-width="1"/>
+ </g>`).join("")}</g>`;
+ })}</g>`;
+}
 function tree(i) {
-  const [dark, mid, light] = palettes[i];
-  const [levels, rise, width] = [
-    [5, 13, 35],
-    [6, 13, 30],
-    [6, 11, 39],
-    [5, 12, 33],
-    [5, 11, 29],
-  ][i];
-  const pot = i === 4;
-  return `<path fill="#774a2a" d="M-4 0v-77h8V0Z"/>
- ${pot ? '<path d="M-15-22h30L11 0h-22Z" fill="#ab4732"/><path fill="#e27e48" d="M-13-19H4L1-2h-11Z"/><rect x="-18" y="-25" width="36" height="7" rx="2" fill="#ed9253"/>' : ""}
- ${i === 3 ? '<path d="M-18 0 0-9 18 0" stroke="#513b50" stroke-width="5"/>' : ""}
+  if (i === 3) return aluminumTree();
+  const { name, colors, height, spread, rise, levels, sweep } = conifers[i];
+  const potted = i === 4;
+  return `<g data-tree-art="${name}">
+ <path fill="#664633" d="M-3 0 ${-1.2} ${-height + 5}h2.4L3 0Z"/>
+ <path d="M1 -2V${-height + 14}" stroke="#a47d57" stroke-width="1.2"/>
  ${repeat(levels, (k) => {
-   const r = width * (1 - (0.72 * k) / (levels - 1)),
-     y = -10 - rise * k - (pot ? 20 : 0);
-   return `<g transform="translate(0 ${y}) scale(${r / 36} ${pot ? 0.66 : 1})">
- <path fill="${dark}" d="M0-31Q-12-12-37-1L-26-2-30 4-10 1-14 6 1 2 18 5 14 2 33 3 28-1 38-1Q12-13 0-31"/>
- <path fill="${mid}" d="M0-31Q-12-12-37-1L-19-6-25 0-9-6-11-1 4-8 21-3 17-9 31-5Q13-14 0-31"/>
- <path fill="${light}" d="M0-31Q-10-15-33-4L-8-13-16-7 4-17 12-15Z"/>
- ${i === 2 || i === 3 ? '<path fill="#f0fbff" opacity=".8" d="M-32-4-12-13-22-5-18-6-26-2ZM5-14 30-4 21-5 24-2Z"/>' : ""}
- ${i === 3 ? `<path d="M-22-4Q0 6 23-5" fill="none" stroke="#a0352c" stroke-width="2"/><circle cx="${k % 2 ? 11 : -13}" cy="-2" r="4" fill="${k % 2 ? "#e9a129" : "#c02739"}"/>` : ""}
+   const span = spread * (1 - k * .81 / levels);
+   return `<g transform="translate(0 ${-12 - rise * k - (potted ? 15 : 0)})">
+ ${bough(span, sweep, colors, name, k)}
+ ${name === "balsam" ? `<path fill="${colors[1]}" d="M-7-4Q1-10 13-4Q4 2-9 3Z"/>` : ""}
  </g>`;
  })}
- ${i === 3 ? '<path fill="#ffbd27" stroke="#b57612" d="M0-100 3-93 11-93 5-87 7-79 0-83-7-79-5-87-11-93-3-93Z"/>' : ""}`;
+ <path fill="${colors[1]}" d="M-6 ${-height + 15} 0 ${-height} 6 ${-height + 15} 0 ${-height + 11}Z"/>
+ ${potted ? '<path d="M-14-17H14L10 0H-10Z" fill="#a9553c"/><path d="M-12-15H0L-2-2H-9Z" fill="#ca7759"/><ellipse cy="-17" rx="15" ry="4" fill="#6e4231" stroke="#d29169" stroke-width="3"/>' : ""}
+ </g>`;
 }
+const treeArt = conifers.map((_, i) => tree(i));
+
 function cone(x, y, angle) {
   return `<g transform="translate(${x} ${y}) rotate(${angle})"><ellipse rx="12" ry="21" fill="#693724"/>${repeat(5, (j) => `<path fill="#a4572e" stroke="#e7a86a" stroke-width="1.6" d="M-10 ${j * 6 - 14}l5 5 5-4 5 4 5-5"/>`)}</g>`;
 }
@@ -63,7 +95,7 @@ function sprig(x, y, rotation) {
    .join("")}</g>`;
 }
 export function itemArt(i) {
-  if (i < 5) return tree(i);
+  if (i < treeArt.length) return treeArt[i];
   if (i === 5)
     return `<path fill="#a82d2e" d="M-27-29H27L38-4 24 0 12-15H-12L-25 0-39-4Z"/><path fill="#ed6350" d="M-27-29H26L15-18H-18L-38-4Z"/>
  <path d="M-23-40H23L17-7H-17Z" fill="#12604c"/><path d="M-21-40H0V-7H-17Z" fill="#27876a"/><ellipse cy="-39" rx="23" ry="7" fill="#83dcf0" stroke="#103d31" stroke-width="4"/>

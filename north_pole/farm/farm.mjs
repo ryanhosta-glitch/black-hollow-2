@@ -103,6 +103,32 @@ function sound() {
 const compactLot = matchMedia("(max-width: 800px)");
 compactLot.addEventListener("change", top);
 deskLayout.addEventListener("change", top);
+function updateFarmScene(lens) {
+  const next = document.createElement("template");
+  next.innerHTML = scene(s, false, compactLot.matches);
+  const incoming = next.content.querySelector(".panorama");
+  const current = lens.querySelector(".panorama");
+  const sale = current?.querySelector("[data-sale-key]");
+  const incomingSale = incoming.querySelector("[data-sale-key]");
+  if (
+    sale && incomingSale && sale.dataset.saleKey === incomingSale.dataset.saleKey &&
+    current.viewBox.baseVal.width === incoming.viewBox.baseVal.width
+  ) {
+    // Keep the handoff attached while the game clock, stock and yard update.
+    for (const attr of ["aria-label", "viewBox", "data-zoom"])
+      current.setAttribute(attr, incoming.getAttribute(attr));
+    for (const layer of ["[data-yard]", "[data-crew]"])
+      current.querySelector(layer).replaceWith(incoming.querySelector(layer));
+    const atmosphere = current.querySelector("[data-atmosphere]");
+    const nextAtmosphere = incoming.querySelector("[data-atmosphere]");
+    if (atmosphere.innerHTML !== nextAtmosphere.innerHTML)
+      atmosphere.replaceWith(nextAtmosphere);
+    sale.setAttribute("transform", incomingSale.getAttribute("transform"));
+    lens.append(next.content.querySelector(".clock"));
+  } else {
+    lens.replaceChildren(next.content);
+  }
+}
 function top() {
   if (locked) return;
   document.body.classList.toggle("still", s.still);
@@ -134,7 +160,7 @@ function top() {
   const lens =
     viewport.querySelector(".camera") || document.createElement("div");
   lens.className = "camera";
-  lens.innerHTML = scene(s, false, compactLot.matches);
+  updateFarmScene(lens);
   if (!lens.parentNode) {
     const mask = document.createElement("div");
     mask.className = "camera-frame";

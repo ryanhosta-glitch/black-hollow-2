@@ -39,6 +39,7 @@ try {
   await p.goto(
     (process.env.BASE || "http://127.0.0.1:8162") + "/north_pole/farm/",
   );
+  await p.locator("#scene svg.panorama").waitFor();
   await p.evaluate(() => document.fonts.ready);
   const scene = p.locator("#scene");
   for (const width of [1400, 390, 320]) {
@@ -63,6 +64,32 @@ try {
   assert(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
   await p.locator('[data-act="ring"]').click();
   assert.match(await scene.textContent(), /\+\$74\.00/);
+  const checkout = scene.locator("[data-sale-key]");
+  await checkout.locator(".checkout-handoff").waitFor();
+  assert.equal(await checkout.locator('[data-tree-art="spruce"]').count(), 1);
+  assert.equal(await checkout.locator(".checkout-counter text").first().textContent(), "$74.00");
+  const checkoutNode = await checkout.elementHandle();
+  await p.locator('[data-act="help"]').click();
+  assert.equal(await checkoutNode.evaluate((el) => el.isConnected), true);
+  assert.match(await scene.textContent(), /\+\$74\.00/);
+  for (const [width, height] of [[1024, 540], [1366, 600]]) {
+    await p.setViewportSize({ width, height });
+    const bounds = await checkout.locator(".checkout-counter").boundingBox();
+    const frame = await scene.boundingBox();
+    assert(bounds.x >= frame.x && bounds.x + bounds.width <= frame.x + frame.width);
+    assert(bounds.y >= frame.y && bounds.y + bounds.height <= frame.y + frame.height);
+    assert(await p.evaluate(() =>
+      window.scrollY === 0 && document.documentElement.scrollHeight <= innerHeight));
+  }
+  await checkout.locator(".checkout-handoff").evaluate((el) => {
+    const [motion] = el.getAnimations();
+    motion.pause();
+    motion.currentTime = 1750;
+  });
+  await p.screenshot({ path: "/tmp/ferre-checkout-chromebook.png" });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await checkout.locator(".checkout-handoff").evaluate((el) => el.getAnimations().length), 0);
+  await p.emulateMedia({ reducedMotion: "no-preference" });
   await p.setViewportSize({ width: 1280, height: 960 });
   const yard = E.fresh(31);
   E.order(yard, 0, 10, 10 * E.unit(yard, 0));
