@@ -36,10 +36,10 @@ export function customerPortrait(name) {
   const n = style(name);
   return `<svg class="portrait" viewBox="-35 -33 70 70" aria-hidden="true"><circle cy="2" r="34" fill="#f7e6cc"/><path fill="${looks[n][1]}" d="M-24 24Q0-2 24 24Q0 48-24 24Z"/>${shopperHead(n)}</svg>`;
 }
-function coatBody(n, sad) {
+function coatBody(n, sad, reaching = false, carrying = false) {
   const [, coat, , trim] = looks[n];
   return `<path d="M-8-27v24h-4M8-27v24h4" stroke="#373349" stroke-width="11" fill="none" stroke-linecap="round"/>
- <path d="M-14-49Q-25-41-23-25M14-49Q24-40 22-26" stroke="${coat}" stroke-width="11" fill="none" stroke-linecap="round"/>
+ <path d="${reaching ? "" : "M-14-49Q-25-41-23-25"}${carrying ? "" : "M14-49Q24-40 22-26"}" stroke="${coat}" stroke-width="11" fill="none" stroke-linecap="round"/>
  <path fill="${coat}" d="M-13-55H13L${n % 2 ? "22-17Q0-11-22-17" : "17-22Q0-17-17-22"}Z"/>
  <path fill="#17142b" opacity=".21" d="M4-53H12L18-20H2Z"/>
  <path d="M-12-40h25M-13-32h26M-14-24h28" stroke="#532a431f" stroke-width="3"/>
@@ -51,12 +51,12 @@ function coatBody(n, sad) {
 function chip(text, width, fill, color = "#fff") {
   return `<rect x="${-width / 2}" y="8" width="${width}" height="21" rx="9" fill="${fill}"/><text y="23" fill="${color}" font-weight="750" font-size="14" text-anchor="middle">${text}</text>`;
 }
-function worker(i, working, x, y, scale) {
+function worker(i, working, x, y, scale, reaching) {
   const { skin, cap } = palette(i);
   return `<g class="employee" transform="translate(${x} ${y}) scale(${scale})"><title>${staff[i][0]} · ${staff[i][1]}${working ? "" : " · Off shift"}</title>
  <ellipse rx="27" ry="5" fill="#35547744"/>
  <path stroke="#53392b" fill="none" stroke-width="12" stroke-linecap="round" d="M-8-23v20h-3M8-23v20h3"/>
- <path d="M-13-45Q-23-39-21-24M13-45Q23-39 21-24" stroke="#1a503d" stroke-width="12" fill="none" stroke-linecap="round"/>
+ <path d="M-13-45Q-23-39-21-24${reaching ? "" : "M13-45Q23-39 21-24"}" stroke="#1a503d" stroke-width="12" fill="none" stroke-linecap="round"/>
  <rect x="-16" y="-50" width="32" height="34" rx="5" fill="#194a39"/>
  <path fill="#cf934b" d="M-12-51H-7V-41H7V-51H12V-39L16-15H-16L-12-39Z"/>
  <path fill="#205042" d="M0-40-8-27H-3L-10-22H10L3-27H8Z"/>
@@ -72,7 +72,7 @@ const reasons = {
   "Long wait": "Too slow",
   Closed: "Closed",
 };
-function guest(c, x, y, s, scale) {
+function guest(c, x, y, s, scale, reaching = false) {
   const n = style(c.name),
     sold = c.reason === "Sold",
     lost = c.reason && !sold;
@@ -92,9 +92,10 @@ function guest(c, x, y, s, scale) {
  <title>${names[n]} · ${labels[c.i]} · ${c.reason || "Waiting"}</title>
  <ellipse rx="33" ry="5" fill="#35547744"/>
  <g class="walker" style="animation-delay:calc(var(--elapsed,0s) - ${n * 0.35}s)">
- ${coatBody(n, lost || late)}
+ ${coatBody(n, lost || late, reaching, sold)}
  ${c.family > 1 ? `<g transform="translate(32 0) scale(.54)">${coatBody((n + 3) % 8, late)}</g>` : ""}
- ${sold ? `<g transform="translate(26 -13) scale(${c.i < 5 ? 0.73 : 0.54})">${itemArt(c.i)}</g><circle cx="17" cy="-32" r="6" fill="${looks[n][0]}"/>` : ""}
+ ${sold ? `<g transform="translate(26 -13) scale(${c.i < 5 ? 0.73 : 0.54})">${itemArt(c.i)}</g><path stroke="${looks[n][1]}" stroke-width="12" stroke-linecap="round" fill="none" d="M12-46Q25-34 17-29"/><circle cx="17" cy="-29" r="6" fill="${looks[n][0]}"/>` : ""}
+ ${reaching ? arm(0, 0, looks[n][1], looks[n][0], -1, -46) : ""}
  </g>
  <g transform="translate(0 -128)"><rect x="-57" width="114" height="30" rx="13" fill="${fill}" stroke="#3f555c40"/>
  <path fill="${fill}" d="M-9 29H9L0 36Z"/>
@@ -138,8 +139,12 @@ export function shot(s) {
     };
   return { kind: "wide" };
 }
-function arm(x, y, coat, skin, side = 1) {
-  return `<g transform="translate(${x} ${y}) scale(${side} 1)"><g class="reach"><path stroke="${coat}" stroke-width="13" stroke-linecap="round" d="M13-42L25-30L41-40" fill="none"/><circle cx="42" cy="-40" r="7" fill="${skin}"/></g></g>`;
+// Feet are the ground contact point. Scale the whole figure around them.
+export function perspective(distance) {
+  return 1.12 / (1 + Math.max(0, distance) / 630);
+}
+function arm(x, y, coat, skin, side = 1, shoulder = -43) {
+  return `<g class="shoulder" transform="translate(${x + side * 12} ${y + shoulder}) scale(${side} 1)"><g class="reach"><path stroke="${coat}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" d="M0 0L13 12L29 2" fill="none"/><circle cx="30" cy="2" r="7" fill="${skin}"/></g></g>`;
 }
 function tool(i) {
   return [
@@ -161,14 +166,16 @@ export function people(s, width, y, manager, frame, station) {
   const cast = [7, ...team].filter((i) => i !== actor);
   const person = (i, x, h) =>
     i === 7
-      ? `<g transform="translate(${x} ${h})">${manager}${chip("You", 67, "#81401e")}</g>`
-      : worker(i, active(s, { i }), x, h, 1);
+      ? `<g transform="translate(${x} ${h})">${manager.draw(i === actor)}${chip("You", 67, "#81401e")}</g>`
+      : worker(i, active(s, { i }), x, h, 1, i === actor || active(s, { i }));
   const reach = (i, x, h) =>
     arm(
       x,
       h,
       i === 7 ? "url(#coat)" : "#194a39",
-      i === 7 ? "#edb07c" : palette(i).skin,
+      i === 7 ? manager.skin : palette(i).skin,
+      1,
+      i === 7 ? -35 : -43,
     );
   const sale = kind === "sale",
     close = kind !== "wide",
@@ -203,7 +210,7 @@ export function people(s, width, y, manager, frame, station) {
         working && [0, 6].includes(i)
           ? '<path fill="url(#timber)" d="M-3-25H40V1H-3Z"/><rect x="-4" y="-30" width="45" height="6" fill="#daa058"/>'
           : "";
-      return `${hut}<g transform="translate(${x + dx} ${h})">
+      return `${hut}<g transform="translate(${x + dx} ${h}) scale(${perspective(y - h)})">
   ${person(i, -9, 0)}${prop}${counter}
   ${working ? `<g transform="translate(24 ${counter ? -27 : -10})">${tool(i)}</g>${reach(i, -9, 0)}` : ""}</g>`;
     })
@@ -244,7 +251,7 @@ export function people(s, width, y, manager, frame, station) {
       : kind === "help"
         ? "Showing " + labels[i]
         : "Looking at " + labels[i];
-  const zoom = small ? 1 : 1.1;
+  const zoom = perspective(0);
   const counter = sale
     ? `<g transform="translate(-167 6)"><path fill="url(#timber)" d="M0-35H165V0H0Z"/><rect x="-4" y="-42" width="173" height="9" rx="3" fill="#e1a465"/><g transform="translate(48 -42)">${tool(0)}</g><text x="80" y="-12" text-anchor="middle" font-size="14" font-weight="800" fill="white">${built(s, 0) ? "Sales booth" : "Checkout"}</text></g>`
     : "";
@@ -253,7 +260,7 @@ export function people(s, width, y, manager, frame, station) {
       ? `<ellipse rx="${problem ? 90 : Math.max(10, 90 - age * 10)}" ry="${job.kind === "snow" ? 27 : 9}" cy="-5" fill="${job.kind === "snow" ? "white" : "#639db6"}" stroke="#a4cddc"/>`
       : "";
   const extra = s.queue.filter((q) => q !== c);
-  const slots = small ? [-202, 202] : [-278, 278];
+  const slots = small ? [-197, 197] : [-278, 278];
   const leaving = sale || problem;
   const distance = extra.length > 1 && small ? 17 : small ? 93 : 83;
   const guestX =
@@ -265,23 +272,22 @@ export function people(s, width, y, manager, frame, station) {
         : Math.max(0, 4 - (c?.wait || 0)) * 5);
   const others = extra
     .slice(0, slots.length)
-    .map((q, k) => guest(q, slots[k], 0, s, 1))
+    .map((q, k) => guest(q, slots[k], -42, s, perspective(90) / zoom))
     .join("");
   return (
     atWork +
     `<g data-shot="${kind}" transform="translate(${middle} ${y}) scale(${zoom})">
  <ellipse rx="162" ry="23" fill="#617d8d35"/>
  <g transform="translate(0 -189)">${chip(title, 265, "#224744")}</g>
- ${others}${extra.length > slots.length ? `<g transform="translate(${slots.at(-1)} -181)">${chip("+" + (extra.length - slots.length) + " more", 96, "#533452")}</g>` : ""}
+ ${others}${extra.length > slots.length ? `<g transform="translate(${slots.at(-1)} -188)">${chip("+" + (extra.length - slots.length) + " more", 96, "#533452")}</g>` : ""}
  ${checking ? `<g transform="translate(-86 0)"><path fill="url(#timber)" d="M-56 0V-68H-48V0M48 0V-68H56V0M-56-48H56V-35H-56Z"/>${qty(s, i) > 1 ? `<g transform="translate(-13 0) scale(.78)">${itemArt(i)}</g>` : ""}</g>` : ""}
  ${path}
  ${actor === undefined ? "" : person(actor, -71, 0)}
  ${counter}
- ${(job && i >= 0) || checking ? `<g class="handled" transform="translate(${checking ? Math.min(15, -21 + c.wait * 6) : -25} 0) rotate(${checking ? Math.min(c.wait, 8) * 2 : angle}) scale(.88)">${itemArt(i)}</g>` : ""}
+ ${(job && i >= 0) || checking ? `<g class="handled" transform="translate(${checking ? Math.min(15, -21 + c.wait * 6) : -25} 0) rotate(${checking ? Math.min(c.wait, 8) * 2 : angle})">${itemArt(i)}</g>` : ""}
  ${job && !problem && i < 0 ? `<g transform="translate(-30 0)">${tool(5)}</g>` : ""}
  ${actor === undefined ? "" : reach(actor, -71, 0)}
- ${c ? guest(c, guestX, 0, s, 1) : ""}
- ${checking || (sale && c.reason === "Sold") ? arm(guestX, 0, looks[style(c.name)][1], looks[style(c.name)][0], -1) : ""}
+ ${c ? guest(c, guestX, 0, s, 1, checking || (sale && c.reason === "Sold" && age <= 4)) : ""}
  ${sale && c.reason === "Sold" ? `<g transform="translate(${24 - Math.min(age, 8) * 7} -44)"><circle r="11" fill="#ffd35c" stroke="#ae7426" stroke-width="2"/><text y="5" text-anchor="middle" fill="#754523" font-weight="900">$</text></g>` : ""}
  ${problem ? `<g transform="translate(-84 -122)">${chip("Needs care", 120, "#983625")}</g>` : ""}
  </g>`

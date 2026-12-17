@@ -1146,7 +1146,7 @@ th {
 .reach {
   animation: offer 1.65s ease-in-out infinite alternate;
   animation-delay: var(--elapsed);
-  transform-origin: 13px -42px;
+  transform-origin: 0 0;
 }
 @keyframes offer {
   from {

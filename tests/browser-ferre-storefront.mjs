@@ -104,6 +104,41 @@ try {
   E.assist(yard, "help");
   await picture("help");
   assert.equal(await scene.locator('[data-shot="help"]').count(), 1);
+  // A sleeve can rotate, but its first point must not leave the shoulder.
+  const geometry = await scene.evaluate((el) => {
+    const sizes = (selector) =>
+      [...el.querySelectorAll(selector)].map((node) => node.getScreenCTM().a);
+    const joints = [...el.querySelectorAll(".reach")].map((arm) => {
+      const animation = arm.getAnimations()[0];
+      const shoulder = arm.parentElement;
+      const sleeve = arm.querySelector("path");
+      return [0, 825, 1650].map((t) => {
+        if (animation) {
+          animation.pause();
+          animation.currentTime = t;
+        }
+        const root = new DOMPoint(0, 0).matrixTransform(
+          shoulder.getScreenCTM(),
+        );
+        const start = sleeve
+          .getPointAtLength(0)
+          .matrixTransform(sleeve.getScreenCTM());
+        return Math.hypot(start.x - root.x, start.y - root.y);
+      });
+    });
+    return {
+      joints,
+      front: sizes(".waiting")[0],
+      back: sizes(".employee")[0],
+      rows: sizes(".tree-row"),
+    };
+  });
+  assert(geometry.joints.length >= 3);
+  assert(geometry.joints.flat().every((d) => d < 0.01));
+  assert(geometry.front > geometry.back);
+  assert(
+    geometry.rows[0] < geometry.rows[1] && geometry.rows[1] < geometry.rows[2],
+  );
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

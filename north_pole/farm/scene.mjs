@@ -12,7 +12,7 @@ export const time = (m) =>
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
 import { icon, weather } from "./art.mjs";
 import { itemArt, labels } from "./merchandise.mjs";
-import { shot, people } from "./people.mjs";
+import { shot, people, perspective } from "./people.mjs";
 const gradient = (name, colors, x = 0) =>
   `<linearGradient id="${name}" x2="${x}" y2="1">${colors.map((c, i) => `<stop offset="${i / (colors.length - 1)}" stop-color="${c}"/>`).join("")}</linearGradient>`;
 const pine = (x, y, k, id = "fir") =>
@@ -116,10 +116,10 @@ function site(b, i, l) {
  <circle cx="49" cy="69" r="2" fill="#ffcf78"/>
  ${b.i === 5 ? '<path d="M-4 48h94" stroke="#fbebcb" stroke-width="8"/><path d="M-4 48h94" stroke="#c64d41" stroke-dasharray="9 9" stroke-width="8"/>' : ""}</g></g>`;
 }
-function manager(skin, coat) {
+function manager(skin, coat, reaching) {
   return `<g transform="translate(0 0)"><ellipse rx="28" ry="6" fill="#426785" opacity=".23"/>
  <path stroke="#31384a" stroke-width="11" stroke-linecap="round" d="M-7-17v14h-3m17-14v14h3"/>
- <path fill="${coat}" stroke="#422b36" stroke-opacity=".2" d="M-13-39Q-23-34-22-18L-16-17-17-11Q0-7 17-11L16-17 22-18Q23-34 13-39Z"/>
+ <path fill="${coat}" stroke="#422b36" stroke-opacity=".2" d="M-13-39Q-23-34-22-18L-16-17-17-11Q0-7 17-11L16-17${reaching ? " 13-39" : " 22-18Q23-34 13-39"}Z"/>
  <path stroke="#ffc569" stroke-width="2" stroke-dasharray="2 4" d="M0-28v16"/><circle cy="-49" r="18" fill="${skin}"/>
  <path d="M-7-49v2m14-2v2M-4-41q4 4 8 0" stroke="#392d2a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
  <path fill="${coat}" d="M-19-54a19 18 0 0 1 38 0Z"/><circle cy="-72" r="6" fill="#fff3d1"/>
@@ -127,7 +127,7 @@ function manager(skin, coat) {
 </g>`;
 }
 
-function display(i, n, x, y, tall, moved, depth, cover, spacing) {
+function display(i, n, x, y, tall, moved, depth, cover, spacing, distance) {
   const scale = i === 1 ? 0.97 : i < 5 ? 1 : 0.83;
   const label = labels[i];
   const tree = i < 5;
@@ -135,7 +135,7 @@ function display(i, n, x, y, tall, moved, depth, cover, spacing) {
   const count = Math.min(n - Number(moved), tree ? 1 : 3);
   return `<g transform="translate(${x} ${y})" class="merchandise" data-product="${i}" data-count="${n}">
  <title>${label} · ${n} for sale</title>
- <ellipse rx="54" ry="8" fill="#24446535"/>
+ <g class="stock-art" transform="scale(${perspective(distance)})"><ellipse rx="54" ry="8" fill="#24446535"/>
  ${tree ? "" : '<path d="M-44-23h88L51-12H-51Z" fill="#f0b56b"/><path fill="url(#timber)" d="M-51-12H51V1H-51Z"/><path stroke="#ffdaa4" d="M-48-10h96"/>'}
  ${
    tree
@@ -144,7 +144,7 @@ function display(i, n, x, y, tall, moved, depth, cover, spacing) {
            size = Math.max(0, Math.min(3, n - Number(moved) - 1 - 3 * r));
          if (!size) return "";
          const gap = Math.min(122, spacing / 3);
-         return `<g class="tree-row" transform="translate(0 ${-40 * (r + 1)}) scale(${0.94 - r * 0.085})">${many(size, (j) => `<g transform="translate(${(j - (size - 1) / 2) * gap} 0)"><ellipse rx="42" ry="8" fill="#20476644"/><use href="#stock${i}"/>${cover ? `<path d="M-25-28L0-47L25-28L10-30L4-26L-8-32Z" fill="white" opacity="${cover}"/>` : ""}</g>`)}</g>`;
+         return `<g class="tree-row" transform="translate(0 ${(-40 * (r + 1)) / perspective(distance)}) scale(${perspective(distance + 65 * (r + 1)) / perspective(distance)})">${many(size, (j) => `<g transform="translate(${(j - (size - 1) / 2) * gap} 0)"><ellipse rx="42" ry="8" fill="#20476644"/><use href="#stock${i}"/>${cover ? `<path d="M-25-28L0-47L25-28L10-30L4-26L-8-32Z" fill="white" opacity="${cover}"/>` : ""}</g>`)}</g>`;
        })
      : ""
  }
@@ -152,9 +152,9 @@ function display(i, n, x, y, tall, moved, depth, cover, spacing) {
  ${count ? `<g transform="translate(0 ${pos}) scale(${scale} ${tall && tree ? scale * 1.13 : scale})"><use href="#stock${i}"/></g>` : ""}
  ${tree && count && cover ? `<path fill="white" opacity="${cover}" d="M-33-18L0-42L33-18L18-21L7-16L-4-23L-16-18Z"/>` : ""}
  ${moved ? `<g transform="translate(-33 -3) rotate(76) scale(.69)"><use href="#stock${i}"/></g>` : ""}
- <rect x="-56" y="0" width="112" height="24" rx="6" fill="#163d36" stroke="#faeccd" stroke-width="1.5"/>
+ </g><rect x="-56" y="0" width="112" height="24" rx="6" fill="#163d36" stroke="#faeccd" stroke-width="1.5"/>
  <text fill="#ffffef" y="16" font-size="13" font-weight="700" text-anchor="middle">${label}</text>
- <g transform="translate(40 -${tree ? 72 : 65})"><circle r="16" fill="#fbd886" stroke="#fffae9" stroke-width="2"/><text text-anchor="middle" y="5" fill="#563c22" font-size="14" font-weight="800">${n}</text></g></g>`;
+ <g transform="translate(34 -${(tree ? 72 : 65) * perspective(distance)})"><circle r="16" fill="#fbd886" stroke="#fffae9" stroke-width="2"/><text text-anchor="middle" y="5" fill="#563c22" font-size="14" font-weight="800">${n}</text></g></g>`;
 }
 export function scene(s, archive = false, compact = false) {
   const l = s.look,
@@ -205,6 +205,7 @@ export function scene(s, archive = false, compact = false) {
         depth,
         cover,
         spacing,
+        lineY - (base + 101 + row * 135),
       );
     })
     .join("");
@@ -225,20 +226,22 @@ export function scene(s, archive = false, compact = false) {
           : frame.job
             ? 1.38
             : 1.23;
+  const managerSkin =
+    colors[["🧑🏽", "👩🏻", "👨🏿", "👩🏾", "🧑🏼"].indexOf(l.skin)] || colors[0];
   const used = new Set();
   const cast = people(
     s,
     width,
     lineY,
-    manager(
-      colors[["🧑🏽", "👩🏻", "👨🏿", "👩🏾", "🧑🏼"].indexOf(l.skin)] || colors[0],
-      "url(#coat)",
-    ),
+    {
+      skin: managerSkin,
+      draw: (reaching) => manager(managerSkin, "url(#coat)", reaching),
+    },
     frame,
     (b, x, y, span) => {
       if (used.has(b)) return "";
       used.add(b);
-      return `<g transform="translate(${x} ${y - 30}) scale(${Math.min(1, span / 126)}) translate(-208 -200)">${site(b, 0, l)}</g>`;
+      return `<g transform="translate(${x} ${y - 30}) scale(${Math.min(1.35 * perspective(lineY - y + 30), span / 126)}) translate(-208 -200)">${site(b, 0, l)}</g>`;
     },
   );
   const illustration = `<svg class="panorama" viewBox="0 0 ${width} ${height}" data-zoom="${zoom}" role="img" aria-label="Black Hollow farm · ${f.sites.length} improvements · ${inventory || "Empty lot"} · ${s.queue.length} waiting">
@@ -250,7 +253,10 @@ export function scene(s, archive = false, compact = false) {
  ${l.fence === "None" ? "" : many(28, (i) => `<path stroke="${l.fence === "Pine" ? "#9c6740" : "#254441"}" stroke-width="6" d="M${i * 45} 175h45m-45-11v31"/>`)}
  <g transform="translate(0 -24)">${f.sites
    .filter((b) => !used.has(b))
-   .map((b, i) => site(b, i, l))
+   .map(
+     (b, i) =>
+       `<g transform="translate(120 40) scale(.8)">${site(b, i, l)}</g>`,
+   )
    .join("")}</g>
  <g transform="translate(1072 34) rotate(-2) scale(.86)">
  <ellipse cy="70" rx="129" ry="8" fill="#365476" opacity=".19"/>
