@@ -88,12 +88,20 @@ try {
       await page.fill("#answer", (p.value / 100).toFixed(2));
       await page.keyboard.press("Enter");
     }
-    assert.equal((await state()).phase,"audit");
+    assert.equal((await state()).phase, "audit");
     await click("advance");
   }
   assert.equal((await state()).phase, "done");
   await click("files");
-  assert((await download("csv")).includes("Multiplication"));
+  const skills = await download("csv");
+  for (const name of [
+    "Multiplication",
+    "Sales tax",
+    "Pay sales tax",
+    "Commission",
+    "Pay commission",
+  ])
+    assert(skills.includes(name));
   await click("archive:0");
   assert.equal(
     JSON.parse(await download("archiveExport:0")).history.length,

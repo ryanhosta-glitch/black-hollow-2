@@ -86,7 +86,13 @@ function top() {
   document.body.classList.toggle("still", s.still);
   $("top").innerHTML =
     `<div class="split"><div><div class="label">${icon("calendar")}${inTraining ? "Day 0 · Training" : (practice ? "Practice · " : "") + date(s.day) + " · Day " + s.day + " of 31"}</div><h1>Ferre Christmas Tree Farm</h1></div><div class="stats">${[
-      ["Farm cash", M(s.cash), "wallet"],
+      [
+        s.d.settlement && !s.d.settlement.taxPaid
+          ? "Cash incl. tax"
+          : "Farm cash",
+        M(s.cash),
+        "wallet",
+      ],
       ["Your earnings", M(s.pay), "coins"],
       ["Reputation", s.rep + "/100", "star"],
     ]
@@ -478,7 +484,13 @@ function breakdown(d) {
   return (
     figures([
       ["Sales", d.sales],
-      ["Tax sent to town", d.tax],
+      ...(d === s.d &&
+      (s.phase === "evening" || (d.settlement && !d.settlement.taxPaid))
+        ? []
+        : [["Town tax paid", d.tax]]),
+      ...(d.settlement?.commissionPaid
+        ? [["Commission in manager pay", d.settlement.commission]]
+        : []),
       ["Asset sales", d.other],
       ["Stock and assets used", d.cogs],
       ["Expenses", d.expenses],
@@ -488,7 +500,10 @@ function breakdown(d) {
       ["Orders", d.orders],
       ["Construction", d.capital],
       ["Rescue funds", d.grant || 0],
-      ["Closing cash", d.closing ?? s.cash],
+      [
+        d.closing === undefined ? "Current cash" : "Closing cash",
+        d.closing ?? s.cash,
+      ],
     ]) +
     "<p>" +
     d.amount
@@ -537,6 +552,7 @@ function breakdown(d) {
 function evening() {
   return (
     card("Mr. Ferre’s note", advice(s.d), "gold") +
+    "<p>Tonight you’ll pay <b>6.25% town tax</b> from the money shoppers paid and earn <b>5% commission</b>. Use sales before tax for both. Round to the nearest cent. Half a cent rounds up.</p>" +
     card(
       "Before manager pay",
       breakdown(s.d) +
@@ -561,17 +577,52 @@ function evening() {
     "</p>"
   );
 }
+const moneyTasks = {
+  Addition: "Add up today’s sales before tax.",
+  "Sales tax": "How much town tax did shoppers pay? Use sales before tax.",
+  "Pay sales tax":
+    "The drawer includes the tax. How much farm cash will be left after you pay the town?",
+  Commission: "How much commission did you earn? Use sales before tax.",
+  "Pay commission":
+    "Pay yourself from farm cash. How much will the farm have left?",
+  Subtraction: "What is today’s profit? Use a minus sign for a loss.",
+  Reconciliation: "Check the closing cash before tonight’s math rewards.",
+};
+function transferProgress(d) {
+  const flow = d.settlement;
+  if (!flow) return "";
+  const town = flow.taxPaid ? "Paid " + M(d.tax) : "Waiting";
+  const manager = flow.commissionPaid
+    ? "Paid " + M(flow.commission)
+    : "Waiting";
+  return (
+    '<div class="payments" aria-label="Payments"><div>Town tax · 6.25%<b>' +
+    town +
+    "</b></div><div>Your commission · 5%<b>" +
+    manager +
+    "</b></div></div>"
+  );
+}
 function math() {
   const i = s.math.findIndex((p) => !p.ok),
     p = s.math[i];
   return (
     (p
       ? card(
-          "Math check · " + p.skill,
-          "<h2>" +
+          "Math check · " + esc(p.skill),
+          (moneyTasks[p.skill]
+            ? "<p class=task-question>" + moneyTasks[p.skill] + "</p>"
+            : "") +
+            (["Sales tax", "Commission"].includes(p.skill)
+              ? '<p class="rounding">Round to the nearest cent. Half a cent rounds up.</p>'
+              : "") +
+            "<h2>" +
             esc(p.q) +
             "</h2>" +
-            input("answer", "Your answer $") +
+            input(
+              "answer",
+              p.skill.startsWith("Pay ") ? "Cash left $" : "Your answer $",
+            ) +
             btn("Check answer", "check:" + i, "primary") +
             (p.answers.length
               ? "<p>Try again. Your last answer was " +
@@ -581,21 +632,23 @@ function math() {
                 "</p>" +
                 detail("Show a worked hint", esc(p.q) + " = " + M(p.value))
               : "") +
+            transferProgress(s.d) +
             "<p>The first nine correct orders per day and each correct first audit answer earn " +
             M(R.accuracy) +
             ". Tonight’s math rewards are paid after you finish.</p>",
         )
       : card(
           "Books balanced ✓",
-          btn(
-            practice
-              ? "Return from practice"
-              : s.day === 31
-                ? "Finish season"
-                : "Next morning",
-            "advance",
-            "primary",
-          ),
+          transferProgress(s.d) +
+            btn(
+              practice
+                ? "Return from practice"
+                : s.day === 31
+                  ? "Finish season"
+                  : "Next morning",
+              "advance",
+              "primary",
+            ),
         )) + detail("Ledger for checking", breakdown(s.d))
   );
 }
@@ -911,7 +964,7 @@ function book() {
         Money:
           "Tax is " +
           R.tax +
-          "% on top of daily sales. It goes straight to town. Inventory affects profit when sold or discarded. Construction is an asset until liquidation. All amounts round to the nearest cent.",
+          "% on top of daily sales. Round to the nearest cent. Half a cent rounds up. For example, $10 × 0.0625 = $0.625, so the town gets $0.63. Pay this from the drawer. Your 5% commission comes from farm cash. It is based on sales before tax. Inventory affects profit when sold or discarded. Construction is an asset until liquidation.",
         ...tips,
       })
         .map(([k, v]) => card(k, v))

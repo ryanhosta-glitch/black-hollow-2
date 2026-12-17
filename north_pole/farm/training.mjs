@@ -300,18 +300,36 @@ const lessons = [
     ),
     math(
       2,
-      "Find the tax",
-      "Tax goes to the town. Here the tax is 6%. That’s $6 for every $100 in sales.",
-      "We sold exactly $100. Type 6.",
+      "Find the town tax",
+      "The town gets 6.25% of sales. Round to the nearest cent. Half a cent rounds up. On $100, the tax is $6.25.",
+      "Multiply $100 by 0.0625. Type 6.25.",
     ),
     math(
       3,
+      "Pay the town",
+      "Shoppers paid the tax on top of the tree prices. Subtract $6.25 from the drawer to send it to town.",
+      "$4,640.94 minus $6.25 leaves $4,634.69. Type 4634.69.",
+    ),
+    math(
+      4,
+      "Find your commission",
+      "You get 5% of tree sales before tax. Multiply $100 by 0.05. Round to the nearest cent.",
+      "For every $100 you sell, you earn $5. Type 5.",
+    ),
+    math(
+      5,
+      "Pay yourself",
+      "Take $5 out of farm cash. That $5 goes into your earnings. Your daily pay and earlier bonuses are already there.",
+      "$4,634.69 minus $5 leaves $4,629.69. Type 4629.69.",
+    ),
+    math(
+      6,
       "Did we make a profit?",
       "We spent more than we sold. That’s a loss. Put a minus sign before your answer.",
       "$230.31 in costs is $130.31 more than our sales. Type -130.31.",
     ),
     math(
-      4,
+      7,
       "Check the cash drawer",
       "Add $100 in sales to the $5,000 we started with. Take away all the bills, including the booth.",
       "$5,100 minus $470.31 leaves $4,629.69. Type 4629.69 without a comma.",
@@ -332,7 +350,7 @@ const lessons = [
     ),
     read(
       "Read your pay slip",
-      "Find Your pay. You earned $100 for the day, $5 commission and $37 in bonuses. That’s $142 for you!",
+      "Find Your pay. You earned $100 for the day, $5 commission and $40 in bonuses. That’s $145 for you!",
       "#panel .figures",
     ),
     act(
@@ -393,7 +411,12 @@ export function rememberedLesson() {
       course[saved.index] &&
       ["Gold lights", "Berry lights"].includes(saved.lights)
     )
-      return saved;
+      return saved.version === 3
+        ? saved
+        : {
+            ...saved,
+            index: saved.index >= 36 ? saved.index + 3 : saved.index,
+          };
   } catch {}
   return null;
 }
@@ -522,7 +545,10 @@ export function showTraining({ resume, first, show, leave, cents }) {
     show(page, previousTab || "Morning", step.modal);
     if (dialog.open) dialog.prepend(root);
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ index, lights }));
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ index, lights, version: 3 }),
+      );
     } catch {}
     const final = index === course.length - 1;
     root.innerHTML = `<div class="coach"><div class="lesson-progress">
@@ -568,6 +594,15 @@ export function showTraining({ resume, first, show, leave, cents }) {
     focus.focus({ preventScroll: true });
     if (focus.tagName === "INPUT" && focus.type === "number") focus.select();
     const visibleHeight = innerHeight - root.offsetHeight;
+    // Keep the question, rounding rule and answer controls together above the coach.
+    if (
+      step.hint &&
+      target.getBoundingClientRect().bottom - area.getBoundingClientRect().top <
+        visibleHeight - 36
+    ) {
+      reveal(area);
+      return;
+    }
     reveal(
       fields.length && area.offsetHeight > visibleHeight - 24
         ? fields[0]

@@ -89,6 +89,17 @@ try {
       assert.equal(await page.innerText(".clock"), time);
     }
     if (step.hint) {
+      if (step.action === "check:2") {
+        assert.match(await page.innerText("#panel"), /6\.25%/);
+        assert.match(await page.innerText("#panel"), /nearest cent/);
+        await screenshot("town-tax");
+      }
+      if (step.action === "check:4") {
+        assert.match(await page.innerText("#panel"), /Paid \$6\.25/);
+        await screenshot("commission");
+      }
+      if (step.action === "check:6")
+        assert.match(await page.innerText("#panel"), /Paid \$5\.00/);
       await page.fill("#answer", "7");
       await page.keyboard.press("Enter");
       assert(await page.textContent("#retry"));
@@ -97,7 +108,7 @@ try {
       await page.fill("#answer", String(answer));
     }
     if (step.focus === "#panel .figures")
-      assert.match(await page.innerText("#panel"), /142\.00/);
+      assert.match(await page.innerText("#panel"), /145\.00/);
     if (step.modal) {
       assert(await page.locator("dialog").isVisible());
       await screenshot(step.modal);

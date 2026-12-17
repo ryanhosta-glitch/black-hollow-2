@@ -1056,3 +1056,54 @@ th {
     display: block;
   }
 }
+.payments {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 18px auto;
+  font-size: 14px;
+}
+.payments > div {
+  border: 1px solid #d4e2da;
+  border-radius: 12px;
+  padding: 10px;
+  background: linear-gradient(140deg, #edf5ef, #f8fbf7);
+}
+.payments b {
+  display: block;
+  color: var(--fir);
+  font-size: 17px;
+}
+.rounding {
+  border-radius: 10px;
+  padding: 9px;
+  background: #fff0c9;
+  color: #67400e;
+  font-weight: 650;
+}
+.task-question {
+  font-size: 18px;
+  line-height: 1.4;
+}
+[data-page="Math check"] .card:has(.payments) {
+  padding: 20px;
+}
+[data-page="Math check"] .card:has(.payments) h2 {
+  margin: 12px auto;
+}
+@media (max-width: 520px) {
+  .payments {
+    font-size: 13px;
+  }
+  .payments b {
+    font-size: 15px;
+  }
+}
+[data-page="Math check"] .card label {
+  vertical-align: bottom;
+  margin-bottom: 0;
+  text-align: left;
+}
+[data-page="Math check"] .card > button {
+  vertical-align: bottom;
+}

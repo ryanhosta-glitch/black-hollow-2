@@ -5,6 +5,14 @@ export const tips = {
     "Change the price to cents, multiply by the number of items, then move the decimal back two places.",
   Addition:
     "Line up decimal points. Add cents first and carry each 100 cents as one dollar.",
+  "Sales tax":
+    "Town tax is 6.25% of sales before tax. Multiply by 0.0625. Round to the nearest cent. If the third decimal digit is 5 or more, round up.",
+  "Pay sales tax":
+    "The drawer includes the tax paid by shoppers. Subtract the town’s share once. The rest belongs to the farm.",
+  Commission:
+    "Multiply sales before tax by 0.05 to find your 5% commission. Round to the nearest cent. Half a cent rounds up.",
+  "Pay commission":
+    "Subtract the commission from farm cash. That same amount goes into your earnings.",
   Percentages:
     "Multiply the price by the percent number and divide by 100. Round to the nearest cent, half up.",
   Subtraction:
@@ -47,6 +55,8 @@ export function report(s) {
         (p) =>
           "<p>" +
           date(p.day) +
+          " · " +
+          esc(p.skill) +
           " · " +
           esc(p.q) +
           " → " +

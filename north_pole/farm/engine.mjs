@@ -2,7 +2,7 @@
 export const rules = {
   base: 10000,
   commission: 5,
-  tax: 6,
+  tax: 6.25,
   recovery: 300000,
   takeover: 2,
   brackets: [
@@ -237,8 +237,25 @@ export function problem(s, skill, q, value, answer) {
 }
 export function answerMath(s, p, a) {
   if (p.ok || !Number.isSafeInteger(a)) return;
+  // Settle only the current problem. Retrying, restoring, or replaying
+  // a completed answer must never cause a second transfer.
+  if (s.phase === "audit" && p !== s.math.find((item) => !item.ok)) return;
   p.answers.push(a);
   p.ok = a === p.value;
+  if (p.ok && s.phase === "audit" && s.d.settlement) {
+    const d = s.d,
+      flow = d.settlement;
+    if (p.skill === "Pay sales tax" && !flow.taxPaid) {
+      s.cash -= d.tax;
+      flow.taxPaid = true;
+    }
+    if (p.skill === "Pay commission" && !flow.commissionPaid) {
+      s.cash -= flow.commission;
+      s.pay += flow.commission;
+      d.salary += flow.commission;
+      flow.commissionPaid = true;
+    }
+  }
   if (
     p.ok &&
     p.answers.length === 1 &&
@@ -525,7 +542,7 @@ export function close(s, offer) {
     round((s.end - s.start) * (0.6 + s.sites.length * 0.25)),
   );
   expense(s, "Maintenance", s.sites.length * (d.maint ? 50 : 100));
-  d.tax = pct(d.sales, rules.tax); // collected on top and remitted today
+  d.tax = pct(d.sales, rules.tax); // collected separately from pretax revenue
   s.rep = Math.min(
     100,
     Math.max(0, s.rep + round(12 * (d.happy / Math.max(1, d.visits) - 0.4))),
@@ -590,24 +607,43 @@ export function audit(s) {
     };
     liquidate(s);
   }
-  d.salary =
-    rules.base +
-    pct(d.sales, rules.commission) +
-    sum(d.rewards.map((r) => r.v));
-  s.pay += d.salary;
-  s.cash -= d.salary;
+  // Move the day's collected tax into the closing drawer only at audit.
+  // This keeps tax out of spendable funds while shopping and awarding bonuses.
+  d.tax = pct(d.sales, rules.tax);
+  const commission = pct(d.sales, rules.commission);
+  const fixedPay = rules.base + sum(d.rewards.map((r) => r.v));
+  d.salary = fixedPay;
+  s.pay += fixedPay;
+  s.cash += d.tax - fixedPay;
+  d.settlement = { commission, taxPaid: false, commissionPaid: false };
+  const afterTax = s.cash - d.tax;
+  const finalCash = afterTax - commission;
+  const salary = fixedPay + commission;
   problem(
     s,
     "Addition",
     d.amount.filter(Boolean).map(money).join(" + ") || "$0 + $0",
     d.sales,
   );
-  problem(s, "Percentages", rules.tax + "% of " + money(d.sales), d.tax);
+  problem(s, "Sales tax", rules.tax + "% of " + money(d.sales), d.tax);
+  problem(s, "Pay sales tax", money(s.cash) + " − " + money(d.tax), afterTax);
+  problem(
+    s,
+    "Commission",
+    rules.commission + "% of " + money(d.sales),
+    commission,
+  );
+  problem(
+    s,
+    "Pay commission",
+    money(afterTax) + " − " + money(commission),
+    finalCash,
+  );
   problem(
     s,
     "Subtraction",
-    money(d.sales + d.other) + " − " + money(d.cogs + d.expenses + d.salary),
-    net(d),
+    money(d.sales + d.other) + " − " + money(d.cogs + d.expenses + salary),
+    net(d) - commission,
   );
   problem(
     s,
@@ -616,8 +652,8 @@ export function audit(s) {
       " + " +
       money(d.sales + d.other) +
       " − " +
-      money(d.orders + d.capital + d.expenses + d.salary),
-    s.cash,
+      money(d.orders + d.capital + d.expenses + salary),
+    finalCash,
   );
   s.phase = "audit";
 }
@@ -626,7 +662,9 @@ export function advance(s) {
   const d = s.d;
   const extra =
     sum(d.rewards.map((r) => r.v)) -
-    (d.salary - rules.base - pct(d.sales, rules.commission));
+    (d.salary -
+      rules.base -
+      (d.settlement?.commission ?? pct(d.sales, rules.commission)));
   s.cash -= extra;
   s.pay += extra;
   d.salary += extra;
@@ -875,8 +913,64 @@ export function restore(raw) {
         d.lost &&
         typeof d.lost === "object",
     );
+    // Older saves already paid both amounts at the start of their audit.
+    // Finish those audits unchanged. New saves record each payment explicitly.
+    const flow = d.settlement;
+    if (flow !== undefined) {
+      check(
+        flow &&
+          int(flow.commission) &&
+          flow.commission === pct(d.sales, rules.commission) &&
+          d.tax === pct(d.sales, rules.tax) &&
+          typeof flow.taxPaid === "boolean" &&
+          typeof flow.commissionPaid === "boolean",
+      );
+      if (i < s.history.length || s.phase === "done")
+        check(flow.taxPaid && flow.commissionPaid);
+      else {
+        check(s.phase === "audit");
+        const tasks = s.math.filter(
+          (p) => p.day === s.day && p.skill !== "Multiplication",
+        );
+        const expected = [
+          "Addition",
+          "Sales tax",
+          "Pay sales tax",
+          "Commission",
+          "Pay commission",
+          "Subtraction",
+          "Reconciliation",
+        ];
+        check(
+          tasks.length === expected.length &&
+            tasks.every(
+              (p, k) =>
+                p.skill === expected[k] && (!p.ok || !k || tasks[k - 1].ok),
+            ),
+        );
+        check(
+          tasks[2].ok === flow.taxPaid && tasks[4].ok === flow.commissionPaid,
+        );
+        const afterTax =
+          d.opening +
+          d.sales +
+          d.other -
+          d.orders -
+          d.capital -
+          d.expenses -
+          d.salary +
+          (flow.commissionPaid ? flow.commission : 0);
+        check(
+          tasks[1].value === d.tax &&
+            tasks[2].value === afterTax &&
+            tasks[3].value === flow.commission &&
+            tasks[4].value === afterTax - flow.commission,
+        );
+      }
+    }
     check(
       d.opening +
+        (flow && !flow.taxPaid ? d.tax : 0) +
         d.sales +
         d.other +
         (d.grant || 0) -

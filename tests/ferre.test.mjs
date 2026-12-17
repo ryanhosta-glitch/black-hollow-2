@@ -88,7 +88,7 @@ test("paid recovery days stop at Christmas", () => {
     trade(s);
     finish(s);
     assert.equal(s.history.filter((d) => d.takeover).length, day === 1 ? 2 : 1);
-    assert.equal(s.pay - pay, 10400 + (day === 1 ? 20000 : 10000));
+    assert.equal(s.pay - pay, 10700 + (day === 1 ? 20000 : 10000));
     restore(s);
   }
 });
@@ -201,4 +201,91 @@ test("example files load and legacy schema migrates", async () => {
     s.schema = 0;
     assert.equal(restore(s).version, 1);
   }
+});
+
+function closingDrawer(sales) {
+  const s = E.fresh(15);
+  s.phase = "closing";
+  s.cash += sales;
+  s.d.sales = s.d.amount[0] = sales;
+  s.d.units[0] = 1;
+  s.minute = s.end;
+  E.close(s, false);
+  return s;
+}
+
+test("6.25% town tax and 5% commission round to cents on pretax sales", () => {
+  for (const [sales, tax, commission] of [
+    [10000, 625, 500],
+    [1000, 63, 50],
+    [999, 62, 50],
+    [1010, 63, 51],
+    [8, 1, 0],
+    [0, 0, 0],
+  ]) {
+    const s = closingDrawer(sales);
+    E.audit(s);
+    assert.equal(s.d.tax, tax);
+    assert.equal(s.d.settlement.commission, commission);
+    assert.equal(s.math[1].q, "6.25% of " + E.money(sales));
+    assert.equal(s.math[3].q, "5% of " + E.money(sales));
+  }
+});
+
+test("the two payments settle once, survive reload, and never tax wages or reduce profit twice", () => {
+  let s = closingDrawer(10000);
+  const initial = s.cash;
+  E.audit(s);
+  const base = s.d.salary;
+  assert.equal(s.cash, initial - base + 625);
+  for (let i = 0; i < 7; i++) {
+    const p = s.math[i],
+      cash = s.cash,
+      pay = s.pay;
+    E.answerMath(s, p, p.value + 1);
+    assert.equal(s.cash, cash);
+    assert.equal(s.pay, pay);
+    E.advance(s);
+    assert.equal(s.day, 1);
+    s = restore(s);
+    const current = s.math[i];
+    E.answerMath(s, current, current.value);
+    E.answerMath(s, current, current.value);
+    assert.equal(s.cash, cash - (i === 2 ? 625 : i === 4 ? 500 : 0));
+    assert.equal(s.pay, pay + (i === 4 ? 500 : 0));
+    s = restore(s);
+  }
+  assert.equal(s.d.salary, base + 500);
+  assert.equal(s.cash, initial - s.d.salary);
+  assert.equal(s.math[5].value, E.net(s.d));
+  assert.equal(s.math[6].value, s.cash);
+  assert.equal(s.d.rewards.length, 1);
+  E.advance(s);
+  assert.equal(s.history[0].closing, s.cash);
+  assert.equal(s.cash, 500000 + E.net(s.history[0]));
+  restore(s);
+});
+
+test("reject inconsistent payment flags and preserve a legacy 6% audit without charging again", () => {
+  const s = closingDrawer(10000);
+  E.audit(s);
+  const broken = structuredClone(s);
+  broken.d.settlement.taxPaid = true;
+  assert.throws(() => restore(broken));
+  s.cash -= 625 + 500;
+  s.pay += 500;
+  s.d.salary += 500;
+  delete s.d.settlement;
+  s.d.tax = 600;
+  s.math = [
+    s.math[0],
+    { ...s.math[1], q: "6% of $100.00", value: 600, skill: "Percentages" },
+    ...s.math.slice(-2),
+  ];
+  const legacy = restore(s);
+  finish(legacy);
+  assert.equal(legacy.history[0].tax, 600);
+  assert.equal(legacy.pay, s.pay + 400);
+  assert.equal(legacy.cash, s.cash - 400);
+  restore(legacy);
 });
