@@ -3,6 +3,10 @@ import { esc } from "./scene.mjs";
 export const tips = {
   Multiplication:
     "Change the price to cents, multiply by the number of items, then move the decimal back two places.",
+  "Inventory reconciliation":
+    "Add what arrived and subtract what was sold or removed. The answer is a count.",
+  "Employee wages":
+    "Multiply the hourly wage by the minutes worked and divide by 60.",
   Addition:
     "Line up decimal points. Add cents first and carry each 100 cents as one dollar.",
   "Sales tax":
@@ -60,7 +64,7 @@ export function report(s) {
           " · " +
           esc(p.q) +
           " → " +
-          p.answers.map(money).join(" → ") +
+          p.answers.map(p.skill === "Inventory reconciliation" ? (v) => v / 100 : money).join(" → ") +
           (p.ok ? " ✓" : " · retry") +
           "</p>",
       )
@@ -75,18 +79,22 @@ export function csv(s) {
       .replaceAll('"', '""') +
     '"';
   return [
-    "Day,Skill,Problem,Expected cents,First cents,Correct first,All attempts cents,Complete",
-    ...s.math.map((p) =>
-      [
+    "Day,Skill,Problem,Expected cents,First cents,Correct first,All attempts cents,Complete,Expected items,First items,All attempted item counts",
+    ...s.math.map((p) => {
+      const items = p.skill === "Inventory reconciliation";
+      return [
         p.day,
         quote(p.skill),
         quote(p.q),
-        p.value,
-        p.answers[0],
+        items ? "" : p.value,
+        items ? "" : p.answers[0],
         p.answers[0] === p.value,
-        quote(p.answers.join(" / ")),
+        items ? "" : quote(p.answers.join(" / ")),
         p.ok,
-      ].join(","),
-    ),
+        items ? p.value / 100 : "",
+        items && p.answers.length ? p.answers[0] / 100 : "",
+        items ? quote(p.answers.map((v) => v / 100).join(" / ")) : "",
+      ].join(",");
+    }),
   ].join("\r\n");
 }

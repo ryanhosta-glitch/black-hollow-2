@@ -77,18 +77,20 @@ test("malformed saves, invalid inventory and duplicate charges", () => {
 });
 test("paid recovery days stop at Christmas", () => {
   for (const day of [1, 30]) {
-    const s = E.fresh(18);
+    let s = E.fresh(18);
     while (s.day < day) {
       trade(s);
       finish(s);
     }
     s.cash = 0;
     s.d.orders = s.d.opening;
+    delete s.d.ledger;
+    s = restore(s);
     const pay = s.pay;
     trade(s);
     finish(s);
     assert.equal(s.history.filter((d) => d.takeover).length, day === 1 ? 2 : 1);
-    assert.equal(s.pay - pay, 10700 + (day === 1 ? 20000 : 10000));
+    assert.equal(s.pay - pay, 10100 + (day === 1 ? 20000 : 10000));
     restore(s);
   }
 });
@@ -205,10 +207,14 @@ test("example files load and legacy schema migrates", async () => {
 
 function closingDrawer(sales) {
   const s = E.fresh(15);
+  if (sales) {
+    E.order(s, 0, 1, E.unit(s, 0));
+    s.prices[0] = sales;
+    E.open(s);
+    s.queue = [{ name: "Sam", i: 0, budget: 20000, wait: 0, limit: 50, group: 0 }];
+    E.assist(s, "ring");
+  }
   s.phase = "closing";
-  s.cash += sales;
-  s.d.sales = s.d.amount[0] = sales;
-  s.d.units[0] = 1;
   s.minute = s.end;
   E.close(s, false);
   return s;
@@ -227,15 +233,20 @@ test("6.25% town tax and 5% commission round to cents on pretax sales", () => {
     E.audit(s);
     assert.equal(s.d.tax, tax);
     assert.equal(s.d.settlement.commission, commission);
-    assert.equal(s.math[1].q, "6.25% of " + E.money(sales));
-    assert.equal(s.math[3].q, "5% of " + E.money(sales));
+    assert.equal(s.d.settlement.taxPaid, true);
+    assert.equal(s.d.settlement.commissionPaid, true);
+    assert.equal(s.d.ledger.rows.reduce((a, r) => a + (r.tax || 0), 0), 0);
+    assert.equal(s.d.ledger.rows.find((r) => r.label === "Town tax collected")?.tax ?? 0, tax);
   }
 });
 
-test("the two payments settle once, survive reload, and never tax wages or reduce profit twice", () => {
+test("an in-progress legacy audit settles each payment once after reload", () => {
   let s = closingDrawer(10000);
+  delete s.d.ledger;
+  s.math = [];
+  s.d.rewards = s.d.rewards.filter((r) => r.name !== "Multiplication");
   const initial = s.cash;
-  E.audit(s);
+  E.audit(s, { guided: true });
   const base = s.d.salary;
   assert.equal(s.cash, initial - base + 625);
   for (let i = 0; i < 7; i++) {
@@ -268,7 +279,10 @@ test("the two payments settle once, survive reload, and never tax wages or reduc
 
 test("reject inconsistent payment flags and preserve a legacy 6% audit without charging again", () => {
   const s = closingDrawer(10000);
-  E.audit(s);
+  delete s.d.ledger;
+  s.math = [];
+  s.d.rewards = s.d.rewards.filter((r) => r.name !== "Multiplication");
+  E.audit(s, { guided: true });
   const broken = structuredClone(s);
   broken.d.settlement.taxPaid = true;
   assert.throws(() => restore(broken));
@@ -289,6 +303,32 @@ test("reject inconsistent payment flags and preserve a legacy 6% audit without c
   assert.equal(legacy.cash, s.cash - 400);
   restore(legacy);
 });
+test("automatic settlement is independent of answers and the next day reconciles real stock", () => {
+  let s = closingDrawer(10000);
+  const before = s.cash;
+  E.audit(s);
+  assert.equal(s.cash, before - s.d.salary);
+  assert.equal(s.d.settlement.commission, 500);
+  assert.equal(s.d.ledger.rows.filter((r) => r.kind === "commission").length, 1);
+  assert.equal(s.math.at(-1).skill, "Addition");
+  const settled = restore(s);
+  E.audit(settled);
+  E.answerMath(settled, settled.math.at(-1), 0);
+  assert.equal(settled.cash, s.cash);
+  assert.equal(settled.pay, s.pay);
+  finish(settled);
+  assert.equal(settled.day, 2);
+  const cost = E.unit(settled, 1);
+  E.order(settled, 1, 1, cost);
+  trade(settled);
+  E.audit(settled);
+  assert.equal(settled.math.at(-1).skill, "Inventory reconciliation");
+  assert.equal(settled.math.at(-1).value, E.qty(settled, 1) * 100);
+  restore(settled);
+  settled.d.ledger.rows[0].cash++;
+  assert.throws(() => restore(settled));
+});
+
 test("a displaced tree stays saleable and the manager can put it back", () => {
   const s = E.fresh(31);
   E.order(s, 0, 9, 9 * E.unit(s, 0));

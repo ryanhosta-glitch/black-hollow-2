@@ -288,7 +288,7 @@ const lessons = [
       "Where did the money go?",
       "The farm pays for trees, ads, buildings and wages. It also pays you. Let’s check the numbers.",
       "Click Start math check.",
-      { replay: E.audit },
+      { replay: (f) => E.audit(f, { guided: true }) },
     ),
   ],
   [
