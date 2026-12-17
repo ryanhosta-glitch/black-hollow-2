@@ -1,0 +1,236 @@
+.learning #tools,
+.learning main {
+  display: none;
+}
+#training {
+  width: min(1000px, 94%);
+  margin: 18px auto 40px;
+}
+.training-head,
+.lesson-progress,
+.lesson-bottom,
+.mentor > div,
+.example,
+.lesson-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.training-head .label {
+  font-size: 15px;
+  margin: 0;
+}
+.training-head button,
+.lesson-bottom button {
+  font-size: 14px;
+}
+.training-view {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  margin: 14px 0;
+  background: #dfedf4;
+  box-shadow: var(--shadow);
+}
+.lesson-card {
+  overflow: hidden;
+  background: var(--paper);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  scroll-margin-top: 6px;
+}
+.lesson-progress {
+  padding: 10px 26px;
+  background: #edf3e9;
+  border-bottom: 1px solid #d7e3d7;
+}
+.lesson-progress label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.lesson-progress select {
+  font-weight: 700;
+  padding: 7px 10px;
+}
+.lesson-progress > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.lesson-progress progress {
+  width: 140px;
+}
+.lesson-card form {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+}
+.mentor,
+.task {
+  padding: clamp(20px, 3vw, 34px);
+}
+.mentor {
+  background: linear-gradient(130deg, #fffaf0, #f8edce);
+  color: #4f4027;
+}
+.mentor > div {
+  justify-content: flex-start;
+  margin-bottom: 14px;
+  color: #764524;
+}
+.mentor .portrait {
+  height: 60px;
+  width: 60px;
+}
+.mentor h2 {
+  font-size: clamp(25px, 3.5vw, 34px);
+  outline: none;
+}
+.mentor p,
+.task > p {
+  font-size: 19px;
+  line-height: 1.52;
+  margin: 0;
+}
+.task {
+  align-self: center;
+  min-width: 0;
+}
+.task > p {
+  margin: 0 0 14px;
+  font-weight: 660;
+  color: var(--fir);
+}
+.task label {
+  width: calc(50% - 8px);
+  vertical-align: top;
+}
+.task label:only-of-type {
+  width: 100%;
+}
+.task input,
+.task select {
+  border: 2px solid #95b6a5;
+  font-size: 18px;
+}
+.task .primary {
+  width: 100%;
+  display: block;
+  font-size: 19px;
+  padding: 14px;
+  margin-top: 16px;
+}
+.task .primary span {
+  padding-left: 6px;
+}
+.task .example {
+  justify-content: flex-start;
+  margin: 8px 0;
+}
+.example svg {
+  height: 45px;
+  width: 45px;
+  margin: 0;
+}
+.lesson-list {
+  margin: 0;
+}
+.lesson-list > div {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+}
+.lesson-list dd {
+  margin: 0;
+  font-weight: 750;
+  color: var(--leaf);
+  text-align: right;
+}
+.lesson-bottom {
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.equation,
+#retry:not(:empty) {
+  background: #edf4ee;
+  color: var(--fir);
+  border-radius: 10px;
+  padding: 12px;
+  font-weight: 700;
+}
+#retry:not(:empty) {
+  background: #fff0d9;
+  color: #723511;
+}
+@media (max-width: 750px) {
+  #training {
+    margin-top: 10px;
+  }
+  .training-head {
+    gap: 3px;
+  }
+  .training-head .label {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .training-head button {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .training-view {
+    margin: 10px 0;
+  }
+  .training-view .clock {
+    display: none;
+  }
+  .lesson-progress {
+    padding: 9px 12px;
+    gap: 4px;
+  }
+  .lesson-progress label {
+    font-size: 0;
+    gap: 0;
+    max-width: 67%;
+  }
+  .lesson-progress select {
+    font-size: 14px;
+  }
+  .lesson-progress > div {
+    display: grid;
+    gap: 0;
+    font-size: 12px;
+  }
+  .lesson-progress progress {
+    width: 85px;
+  }
+  .lesson-card form {
+    display: block;
+  }
+  .mentor,
+  .task {
+    padding: 16px;
+  }
+  .mentor > div {
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+  .mentor .portrait {
+    width: 36px;
+    height: 36px;
+  }
+  .mentor h2 {
+    margin-bottom: 6px;
+  }
+  .mentor p,
+  .task > p {
+    font-size: 17px;
+  }
+  .task .primary {
+    font-size: 17px;
+  }
+}

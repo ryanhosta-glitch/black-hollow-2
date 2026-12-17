@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ferre Christmas Tree Farm · Black Hollow</title>
+    <link rel="stylesheet" href="farm.css" />
+    <link rel="stylesheet" href="training.css" />
+  </head>
+  <body>
+    <header>
+      <a href="../../casa_game.html"
+        ><svg viewBox="0 0 44 42" width="40" height="40" aria-hidden="true">
+          <path fill="#f7d79a" d="M21 1 11 16h5L6 29h13v7h4v-7h12L26 16h5Z" />
+          <path
+            fill="#94c4ac"
+            d="M7 14 0 26h3l-3 6h10l4-10Zm30 0-7 12h3l-3 6h14l-4-6h4Z"
+          />
+          <path
+            fill="none"
+            stroke="#f7d79a"
+            stroke-width="2"
+            d="M3 39q18-6 38 0"
+          /></svg
+        ><span>Black Hollow</span></a
+      ><strong>North Pole District</strong>
+      <div id="tools"></div>
+    </header>
+    <section id="training" aria-label="Day 0 training" hidden></section>
+    <main>
+      <div id="top"></div>
+      <div id="scene"></div>
+      <div role="status" id="status"></div>
+      <nav aria-label="Farm activities"></nav>
+      <section id="panel"></section>
+    </main>
+    <dialog>
+      <button id="dismiss">Close ×</button>
+      <div id="modal"></div>
+    </dialog>
+    <input hidden type="file" accept=".json" id="file" />
+    <script type="module" src="farm.mjs"></script>
+  </body>
+</html>

@@ -1,0 +1,114 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+  args: ["--no-sandbox"],
+});
+try {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("dialog", (d) => d.accept());
+  const click = (id) =>
+    page
+      .locator('[data-act="' + id + '"]')
+      .first()
+      .click();
+  const state = () =>
+    page.evaluate(() =>
+      JSON.parse(localStorage.getItem("blackHollow.ferre.1")),
+    );
+  const dismiss = () => page.locator("#dismiss").click();
+  const download = async (id) => {
+    const [d] = await Promise.all([page.waitForEvent("download"), click(id)]);
+    return readFile(await d.path(), "utf8");
+  };
+  await page.route("https://**", (r) => r.abort());
+  await page.goto(
+    (process.env.BASE || "http://127.0.0.1:8162") + "/casa_game.html",
+  );
+  await page.locator('a[href*="north_pole/farm"]').click();
+  await page.locator('[data-lesson="exit"]').click();
+  await page.locator("#scene svg.panorama").waitFor();
+  errors.length = 0;
+  await page.screenshot({ path: "/tmp/ferre.png" });
+  await click("files");
+  await click("practice");
+  await click("tab:Team");
+  await click("hire:0");
+  await click("exit");
+  assert.equal((await state()).team.length, 0);
+  await click("guide");
+  await page.fill("#a0", "0");
+  await click("buy:0");
+  await click("tab:Team");
+  await click("hire:0");
+  await click("tab:Build");
+  await click("build:0");
+  await click("tab:Open farm");
+  await page.fill("#p0", "55");
+  await click("price:0");
+  await click("files");
+  const json = await download("export");
+  await dismiss();
+  await click("tab:Team");
+  await click("hire:0");
+  await click("files");
+  await page.setInputFiles("#file", {
+    name: "save.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(json),
+  });
+  await page.waitForSelector("dialog", { state: "hidden" });
+  assert.deepEqual(await state(), JSON.parse(json));
+  await click("tab:Open farm");
+  await page.fill("#end", "09:30");
+  await page.selectOption("#speed", "12×");
+  let start = Date.now();
+  for (let day = 1; day <= 31; day++) {
+    if (day > 1) await click("tab:Open farm");
+    await click("open");
+    if (day === 1) await page.reload();
+    while (true) {
+      await page
+        .locator(
+          '[data-act="resolve:1"],[data-act="close:1"],[data-act="audit"]',
+        )
+        .first()
+        .waitFor();
+      const s = await state();
+      if (s.phase === "event") await click("resolve:1");
+      else if (s.phase === "closing") await click("close:1");
+      else break;
+    }
+    await click("audit");
+    for (const p of (await state()).math.filter((p) => !p.ok)) {
+      await page.fill("#answer", (p.value / 100).toFixed(2));
+      await page.keyboard.press("Enter");
+    }
+    assert.equal((await state()).phase,"audit");
+    await click("advance");
+  }
+  assert.equal((await state()).phase, "done");
+  await click("files");
+  assert((await download("csv")).includes("Multiplication"));
+  await click("archive:0");
+  assert.equal(
+    JSON.parse(await download("archiveExport:0")).history.length,
+    31,
+  );
+  await dismiss();
+  await click("files");
+  await click("report");
+  await page.getByText(/Math skills ·/).waitFor();
+  assert.deepEqual(errors, []);
+  console.log(
+    "31 short shifts, exports and archive passed in",
+    Date.now() - start,
+    "ms",
+  );
+} finally {
+  await browser.close();
+}

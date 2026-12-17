@@ -1,0 +1,1118 @@
+import { showTraining, rememberedLesson } from "./training.mjs";
+import { icon, weather, portrait, product, shopper } from "./art.mjs";
+import * as E from "./engine.mjs";
+import { scene, esc, time } from "./scene.mjs";
+import { tips, report, csv } from "./assessment.mjs";
+const M = (cents) => E.money(cents).replace(/\B(?=(\d{3})+\.)/g, ",");
+const { date, goods, staff, rules: R, buildings, qty, net } = E;
+const $ = (id) => document.getElementById(id),
+  dialog = document.querySelector("dialog"),
+  nav = document.querySelector("nav");
+const key = "blackHollow.ferre.1",
+  archive = key + ".archive.";
+let firstVisit = false,
+  inTraining = false,
+  s,
+  practice = false,
+  real,
+  tab = "",
+  notice = "",
+  guide = false,
+  archiveKeys = [],
+  timer,
+  audio,
+  locked = false;
+try {
+  const saved = localStorage.getItem(key);
+  firstVisit = saved === null;
+  s = saved === null ? E.fresh() : E.restore(saved);
+} catch {
+  locked = true;
+  s = E.fresh();
+  notice =
+    "Could not read the local save. Export before leaving. Start a new season to replace it.";
+}
+const btn = (label, id, cls = "", disabled = false) =>
+  `<button data-act="${id}" class="${cls}" ${disabled ? "disabled" : ""}>${icon(id.startsWith("tab:") && label === id.slice(4) ? label : id === "sound" && s.quiet ? "mute" : id)}${label}</button>`;
+const card = (title, body, cls = "") =>
+  `<div class="card ${cls}"><h3>${title}</h3>${body}</div>`;
+const grid = (a) => '<div class="grid">' + a.join("") + "</div>";
+const input = (id, label, value = "", type = "number", more = 'step="0.01"') =>
+  `<label>${label}<input type="${type}" id="${id}" value="${esc(value)}" ${more}></label>`;
+const select = (id, label, items, v) =>
+  `<label>${label}<select id="${id}">${items.map((x) => `<option ${v === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`;
+const detail = (label, x) =>
+  "<details><summary>" + label + "</summary>" + x + "</details>";
+const sum = (a) => a.reduce((v, n) => v + n, 0);
+const cents = (id) =>
+  /^-?\d+(\.\d{1,2})?$/.test($(id).value)
+    ? Math.round(Number($(id).value) * 100)
+    : NaN;
+const val = (id) => $(id).value;
+const phases = {
+  plan: "Morning",
+  live: "Customers",
+  closing: "Overtime",
+  event: "Emergency",
+  evening: "Closing books",
+  audit: "Math check",
+  done: "Season review",
+};
+const steps = ["Morning", "Market", "Team", "Build", "Advertise", "Open farm"];
+
+function save() {
+  if (practice || locked || inTraining) return;
+  try {
+    localStorage.setItem(key, JSON.stringify(s));
+    if (s.phase === "done")
+      localStorage.setItem(archive + s.seed, JSON.stringify(s));
+  } catch {
+    $("status").textContent =
+      "Storage full or unavailable. Download your JSON save now.";
+  }
+}
+function sound() {
+  if (s.quiet || !audio) return;
+  const o = audio.createOscillator(),
+    g = audio.createGain();
+  g.gain.value = 0.04;
+  o.frequency.value = 690;
+  o.connect(g).connect(audio.destination);
+  o.start();
+  o.stop(audio.currentTime + 0.24);
+}
+function top() {
+  document.body.classList.toggle("still", s.still);
+  $("top").innerHTML =
+    `<div class="split"><div><div class="label">${icon("calendar")}${practice ? "Practice · " : ""}${date(s.day)} · Day ${s.day} of 31</div><h1>Ferre Christmas Tree Farm</h1></div><div class="stats">${[
+      ["Farm cash", M(s.cash), "wallet"],
+      ["Your earnings", M(s.pay), "coins"],
+      ["Reputation", s.rep + "/100", "star"],
+    ]
+      .map(
+        ([k, v, symbol]) =>
+          "<div><i>" +
+          icon(symbol) +
+          "</i><small>" +
+          k +
+          "</small><b>" +
+          v +
+          "</b></div>",
+      )
+      .join("")}</div></div>`;
+  const viewport = $("scene");
+  const offset = viewport.scrollLeft;
+  viewport.innerHTML = scene(s);
+  viewport.scrollLeft = offset;
+  viewport.style.setProperty("--elapsed", -(performance.now() / 1000) + "s");
+}
+function advice(d) {
+  if (!d)
+    return "Pick up a few balsam firs at the market. June can run the register, or you can handle checkout yourself.";
+  if (d.takeover)
+    return "I raised funds and paid your base salary. Restock before you open again.";
+  const why = Object.entries(d.lost).sort((a, b) => b[1] - a[1])[0];
+  return (
+    date(d.day) +
+    " brought " +
+    M(d.sales) +
+    " in sales and " +
+    d.happy +
+    " happy shoppers. " +
+    (why
+      ? why[1] +
+        " left because of " +
+        esc(why[0]).toLowerCase() +
+        ". " +
+        ({
+          "Out of stock": "Try a wider mix.",
+          "Long wait": "Try another cashier.",
+          Closed: "Allow more checkout time.",
+        }[why[0]] || "Try a lower price.")
+      : "Check tomorrow’s forecast before ordering.")
+  );
+}
+function morning() {
+  const c = s.challenge;
+  return `<div class="split brief"><h2>Morning briefing</h2>${btn("Guide me through today →", "guide", "primary")}</div>
+ <div class="briefing">
+ <section class="card forecast"><h3>Seven-day forecast</h3><div>${s.forecast.map((w, i) => `<div class="day"><b>${i ? date(s.day + i) : "Today"}</b>${weather(w)}<strong>${E.skies[w]}</strong><small>${i ? 100 - i * 11 + "%" : "Certain"}</small></div>`).join("")}</div></section>
+ ${s.hideAdvice === s.day ? "" : `<aside class="card letter"><div>${portrait(7)}<h3>From Mr. Ferre</h3>${btn("Dismiss", "hide")}</div><p>${advice(s.history.at(-1))}</p></aside>`}
+ </div>
+ ${grid([
+   card(
+     icon("news") + "Black Hollow Gazette",
+     [
+       "A bumper harvest brings lower supplier prices.",
+       "Clear roads keep deliveries near normal prices.",
+       "Truck shortages push wholesale costs up.",
+     ][s.trend] +
+       (s.day >= 30 ? " Clearance shoppers want deep discounts!" : "") +
+       "<p><b>25% off</b> · " +
+       goods[s.special.i][0] +
+       " · " +
+       s.special.n +
+       " left.</p>" +
+       btn("Buy supplies", "tab:Market", "primary"),
+   ),
+   card(
+     icon("trophy") + "Daily challenge",
+     "<p>Optional · Sell " +
+       c.goal +
+       " × " +
+       goods[c.i][0] +
+       " for a " +
+       M(R.challenge) +
+       " reward.</p>" +
+       btn(
+         c.accepted ? "Accepted ✓" : "Accept challenge",
+         "accept",
+         "",
+         c.accepted,
+       ),
+   ),
+   card(
+     icon("calendar") + "Today’s plan",
+     E.volume(s) +
+       " items · " +
+       s.team.length +
+       " workers · " +
+       s.sites.length +
+       " upgrades<p>" +
+       time(s.start) +
+       " to " +
+       time(s.end) +
+       "</p>" +
+       btn("Choose hours →", "tab:Open farm"),
+   ),
+ ])}
+ ${s.log.map((line) => "<div class=entry>" + esc(line) + "</div>").join("")}`;
+}
+function prices() {
+  return grid(
+    goods.map(([name], i) =>
+      card(
+        product(i) + name,
+        qty(s, i) +
+          " for sale<br>" +
+          input("p" + i, "Retail $", (s.prices[i] / 100).toFixed(2)) +
+          " " +
+          btn("Set", "price:" + i),
+      ),
+    ),
+  );
+}
+function lots() {
+  return s.lots
+    .map((l, k) =>
+      card(
+        goods[l.i][0] + " × " + l.n,
+        M(l.cost) +
+          " each · " +
+          l.age +
+          " days · " +
+          E.grades[E.grade(l)] +
+          " " +
+          (![3, 5, 8].includes(l.i) ? btn("Compost", "compost:" + k) : "") +
+          (s.day === 31 && l.i <= 4 && l.i !== 3 && l.age && E.grade(l) < 2
+            ? btn("Donate", "donate:" + k)
+            : ""),
+      ),
+    )
+    .join("");
+}
+function market() {
+  return (
+    "<h2>Wholesale market <small>Storage · " +
+    E.volume(s) +
+    " / " +
+    E.capacity(s) +
+    "</small></h2><p>Multiply the price by the quantity. Earn $1 for each of your first nine correct orders today. Orders go through at the true price, even if you need to fix your math tonight.</p>" +
+    grid(
+      goods.map(([name], i) => {
+        const special = s.special.i === i && s.special.n;
+        return card(
+          product(i) + name,
+          "<p>" +
+            M(E.unit(s, i)) +
+            " each · " +
+            qty(s, i) +
+            " in stock " +
+            (special ? " · Special, " + special + " left" : "") +
+            "</p>" +
+            ((i === 4 && !E.built(s, 6)) || (i === 8 && !E.built(s, 5))
+              ? btn("Build " + buildings[i === 4 ? 6 : 5][0], "tab:Build")
+              : input("n" + i, "Quantity", 1, "number", 'min="1"') +
+                input("a" + i, "Total $") +
+                btn("Order", "buy:" + i, "primary")),
+          special ? "gold" : "",
+        );
+      }),
+    ) +
+    "<h2>Stock by delivery</h2>" +
+    (s.lots.length
+      ? "<div class=stock>" + lots() + "</div>"
+      : "<p>Your storage is empty. Order supplies above to fill it.</p>")
+  );
+}
+function team() {
+  return (
+    "<h2>Hire your team</h2><p>Workers help automatically during their available hours. Three shifts over nine hours or with no work time can cause resignations.</p>" +
+    grid(
+      staff.map(([name, role, w, a, b, skill], i) => {
+        const e = s.team.find((x) => x.i === i);
+        return card(
+          portrait(i) + name + " · " + role,
+          "<p>" +
+            M(w) +
+            "/hr · " +
+            a +
+            ":00–" +
+            b +
+            ":00<br>" +
+            esc(s.people[i].trait) +
+            " · Skill " +
+            skill +
+            "<br>" +
+            s.people[i].xp +
+            " shifts · " +
+            (e?.boost || 0) +
+            " bonus days</p>" +
+            btn(e ? "Fire" : "Hire", "hire:" + i),
+          e ? "good" : "",
+        );
+      }),
+    )
+  );
+}
+function build() {
+  return (
+    "<h2>Improve the lot</h2>" +
+    grid(
+      buildings.map(([name, v, t], i) => {
+        const b = s.sites.find((b) => b.i === i);
+        return card(
+          icon(
+            [
+              "Market",
+              "pine",
+              "Open farm",
+              "Build",
+              "star",
+              "Market",
+              "pine",
+              "Design",
+            ][i],
+          ) + name,
+          "<p>" +
+            [
+              "Serve more at checkout",
+              "40 extra spaces and more visitors",
+              "Protect stock from weather",
+              "Shoppers wait longer",
+              "Attract evening visits",
+              "Unlock hot chocolate",
+              "Protect and unlock Norfolk pines",
+              "100 extra spaces",
+            ][i] +
+            "</p>" +
+            (b
+              ? (b.left
+                  ? '<progress value="' +
+                    (t - b.left) +
+                    '" max="' +
+                    t +
+                    '"></progress> ' +
+                    b.left +
+                    " days"
+                  : "Ready ✓") +
+                " " +
+                btn("Move left", "move:" + i, "", s.sites.indexOf(b) === 0)
+              : btn("Buy · " + M(v), "build:" + i, "", s.cash < v) +
+                " " +
+                (t ? t + " days" : "Instant")),
+          b ? "good" : "",
+        );
+      }),
+    )
+  );
+}
+function customize() {
+  const options = {
+    skin: ["🧑🏽", "👩🏻", "👨🏿", "👩🏾", "🧑🏼"],
+    style: ["Lodge", "Cabin"],
+    decor: ["None", "Gold lights", "Berry lights"],
+    path: ["Snow", "Brick", "Gravel"],
+    fence: ["None", "Pine", "Iron"],
+    garden: ["None", "Holly", "Flowers"],
+    display: ["Rows", "Tall"],
+  };
+  return card(
+    "Design your farm",
+    Object.entries(s.look)
+      .map(([k, v]) =>
+        options[k]
+          ? select(
+              k,
+              {
+                skin: "Manager",
+                style: "Building style",
+                decor: "Lights",
+                display: "Tree display",
+              }[k] || k,
+              options[k],
+              v,
+            )
+          : input(
+              k,
+              {
+                name: "Manager name",
+                sign: "Farm sign",
+                paint: "Building paint",
+                coat: "Coat",
+              }[k] || k,
+              v,
+              ["paint", "coat"].includes(k) ? "color" : "text",
+              'maxlength="26"',
+            ),
+      )
+      .join("") +
+      "<p>Lights, paths, fences, landscaping and displays attract visitors. Each extra change helps a little less.</p>" +
+      btn("Apply design", "design", "primary"),
+  );
+}
+function ads() {
+  return card(
+    "Reach local shoppers",
+    s.ad
+      ? esc(s.d.ad) + " · " + esc(s.ad.copy)
+      : "<p>Choose one campaign today. More expensive channels reach more people. Your words are for fun.</p>" +
+          select(
+            "channel",
+            "Channel",
+            E.channels.map((x, i) => x + " · " + M(R.ad[i])),
+          ) +
+          select("group", "Audience", E.groups) +
+          input("copy", "Your message", "", "text", 'maxlength="70"') +
+          btn("Run ad", "ad", "primary"),
+  );
+}
+function hours() {
+  return (
+    card(
+      "Opening hours",
+      "<p>Choose a fixed speed. The clock only pauses for emergencies. Use Customers to help and Prices to change prices while open.</p>" +
+        input("start", "Open", time(s.start), "time", "") +
+        input("end", "Close", time(s.end), "time", "") +
+        select("speed", "Speed", ["1×", "3×", "12×"], s.speed + "×") +
+        "<p>" +
+        (!E.volume(s) ? "⚠ You have no stock. " : "") +
+        (!s.team.some((e) => [0, 6].includes(e.i))
+          ? "Use Checkout yourself. Only staff can work overtime."
+          : "") +
+        "</p>" +
+        btn("Open for business", "open", "hot"),
+    ) + prices()
+  );
+}
+function customers() {
+  return (
+    '<div class="row">' +
+    btn("Checkout", "ring", "primary") +
+    btn("Recommend", "help") +
+    btn("Tend stock", "care") +
+    '</div><div id="live">' +
+    feed() +
+    "</div>"
+  );
+}
+function feed() {
+  return (
+    "<b>" +
+    s.queue.length +
+    " waiting · " +
+    M(s.d.sales) +
+    " sales · " +
+    (s.minute < s.next
+      ? "Ready in " + (s.next - s.minute) + " min"
+      : "Ready to help") +
+    "</b>" +
+    grid(
+      s.queue.map((c) =>
+        card(
+          portrait(shopper(c.name)) +
+            esc(c.name) +
+            " · " +
+            E.groups[c.group] +
+            (c.family ? " × " + c.family : ""),
+          goods[c.i][0] +
+            " · Budget " +
+            M(c.budget) +
+            "<br>Waiting " +
+            c.wait +
+            " / " +
+            (c.limit + 10 * E.built(s, 3)) +
+            " min " +
+            (c.help ? "✓ Helped" : "") +
+            `<progress aria-label="Time spent waiting" value="${c.wait}" max="${c.limit + 10 * E.built(s, 3)}"></progress>`,
+        ),
+      ),
+    ) +
+    "<p>" +
+    s.team.map((e) => staff[e.i][0] + " · " + e.tasks + " tasks").join(" / ") +
+    "</p>" +
+    s.log.map((line) => "<div class=entry>" + esc(line) + "</div>").join("")
+  );
+}
+function figures(entries) {
+  return (
+    '<dl class="figures">' +
+    entries
+      .map(([name, v]) => `<div><dt>${name}</dt><dd>${M(v)}</dd></div>`)
+      .join("") +
+    "</dl>"
+  );
+}
+function breakdown(d) {
+  return (
+    figures([
+      ["Sales", d.sales],
+      ["Tax sent to town", d.tax],
+      ["Asset sales", d.other],
+      ["Stock and assets used", d.cogs],
+      ["Expenses", d.expenses],
+      ["Manager pay", d.salary],
+      ["Profit", net(d)],
+      ["Opening cash", d.opening],
+      ["Orders", d.orders],
+      ["Construction", d.capital],
+      ["Rescue funds", d.grant || 0],
+      ["Closing cash", d.closing ?? s.cash],
+    ]) +
+    "<p>" +
+    d.amount
+      .map((v, i) => (v ? goods[i][0] + " × " + d.units[i] + " " + M(v) : ""))
+      .filter(Boolean)
+      .join(" · ") +
+    "</p>" +
+    d.wages
+      .map(
+        (w) =>
+          esc(w.name) +
+          " · " +
+          w.minutes +
+          " min + " +
+          w.extra +
+          " overtime · " +
+          w.tasks +
+          " tasks · " +
+          M(w.v),
+      )
+      .join("<br>") +
+    "<p>" +
+    d.fees.map((x) => esc(x.label) + " " + M(x.v)).join(" · ") +
+    "</p><p>" +
+    d.happy +
+    " happy / " +
+    d.visits +
+    " visits · " +
+    Object.entries(d.lost)
+      .map(([k, v]) => esc(k) + " " + v)
+      .join(" · ") +
+    "</p>" +
+    (d.ad
+      ? esc(d.ad) +
+        " · " +
+        d.conversions +
+        " buyers from " +
+        d.leads +
+        " ad visits"
+      : "") +
+    "<p>" +
+    d.rewards.map((r) => esc(r.name) + " " + M(r.v)).join(" · ") +
+    "</p>"
+  );
+}
+function evening() {
+  return (
+    card("Mr. Ferre’s note", advice(s.d), "gold") +
+    card(
+      "Before manager pay",
+      breakdown(s.d) +
+        s.team
+          .map((e) =>
+            btn(
+              (e.paid ? "Paid " : "Bonus ") + staff[e.i][0] + " " + M(R.bonus),
+              "bonus:" + e.i,
+              "",
+              e.paid || s.cash < R.bonus,
+            ),
+          )
+          .join(" "),
+    ) +
+    (s.day === 31
+      ? "<h2>Last chance to donate</h2><p>Give healthy trees kept overnight. Sell ten cut trees before today to qualify for the one-time charity award. Remaining assets will be liquidated.</p>" +
+        lots()
+      : "") +
+    btn("Start math check", "audit", "primary") +
+    "<p>" +
+    s.log.map((line) => "<div class=entry>" + esc(line) + "</div>").join("") +
+    "</p>"
+  );
+}
+function math() {
+  const i = s.math.findIndex((p) => !p.ok),
+    p = s.math[i];
+  return (
+    (p
+      ? card(
+          "Math check · " + p.skill,
+          "<h2>" +
+            esc(p.q) +
+            "</h2>" +
+            input("answer", "Your answer $") +
+            btn("Check answer", "check:" + i, "primary") +
+            (p.answers.length
+              ? "<p>Try again. Your last answer was " +
+                M(p.answers.at(-1)) +
+                ". " +
+                tips[p.skill] +
+                "</p>" +
+                detail("Show a worked hint", esc(p.q) + " = " + M(p.value))
+              : "") +
+            "<p>The first nine correct orders per day and each correct first audit answer earn " +
+            M(R.accuracy) +
+            ". Tonight’s math rewards are paid after you finish.</p>",
+        )
+      : card(
+          "Books balanced ✓",
+          btn(
+            practice
+              ? "Return from practice"
+              : s.day === 31
+                ? "Finish season"
+                : "Next morning",
+            "advance",
+            "primary",
+          ),
+        )) + detail("Ledger for checking", breakdown(s.d))
+  );
+}
+function history(h = s) {
+  const a = h.history,
+    total = (k) => sum(a.map((d) => d[k])),
+    max = Math.max(1, ...a.map((d) => d.sales));
+  return (
+    card(
+      "Achievements",
+      h.awards.map(esc).join(" · ") || "Make your first sale to earn an award.",
+    ) +
+    card(
+      "Season ledger",
+      figures([
+        ["Sales", total("sales")],
+        ["Net profit", sum(a.map(net))],
+        ["Your pay", h.pay],
+        ["Tax sent to town", total("tax")],
+      ]) +
+        "<p>" +
+        total("happy") +
+        " happy out of " +
+        total("visits") +
+        " visitors</p><h3>Sales by day</h3>" +
+        (a.length
+          ? '<div class="bars">' +
+            a
+              .map(
+                (d) =>
+                  '<div title="' +
+                  date(d.day) +
+                  " " +
+                  M(d.sales) +
+                  '" style="height:' +
+                  (100 * d.sales) / max +
+                  '%"></div>',
+              )
+              .join("") +
+            '</div><div class="split"><small>Nov 25</small><small>Highest sales · ' +
+            M(Math.max(...a.map((d) => d.sales))) +
+            "</small><small>" +
+            date(a.length) +
+            "</small></div>"
+          : "<p>Your sales chart will appear after the first math check.</p>") +
+        "<p>" +
+        goods
+          .map(([n], i) => n + " × " + sum(a.map((d) => d.units[i])))
+          .join(" · ") +
+        "</p>",
+    ) +
+    a
+      .map((d) =>
+        detail(
+          date(d.day) +
+            " · " +
+            (d.takeover ? "Owner takeover" : M(d.sales) + " sales") +
+            " · " +
+            M(net(d)) +
+            " profit",
+          breakdown(d),
+        ),
+      )
+      .join("")
+  );
+}
+function finale(h = s) {
+  const best = h.history.reduce((a, b) => (a.sales >= b.sales ? a : b));
+  return (
+    card(
+      icon("trophy") + "Certificate of farm management",
+      "<h2>" +
+        esc(h.look.name) +
+        "</h2>Completed the 31-day Black Hollow season · " +
+        M(h.pay) +
+        " earned, including " +
+        M(h.share) +
+        " profit share.",
+      "gold certificate",
+    ) +
+    card(
+      "A letter from Mr. Ferre",
+      "Dear " +
+        esc(h.look.name) +
+        ", your busiest sales total was " +
+        M(best.sales) +
+        " on " +
+        date(best.day) +
+        ". You invested " +
+        M(sum(h.history.map((d) => d.capital))) +
+        " in construction and finished with " +
+        h.rep +
+        "/100 reputation. " +
+        advice(best) +
+        " Thank you for looking after the farm!",
+    ) +
+    card(
+      "Look back",
+      "What helped on " +
+        date(best.day) +
+        "? Which lost sale would you try to prevent? How did buying supplies change your cash and profit?",
+    ) +
+    btn("Print season & certificate", "print") +
+    (h === s ? " " + btn("Fresh season", "new") : "") +
+    history(h)
+  );
+}
+const pages = {
+  Morning: morning,
+  Market: market,
+  Build: build,
+  Team: team,
+  Design: customize,
+  Advertise: ads,
+  "Open farm": hours,
+  Customers: customers,
+  Prices: prices,
+  Reports: () => history(),
+  Emergency: () =>
+    card(
+      "⚠ Wind knocked down your sign. Clock stopped.",
+      btn("Repair · $45", "resolve:0", "", s.cash < 4500) +
+        btn("Do nothing · fewer visits for 90 min", "resolve:1") +
+        btn(
+          "Use staff for 45 min",
+          "resolve:2",
+          "",
+          !s.team.some(
+            (e) =>
+              s.minute >= staff[e.i][3] * 60 && s.minute < staff[e.i][4] * 60,
+          ),
+        ),
+    ),
+  Overtime: () =>
+    card(
+      "Closing · " + s.queue.length + " still waiting",
+      "<p>Cashiers may decline. Pay time and a half for up to one hour.</p>" +
+        btn("Offer overtime", "close:1", "primary") +
+        btn("Send shoppers home", "close:0"),
+    ),
+  "Closing books": evening,
+  "Math check": math,
+  "Season review": () => finale(),
+};
+const hints = {
+  Build:
+    "Buy each upgrade once. Projects gain a day of progress each night. Move buildings left to change their order.",
+  Design:
+    "Choose a coat, a sign and a look for your farm. Apply the design to see it above.",
+  Customers:
+    "Serve the first shopper with Checkout. A recommendation can help someone afford a tree. Your staff work automatically.",
+  Prices:
+    "Changing the retail price affects shoppers already in line. The clock keeps running.",
+};
+function train(resume = null) {
+  if (s.phase === "live" || inTraining) return;
+  dialog.close();
+  inTraining = true;
+  showTraining({
+    resume,
+    first: firstVisit,
+    still: s.still,
+    leave() {
+      inTraining = false;
+      if (firstVisit) {
+        firstVisit = false;
+        render();
+      }
+    },
+  });
+}
+function render() {
+  if (s.phase !== "live") {
+    clearInterval(timer);
+    timer = null;
+  }
+  top();
+  const tabs =
+    s.phase === "plan"
+      ? [...steps, "Design", "Reports"]
+      : s.phase === "live"
+        ? ["Customers", "Prices"]
+        : [phases[s.phase]];
+  if (!tabs.includes(tab)) tab = tabs[0];
+  $("tools").innerHTML =
+    (s.phase === "live" ? "" : btn("Day 0 training", "train")) +
+    btn("Handbook", "book") +
+    btn("Save & reports", "files") +
+    btn(s.quiet ? "Sound off" : "Sound on", "sound") +
+    btn(s.still ? "Motion off" : "Motion on", "motion") +
+    (practice ? btn("Exit practice", "exit") : "");
+  nav.innerHTML = tabs
+    .map((x) =>
+      btn(x, "tab:" + x).replace(
+        "<button",
+        '<button aria-current="' + (x === tab) + '"',
+      ),
+    )
+    .join("");
+  s.seen ??= [];
+  $("status").textContent =
+    notice || (!s.seen.includes(tab) ? hints[tab] : "") || "";
+  if (hints[tab] && !s.seen.includes(tab)) s.seen.push(tab);
+  notice = "";
+  const next = steps[steps.indexOf(tab) + 1];
+  $("panel").dataset.page = tab;
+  $("panel").innerHTML =
+    (guide && steps.includes(tab) && next
+      ? "<p>" + btn("Next · " + next + " →", "tab:" + next, "primary") + "</p>"
+      : "") + pages[tab]();
+  save();
+  if (s.phase === "live" && !timer) timer = setInterval(run, 250 / s.speed);
+}
+let last = 0;
+function run() {
+  E.tick(s);
+  if (s.phase !== "live") {
+    dialog.close();
+    sound();
+    tab = "";
+    render();
+    nav.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  save();
+  if (performance.now() - last > 400 || s.minute % 30 === 0) {
+    last = performance.now();
+    top();
+    if ($("live")) $("live").innerHTML = feed();
+  }
+}
+function modal(html) {
+  $("modal").innerHTML = html;
+  if (!dialog.open) dialog.showModal();
+}
+function files() {
+  try {
+    archiveKeys = Object.keys(localStorage).filter((x) =>
+      x.startsWith(archive),
+    );
+  } catch {}
+  modal(
+    "<h2>Save & reports</h2><p>Autosaves on this device. A JSON file travels with you.</p>" +
+      btn("Download JSON", "export") +
+      btn("Import JSON", "import", "", practice || s.phase === "live") +
+      btn("Math report", "report") +
+      btn("Teacher CSV", "csv") +
+      (s.phase === "plan" && !practice ? btn("Practice day", "practice") : "") +
+      (!practice && s.phase !== "live" ? btn("New season", "new") : "") +
+      "<h3>Finished seasons</h3>" +
+      archiveKeys
+        .map((k, i) => btn("Season " + (i + 1), "archive:" + i))
+        .join(" "),
+  );
+}
+function download(name, body) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([body], {
+      type: name.endsWith("csv") ? "text/csv" : "application/json",
+    }),
+  );
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function book() {
+  modal(
+    "<h2>Farm handbook</h2>" +
+      (s.phase === "live"
+        ? "<p>The farm is open. Day 0 training is available again after closing.</p>"
+        : btn("Day 0 training", "train", "primary")) +
+      input("search", "Search", "", "search", "") +
+      '<div id="lessons">' +
+      Object.entries({
+        "Start here":
+          "You manage Mr. Ferre’s lot. Grow your own pay while keeping the farm healthy. Buy stock, hire a cashier, then open. Try Practice day under Save & reports.",
+        "Pay and recovery":
+          "Earn $100 a day plus 5% of pretax sales, rewards and a share of season profit. Negative closing cash triggers liquidation and up to two paid days with Mr. Ferre, ending at Christmas.",
+        "Stock and weather":
+          "Warmth, wind and deep cold age exposed goods faster. Build storage or tend stock. A heated greenhouse protects Norfolk pines. Lower prices as quality drops. Durable goods and healthy pines keep 55% of cost at Christmas.",
+        Staff:
+          "Cashiers ring up shoppers. Sales and handlers help buyers. Caretakers protect stock. Builders shorten projects. Maintenance saves on repairs. Look at tasks to judge performance. Bonuses can boost three shifts.",
+        Customers:
+          "Help takes five game minutes. Recommend to increase a shopper’s budget. Some return. Prices above budgets lose sales. Families like cut trees and collectors like aluminum.",
+        Money:
+          "Tax is " +
+          R.tax +
+          "% on top of daily sales. It goes straight to town. Inventory affects profit when sold or discarded. Construction is an asset until liquidation. All amounts round to the nearest cent.",
+        ...tips,
+      })
+        .map(([k, v]) => card(k, v))
+        .join("") +
+      "</div>",
+  );
+  $("search").oninput = () => {
+    for (const item of $("lessons").children)
+      item.hidden = !item.textContent
+        .toLowerCase()
+        .includes(val("search").toLowerCase());
+  };
+}
+$("dismiss").onclick = () => dialog.close();
+$("file").onchange = async () => {
+  const f = $("file").files[0];
+  if (!f) return;
+  try {
+    if (f.size > 5000000) throw Error();
+    const imported = E.restore(await f.text());
+    if (confirm("Replace this season with the imported file?")) {
+      s = imported;
+      locked = false;
+      tab = "";
+      dialog.close();
+      render();
+    }
+  } catch {
+    alert("Invalid farm file. Your current season is safe.");
+  }
+  $("file").value = "";
+};
+document.addEventListener("click", (e) => {
+  const action = e.target.dataset.act;
+  if (!action || inTraining) return;
+  const [a, x] = action.split(":"),
+    i = Number(x);
+  if (!s.quiet && window.AudioContext) audio ??= new AudioContext();
+  const before = s.awards.length;
+  switch (a) {
+    case "train":
+      return train();
+    case "book":
+      return book();
+    case "files":
+      return files();
+    case "export":
+      return download("Ferre-day-" + s.day + ".json", JSON.stringify(s));
+    case "import":
+      return $("file").click();
+    case "report":
+      return modal(btn("Print math report", "print") + report(s));
+    case "csv":
+      return download("Ferre-math.csv", csv(s));
+    case "print":
+      return window.print();
+    case "archive": {
+      const h = E.restore(localStorage.getItem(archiveKeys[i]));
+      modal(
+        '<div class="still archived">' +
+          scene(h, true) +
+          "</div>" +
+          btn("Save archive JSON", "archiveExport:" + i) +
+          finale(h),
+      );
+      return;
+    }
+    case "archiveExport":
+      return download(
+        "Ferre-season.json",
+        localStorage.getItem(archiveKeys[i]),
+      );
+    case "new":
+      if (practice || !confirm("Replace your current season with a fresh one?"))
+        return;
+      locked = false;
+      s = E.fresh();
+      tab = "";
+      guide = false;
+      dialog.close();
+      break;
+    case "practice":
+      real = s;
+      s = E.fresh();
+      practice = true;
+      tab = "";
+      dialog.close();
+      break;
+    case "exit":
+      s = real;
+      practice = false;
+      tab = "";
+      guide = false;
+      dialog.close();
+      break;
+    case "sound":
+      s.quiet = !s.quiet;
+      if (!s.quiet) audio ??= new AudioContext();
+      break;
+    case "motion":
+      s.still = !s.still;
+      break;
+    case "tab":
+      tab = x;
+      break;
+    case "hide":
+      s.hideAdvice = s.day;
+      break;
+    case "guide":
+      guide = true;
+      tab = "Market";
+      break;
+    case "accept":
+      s.challenge.accepted = true;
+      break;
+    case "buy":
+      notice = E.order(s, i, Number(val("n" + i)), cents("a" + i));
+      break;
+    case "price": {
+      const p = cents("p" + i);
+      if (p > 0 && p <= 99999) {
+        s.prices[i] = p;
+        notice = "Price saved.";
+      } else notice = "Use $0.01 through $999.99.";
+      break;
+    }
+    case "hire":
+      E.hire(s, i);
+      break;
+    case "build":
+      E.build(s, i);
+      break;
+    case "move": {
+      const k = s.sites.findIndex((b) => b.i === i);
+      if (k > 0) s.sites.splice(k - 1, 0, ...s.sites.splice(k, 1));
+      break;
+    }
+    case "design":
+      for (const k of Object.keys(s.look)) s.look[k] = val(k);
+      break;
+    case "compost":
+    case "donate":
+      E.removeLot(s, i, a === "donate");
+      break;
+    case "ad": {
+      const ch = $("channel").selectedIndex;
+      if (s.cash < R.ad[ch]) notice = "Not enough farm cash.";
+      else E.advertise(s, ch, $("group").selectedIndex, val("copy"));
+      break;
+    }
+    case "open": {
+      const start = $("start").valueAsNumber / 60000,
+        end = $("end").valueAsNumber / 60000;
+      if (!(end > start && Number.isInteger(start) && Number.isInteger(end))) {
+        notice = "Choose a closing time after opening.";
+        break;
+      }
+      Object.assign(s, {
+        start,
+        end,
+        speed: [1, 3, 12][$("speed").selectedIndex],
+      });
+      E.open(s);
+      guide = false;
+      break;
+    }
+    case "ring":
+    case "help":
+    case "care":
+      E.assist(s, a);
+      save();
+      $("live").innerHTML = feed();
+      return;
+    case "resolve":
+      E.resolve(s, i);
+      break;
+    case "close":
+      E.close(s, !!i);
+      break;
+    case "bonus":
+      E.bonus(
+        s,
+        s.team.find((e) => e.i === i),
+      );
+      break;
+    case "audit":
+      E.audit(s);
+      break;
+    case "check": {
+      const answer = cents("answer");
+      if (Number.isSafeInteger(answer) && Math.abs(answer) <= 1e10)
+        E.answerMath(s, s.math[i], answer);
+      else notice = "Enter dollars with up to two decimal places.";
+      break;
+    }
+    case "advance":
+      if (practice) {
+        s = real;
+        practice = false;
+      } else E.advance(s);
+      tab = "";
+      break;
+  }
+  if (s.awards.length > before) {
+    sound();
+    notice = "★ " + s.awards.slice(before).join(" · ");
+  }
+  render();
+  if (a === "check")
+    ($("answer") || document.querySelector('[data-act="advance"]'))?.focus();
+  else if (a === "tab")
+    nav.querySelector("[aria-current=true]")?.focus({ preventScroll: true });
+  else if (["ring", "help", "care"].includes(a) === false) {
+    const replacement = [...document.querySelectorAll("[data-act]")].find(
+      (el) => el.dataset.act === action,
+    );
+    if (replacement && !replacement.disabled)
+      replacement.focus({ preventScroll: true });
+  }
+  if (["tab", "advance", "open", "guide", "audit"].includes(a))
+    nav.scrollIntoView({ block: "nearest" });
+});
+document.addEventListener("keydown", (e) => {
+  if (!inTraining && e.key === "Enter" && e.target.id === "answer") {
+    e.preventDefault();
+    document.querySelector('[data-act^="check:"]').click();
+  }
+});
+window.addEventListener("pagehide", save);
+const resumeLesson = rememberedLesson();
+if (!firstVisit) render();
+if (firstVisit || (resumeLesson && s.phase !== "live")) train(resumeLesson);
