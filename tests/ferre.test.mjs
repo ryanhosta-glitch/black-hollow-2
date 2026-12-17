@@ -44,6 +44,10 @@ test("31 days with exact balance and portable resume", () => {
     s.history.reduce((a, d) => a + d.salary, 0),
   );
   assert(s.history.every((d) => d.sales > 0));
+  const oldArchive = structuredClone(s);
+  delete oldArchive.look.coat;
+  delete oldArchive.look.paint;
+  assert.deepEqual(restore(oldArchive), s);
   assert.equal(E.share(2000000), 312500);
 });
 test("mistakes do not change amounts and block advancement", () => {
@@ -215,6 +219,66 @@ test("example files load and legacy schema migrates", async () => {
     s.schema = 0;
     assert.equal(restore(s).version, 1);
   }
+});
+
+test("a legacy Day 4 migration preserves the farm and only fills empty schema slots", () => {
+  const s = E.fresh(19);
+  E.hire(s, 0);
+  E.build(s, 0);
+  while (s.day < 4) {
+    E.order(s, 0, 4, 1);
+    trade(s);
+    finish(s);
+  }
+  Object.assign(s.look, { name: "Night market", sign: "Holiday trees", paint: "#ABCDEF", decor: "Berry lights" });
+  const legacy = structuredClone(s);
+  delete legacy.version;
+  legacy.schema = 0;
+  delete legacy.look.coat;
+  delete legacy.look.path;
+  delete legacy.mess;
+  delete legacy.work;
+  delete legacy.departures;
+  delete legacy.d.ledger;
+  for (const day of legacy.history) delete day.ledger;
+
+  const migrated = E.restore("\uFEFF" + JSON.stringify(legacy));
+  const { d, history, ...rest } = migrated;
+  const { d: expectedDay, history: expectedHistory, ...expected } = s;
+  assert.deepEqual(rest, expected);
+  assert.deepEqual(history, legacy.history);
+  assert.deepEqual(history.map(({ ledger, ...day }) => day),
+    expectedHistory.map(({ ledger, ...day }) => day));
+  const { ledger, ...summary } = d;
+  assert.deepEqual(summary, legacy.d);
+  assert.equal(ledger.cash, s.cash);
+  assert.equal(ledger.inventoryValue, E.stock(s));
+  assert.equal(ledger.resumed, true);
+  assert.deepEqual(ledger.rows, []);
+  assert.equal(expectedDay.ledger.resumed, false);
+
+  let roundTrip = migrated;
+  for (let i = 0; i < 3; i++) roundTrip = restore(roundTrip);
+  assert.deepEqual(roundTrip, migrated);
+});
+
+test("legacy cosmetics cannot bypass financial and settlement validation", () => {
+  const s = closingDrawer(10000);
+  E.audit(s);
+  delete s.look.coat;
+  delete s.look.paint;
+  const checkFailure = (change, message) => {
+    const altered = structuredClone(s);
+    change(altered);
+    assert.throws(() => restore(altered), { name: "FarmSaveError", message });
+  };
+  checkFailure((save) => save.cash++, /financial records for day 1/);
+  checkFailure((save) => save.d.fees[0].v++, /financial records for day 1/);
+  checkFailure((save) => save.pay++, /earnings do not match/);
+  checkFailure((save) => save.d.ledger.rows[0].cash++, /transaction ledger for day 1/);
+  checkFailure((save) => save.d.settlement.commissionPaid = false, /tax or commission/);
+  checkFailure((save) => save.look.coat = null, /invalid farm appearance/);
+  checkFailure((save) => save.version = 9, /unsupported version/);
 });
 
 function closingDrawer(sales) {

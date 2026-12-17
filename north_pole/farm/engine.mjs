@@ -72,6 +72,19 @@ function random(s) {
 }
 const pick = (s, n) => Math.floor(random(s) * n);
 const zeros = () => goods.map(() => 0);
+const defaultLook = {
+  name: "Manager",
+  skin: "🧑🏽",
+  coat: "#bc4836",
+  paint: "#994331",
+  style: "Lodge",
+  sign: "Fresh from Black Hollow",
+  decor: "None",
+  path: "Snow",
+  fence: "None",
+  garden: "None",
+  display: "Rows",
+};
 export function fresh(seed = Date.now() >>> 0) {
   const s = {
     version: 1,
@@ -95,19 +108,7 @@ export function fresh(seed = Date.now() >>> 0) {
     speed: 1,
     quiet: true,
     still: false,
-    look: {
-      name: "Manager",
-      skin: "🧑🏽",
-      coat: "#bc4836",
-      paint: "#994331",
-      style: "Lodge",
-      sign: "Fresh from Black Hollow",
-      decor: "None",
-      path: "Snow",
-      fence: "None",
-      garden: "None",
-      display: "Rows",
-    },
+    look: { ...defaultLook },
   };
   s.weather = Array.from({ length: 37 }, () => pick(s, 5));
   s.people = staff.map(() => ({
@@ -913,27 +914,51 @@ export function advance(s) {
   if (d.quit.length)
     note(s, d.quit.join(", ") + " resigned after three unsuitable shifts.");
 }
-export function restore(raw) {
-  const s = JSON.parse(raw, (k, v) => {
-    if (["__proto__", "constructor", "prototype"].includes(k))
-      throw Error("Invalid field");
-    return v;
-  });
-  const int = (x, a = 0, b = 1e10) =>
-    Number.isSafeInteger(x) && x >= a && x <= b;
-  const check = (v) => {
-    if (!v) throw Error("Invalid farm save");
-  };
-  const list = (a, n, f) => Array.isArray(a) && a.length <= n && a.every(f);
-  const str = (x) => typeof x === "string" && x.length <= 200;
-  // v0 used a numeric schema field.
+export class FarmSaveError extends Error {
+  name = "FarmSaveError";
+}
+
+const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+function migrateSave(s) {
   if (s.schema === 0 && s.version === undefined) {
     s.version = 1;
     delete s.schema;
   }
+  // These fields describe appearance and the visible scene. Older games had
+  // no cleanup work or departure animation to restore.
+  if (s.look === undefined || isRecord(s.look))
+    s.look = { ...defaultLook, ...s.look };
+  if (s.departures === undefined) s.departures = [];
+  if (s.mess === undefined) s.mess = [];
+  if (s.work === undefined) s.work = null;
+}
+
+export function restore(raw) {
+  if (typeof raw !== "string")
+    throw new FarmSaveError("No farm save data was found.");
+  const s = JSON.parse(raw.replace(/^\uFEFF/, ""), (k, v) => {
+    if (["__proto__", "constructor", "prototype"].includes(k))
+      throw new FarmSaveError("The save contains an invalid field name.");
+    return v;
+  });
+  if (!isRecord(s) || (!Object.hasOwn(s, "version") && s.schema !== 0))
+    throw new FarmSaveError("This JSON does not contain a Ferre Christmas Tree Farm save.");
+  migrateSave(s);
+
+  const int = (x, a = 0, b = 1e10) =>
+    Number.isSafeInteger(x) && x >= a && x <= b;
+  const check = (
+    v,
+    reason = "The save is missing required farm data or contains invalid values.",
+  ) => {
+    if (!v) throw new FarmSaveError(reason);
+  };
+  const list = (a, n, f) => Array.isArray(a) && a.length <= n && a.every(f);
+  const str = (x) => typeof x === "string" && x.length <= 200;
+  check(s.version === 1, "This farm save uses an unsupported version.");
   check(
-    s.version === 1 &&
-      int(s.seed, 0, 4294967295) &&
+    int(s.seed, 0, 4294967295) &&
       int(s.day, 1, 31) &&
       int(s.cash, -1e9) &&
       int(s.pay) &&
@@ -995,29 +1020,28 @@ export function restore(raw) {
       ? ["snow", "melt"].includes(m.kind)
       : int(m.i, 0, 4) && ["wind", "aisle"].includes(m.kind));
   check(
-    (s.mess === undefined || list(s.mess, 6, validMess)) &&
+    list(s.mess, 6, validMess) &&
       (!s.work || (validMess(s.work) && int(s.work.actor, 0, 7))),
   );
   check(
-    s.departures === undefined ||
-      list(
-        s.departures,
-        3,
-        (c) =>
-          str(c.name) &&
-          int(c.i, 0, 8) &&
-          int(c.group, 0, 2) &&
-          int(c.minute, 0, 1620) &&
-          int(c.price, 0, 99999) &&
-          [
-            "Sold",
-            "Out of stock",
-            "Long wait",
-            "Quality for price",
-            "Over budget",
-            "Closed",
-          ].includes(c.reason),
-      ),
+    list(
+      s.departures,
+      3,
+      (c) =>
+        str(c.name) &&
+        int(c.i, 0, 8) &&
+        int(c.group, 0, 2) &&
+        int(c.minute, 0, 1620) &&
+        int(c.price, 0, 99999) &&
+        [
+          "Sold",
+          "Out of stock",
+          "Long wait",
+          "Quality for price",
+          "Over budget",
+          "Closed",
+        ].includes(c.reason),
+    ),
   );
   check(
     list(
@@ -1059,9 +1083,11 @@ export function restore(raw) {
       int(s.challenge.goal, 1, 3),
   );
   check(
-    Object.keys(fresh(1).look).every((k) => str(s.look[k])) &&
+    isRecord(s.look) &&
+      Object.keys(defaultLook).every((k) => str(s.look[k])) &&
       /^#[\da-f]{6}$/i.test(s.look.paint) &&
       /^#[\da-f]{6}$/i.test(s.look.coat),
+    "The save contains invalid farm appearance settings.",
   );
   check(
     list(
@@ -1080,14 +1106,20 @@ export function restore(raw) {
   );
   check(
     Array.isArray(s.history) &&
-      s.history.length === s.day - 1 + Number(s.phase === "done"),
+      s.history.length === s.day - 1 + Number(s.phase === "done") &&
+      s.history.every(isRecord) && isRecord(s.d),
+    "The save is missing part of the season’s records.",
   );
   for (const [i, d] of [...s.history, s.d].entries()) {
+    const day = Math.min(i + 1, s.day);
+    const finances = "The financial records for day " + day + " do not balance.";
+    const ledgerError = "The transaction ledger for day " + day + " is inconsistent.";
     check(
       d.day === Math.min(i + 1, s.day) &&
         vector(d.units, 9, 5000) &&
         vector(d.amount, 9, 1e10) &&
         sum(d.amount) === d.sales,
+      finances,
     );
     check(
       [
@@ -1104,32 +1136,36 @@ export function restore(raw) {
         "leads",
         "conversions",
       ].every((k) => int(d[k])) && int(d.opening, -1e10),
+      finances,
     );
     check(
-      (!d.grant || int(d.grant)) &&
-        (!d.ad || str(d.ad)) &&
-        Object.values(d.lost).every((x) => int(x)) &&
-        sum(d.fees.map((x) => x.v)) === d.expenses,
-    );
-    check(
-      list(d.fees, 100, (x) => str(x.label) && int(x.v)) &&
+      list(d.fees, 100, (x) => isRecord(x) && str(x.label) && int(x.v)) &&
         list(
           d.wages,
           7,
           (x) =>
+            isRecord(x) &&
             str(x.name) &&
             int(x.v) &&
             int(x.tasks) &&
             int(x.minutes) &&
             int(x.extra),
         ) &&
-        list(d.rewards, 10000, (x) => str(x.name) && int(x.v)) &&
-        d.lost &&
-        typeof d.lost === "object",
+        list(d.rewards, 10000, (x) => isRecord(x) && str(x.name) && int(x.v)) &&
+        isRecord(d.lost),
+      finances,
+    );
+    check(
+      (!d.grant || int(d.grant)) &&
+        (!d.ad || str(d.ad)) &&
+        Object.values(d.lost).every((x) => int(x)) &&
+        sum(d.fees.map((x) => x.v)) === d.expenses,
+      finances,
     );
     // Keep the saved transfer sequence for an in-progress older audit.
     const flow = d.settlement;
     if (flow !== undefined) {
+      const settlementError = "The tax or commission records for day " + day + " are inconsistent.";
       check(
         flow &&
           int(flow.commission) &&
@@ -1137,12 +1173,13 @@ export function restore(raw) {
           d.tax === pct(d.sales, rules.tax) &&
           typeof flow.taxPaid === "boolean" &&
           typeof flow.commissionPaid === "boolean",
+        settlementError,
       );
-      check(flow.automatic === undefined || flow.automatic === true);
+      check(flow.automatic === undefined || flow.automatic === true, settlementError);
       if (flow.automatic || i < s.history.length || s.phase === "done")
-        check(flow.taxPaid && flow.commissionPaid);
+        check(flow.taxPaid && flow.commissionPaid, settlementError);
       else {
-        check(s.phase === "audit");
+        check(s.phase === "audit", settlementError);
         const tasks = s.math.filter(
           (p) => p.day === s.day && p.skill !== "Multiplication",
         );
@@ -1161,9 +1198,11 @@ export function restore(raw) {
               (p, k) =>
                 p.skill === expected[k] && (!p.ok || !k || tasks[k - 1].ok),
             ),
+          settlementError,
         );
         check(
           tasks[2].ok === flow.taxPaid && tasks[4].ok === flow.commissionPaid,
+          settlementError,
         );
         const afterTax =
           d.opening +
@@ -1179,6 +1218,7 @@ export function restore(raw) {
             tasks[2].value === afterTax &&
             tasks[3].value === flow.commission &&
             tasks[4].value === afterTax - flow.commission,
+          settlementError,
         );
       }
     }
@@ -1193,8 +1233,12 @@ export function restore(raw) {
         d.expenses -
         d.salary ===
         (i === s.history.length ? s.cash : d.closing),
+      finances,
     );
-    check(d.opening === (d.day === 1 ? 500000 : s.history[d.day - 2].closing));
+    check(
+      d.opening === (d.day === 1 ? 500000 : s.history[d.day - 2].closing),
+      finances,
+    );
     const ledger = d.ledger;
     if (ledger !== undefined) {
       check(
@@ -1209,27 +1253,47 @@ export function restore(raw) {
             : int(r.product, 0, goods.length - 1) && int(r.units, -200, 200) &&
               int(r.inventory, -1e10))
         ),
+        ledgerError,
       );
       const current = i === s.history.length;
-      check(ledger.cash + sum(ledger.rows.map((r) => r.cash)) === (current ? s.cash : d.closing));
+      check(
+        ledger.cash + sum(ledger.rows.map((r) => r.cash)) ===
+          (current ? s.cash : d.closing),
+        ledgerError,
+      );
       if (current) {
-        check(ledger.inventoryValue + sum(ledger.rows.map((r) => r.inventory ?? 0)) === stock(s));
+        check(
+          ledger.inventoryValue + sum(ledger.rows.map((r) => r.inventory ?? 0)) === stock(s),
+          ledgerError,
+        );
         for (const [product, opening] of ledger.stock.entries()) {
-          const movement = sum(ledger.rows.filter((r) => r.product === product).map((r) => r.units));
-          check(opening + movement === sum(s.lots.filter((lot) => lot.i === product).map((lot) => lot.n)));
+          const movement = sum(
+            ledger.rows.filter((r) => r.product === product).map((r) => r.units),
+          );
+          const remaining = sum(
+            s.lots.filter((lot) => lot.i === product).map((lot) => lot.n),
+          );
+          check(opening + movement === remaining, ledgerError);
         }
       }
-      check(ledger.tax + sum(ledger.rows.map((r) => r.tax ?? 0)) ===
-        (current && !d.settlement?.taxPaid ? pct(d.sales, rules.tax) : 0));
+      check(
+        ledger.tax + sum(ledger.rows.map((r) => r.tax ?? 0)) ===
+          (current && !d.settlement?.taxPaid ? pct(d.sales, rules.tax) : 0),
+        ledgerError,
+      );
     }
   }
   check(
     s.pay ===
       sum(s.history.map((d) => d.salary)) +
         (s.phase === "done" ? 0 : s.d.salary),
+    "The manager’s earnings do not match the season records.",
   );
   if (s.phase === "done")
-    check(s.day === 31 && int(s.share) && s.history.at(-1).closing === s.cash);
+    check(
+      s.day === 31 && int(s.share) && s.history.at(-1).closing === s.cash,
+      "The final season totals are inconsistent.",
+    );
   if (s.phase === "audit") {
     const tasks = s.math.filter((p) => p.day === s.day && p.skill !== "Multiplication");
     check(s.d.settlement?.automatic

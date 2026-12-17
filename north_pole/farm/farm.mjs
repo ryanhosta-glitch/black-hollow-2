@@ -30,6 +30,7 @@ let firstVisit = false,
   audio,
   locked = false,
   unreadSave,
+  recoveryError = "",
   shopperIndex = 0,
   commentIndex = 0;
 try {
@@ -38,11 +39,17 @@ try {
   unreadSave = saved;
   s = saved === null ? E.fresh() : E.restore(saved);
   unreadSave = null;
-} catch {
+} catch (error) {
   locked = true;
   s = E.fresh();
-  notice =
-    "Could not read the local save. Export before leaving. Start a new season to replace it.";
+  recoveryError = unreadSave == null
+    ? "The browser could not access the saved game."
+    : saveErrorMessage(error);
+}
+function saveErrorMessage(error) {
+  if (error instanceof SyntaxError) return "The save could not be read as JSON. It may be incomplete.";
+  if (error instanceof E.FarmSaveError) return error.message;
+  return "The save is missing required farm data or contains invalid values.";
 }
 const btn = (label, id, cls = "", disabled = false) =>
   `<button data-act="${id}" class="${cls}" ${disabled ? "disabled" : ""}>${icon(id.startsWith("tab:") && label === id.slice(4) ? label : id === "sound" && s.quiet ? "mute" : id)}${label}</button>`;
@@ -97,6 +104,7 @@ const compactLot = matchMedia("(max-width: 800px)");
 compactLot.addEventListener("change", top);
 deskLayout.addEventListener("change", top);
 function top() {
+  if (locked) return;
   document.body.classList.toggle("still", s.still);
   $("top").innerHTML =
     `<div class="split"><div><div class="label">${icon("calendar")}${inTraining ? "Day 0 · Training" : (practice ? "Practice · " : "") + date(s.day) + " · Day " + s.day + " of 31"}</div><h1>Ferre Christmas Tree Farm</h1></div><div class="stats">${[
@@ -927,6 +935,17 @@ function render() {
     timer = null;
   }
   workspace.dataset.phase = s.phase;
+  $("scene").hidden = locked;
+  if (locked) {
+    $("tools").innerHTML = btn("Save & reports", "files");
+    $("top").innerHTML = "<h1>Ferre Christmas Tree Farm</h1>";
+    nav.replaceChildren();
+    $("status").textContent = "The browser autosave could not be opened. " + recoveryError;
+    $("panel").innerHTML = card("Recover your saved farm",
+      "<p>Use Save & reports to download the original autosave for recovery or import another backup.</p>");
+    desk.refresh();
+    return;
+  }
   top();
   const tabs =
     s.phase === "plan"
@@ -1006,12 +1025,13 @@ function files(importError = "") {
   modal(
     "<h2>Save & reports</h2><p>Download JSON to move your farm to another device. Import JSON opens a farm save.</p>" +
       (importError ? '<p role="alert" class="import-error">' + esc(importError) + "</p>" : "") +
+      (locked ? "<p>" + esc(recoveryError) +
+        (unreadSave == null ? "" : " Download JSON keeps the original autosave for recovery.") + "</p>" : "") +
       (s.phase === "live" ? "<p>Import opens again after the shift ends.</p>" : "") +
-      btn("Download JSON", "export") +
+      btn("Download JSON", "export", "", locked && unreadSave == null) +
       btn("Import JSON", "import", "", practice || s.phase === "live") +
-      btn("Math report", "report") +
-      btn("Teacher CSV", "csv") +
-      (s.phase === "plan" && !practice ? btn("Practice day", "practice") : "") +
+      (locked ? "" : btn("Math report", "report") + btn("Teacher CSV", "csv")) +
+      (s.phase === "plan" && !practice && !locked ? btn("Practice day", "practice") : "") +
       (!practice && s.phase !== "live" ? btn("New season", "new") : "") +
       "<h3>Finished seasons</h3>" +
       archiveKeys
@@ -1098,10 +1118,7 @@ $("file").onchange = async () => {
   try {
     pendingImport = E.restore(raw);
   } catch (error) {
-    const reason = error instanceof SyntaxError
-      ? "This file could not be read as JSON. Choose the original file from Download JSON."
-      : "This file is not a compatible Ferre Christmas Tree Farm save. Choose a Ferre-day or Ferre-season JSON file.";
-    return files(reason);
+    return files(saveErrorMessage(error) + " Keep the original file for recovery. Your current farm has not changed.");
   }
   modal(
     "<h2>Load saved farm?</h2><p><b>" + esc(file.name) +
@@ -1148,6 +1165,7 @@ document.addEventListener("click", (e) => {
       s = pendingImport;
       pendingImport = null;
       locked = false;
+      unreadSave = null;
       guide = false;
       tab = "";
       shopperIndex = commentIndex = 0;
@@ -1161,7 +1179,16 @@ document.addEventListener("click", (e) => {
     case "print":
       return window.print();
     case "archive": {
-      const h = E.restore(localStorage.getItem(archiveKeys[i]));
+      let h;
+      try {
+        h = E.restore(localStorage.getItem(archiveKeys[i]));
+      } catch (error) {
+        return modal(
+          '<h2>Season archive could not be opened</h2><p role="alert" class="import-error">' +
+          esc(saveErrorMessage(error)) + "</p><p>Save the original archive for recovery.</p>" +
+          btn("Save archive JSON", "archiveExport:" + i) + btn("Back to saves", "files")
+        );
+      }
       modal(
         '<div class="still archived">' +
           scene(h, true) +
@@ -1180,6 +1207,7 @@ document.addEventListener("click", (e) => {
       if (practice || !confirm("Replace your current season with a fresh one?"))
         return;
       locked = false;
+      unreadSave = null;
       s = E.fresh();
       tab = "";
       guide = false;
@@ -1345,4 +1373,4 @@ document.addEventListener("keydown", (e) => {
 window.addEventListener("pagehide", save);
 const resumeLesson = rememberedLesson();
 if (!firstVisit) render();
-if (firstVisit || (resumeLesson && s.phase !== "live")) train(resumeLesson);
+if (!locked && (firstVisit || (resumeLesson && s.phase !== "live"))) train(resumeLesson);

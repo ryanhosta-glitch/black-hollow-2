@@ -65,7 +65,7 @@ try {
   await selectSave("worksheet.json", '{"wrong":');
   await page.getByRole("alert").filter({ hasText: /could not be read as JSON/ }).waitFor();
   await selectSave("worksheet.json", '{"worksheet":true}');
-  await page.getByRole("alert").filter({ hasText: /not a compatible/ }).waitFor();
+  await page.getByRole("alert").filter({ hasText: /does not contain a Ferre/ }).waitFor();
   assert.deepEqual(await state(), beforeImport);
   await selectSave("Ferre-day-1.json", json);
   await page.getByText("Day 1 · Nov 25 · Morning").waitFor();
@@ -80,6 +80,33 @@ try {
   await page.selectOption("#speed", "12×");
   let start = Date.now();
   for (let day = 1; day <= 31; day++) {
+    if (day === 4) {
+      await click("files");
+      const day4 = JSON.parse(await download("export"));
+      const legacy = structuredClone(day4);
+      delete legacy.look.coat;
+      delete legacy.look.paint;
+      const corrupted = structuredClone(legacy);
+      corrupted.cash++;
+      await selectSave("Ferre-day-4.json", JSON.stringify(corrupted));
+      await page.getByRole("alert").filter({ hasText: /financial records for day 4/ }).waitFor();
+      assert.deepEqual(await state(), day4);
+      await selectSave("Ferre-day-4.json", JSON.stringify(legacy));
+      await page.getByText("Day 4 · Nov 28 · Morning").waitFor();
+      await click("loadSave");
+      assert.deepEqual(await state(), day4);
+
+      const autosave = await browser.newPage({ viewport: { width: 1366, height: 600 } });
+      try {
+        await autosave.addInitScript((data) => localStorage.setItem("blackHollow.ferre.1", data),
+          JSON.stringify(legacy));
+        await autosave.goto(page.url());
+        await autosave.getByText("Nov 28 · Day 4 of 31").waitFor();
+        assert.deepEqual(await autosave.evaluate(() => JSON.parse(localStorage.getItem("blackHollow.ferre.1"))), day4);
+      } finally {
+        await autosave.close();
+      }
+    }
     if (day > 1) await click("tab:Open farm");
     await click("open");
     if (day === 1) await page.reload();
@@ -127,11 +154,17 @@ try {
   ])
     assert(skills.includes(name));
   await click("archive:0");
-  assert.equal(
-    JSON.parse(await download("archiveExport:0")).history.length,
-    31,
-  );
+  const archive = JSON.parse(await download("archiveExport:0"));
+  assert.equal(archive.history.length, 31);
   await dismiss();
+  await click("files");
+  const legacyArchive = structuredClone(archive);
+  delete legacyArchive.look.coat;
+  delete legacyArchive.look.paint;
+  await selectSave("Ferre-season.json", JSON.stringify(legacyArchive));
+  await page.getByText("Day 31 · Dec 25 · Season review").waitFor();
+  await click("loadSave");
+  assert.deepEqual(await state(), archive);
   await click("files");
   await click("report");
   await page.getByText(/Math skills ·/).waitFor();
@@ -140,7 +173,10 @@ try {
     localStorage.setItem("blackHollow.ferre.1", raw);
   }, unreadableSave);
   await page.reload();
+  await page.getByText(/browser autosave could not be opened/).waitFor();
+  assert.equal(await page.locator('[data-act="open"]').count(), 0);
   await click("files");
+  assert.equal(await page.evaluate(() => localStorage.getItem("blackHollow.ferre.1")), unreadableSave);
   assert(await download("export") === unreadableSave, "Recovery exports the original unreadable save");
   assert.deepEqual(errors, []);
   console.log(
