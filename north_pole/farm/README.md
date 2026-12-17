@@ -15,7 +15,7 @@ On a Chromebook, shopper requests and checkout controls are on the left and the 
 3. Hire a cashier or plan to press **Checkout** yourself. Check shift hours. A booth improves checkout. It is optional. The cart unlocks cocoa and a completed greenhouse unlocks Norfolk pines.
 4. Choose hours, speed and prices. Once open, follow the queue. Recommend a product, help at checkout or tend the stock. A manager action takes five game minutes. Change prices to help shoppers on a budget.
 5. Review the day’s results and optional worker bonuses. Start the math check for a rotating assignment from the day’s records. The farm settles town tax and commission before you answer. Correct any outstanding order math and the closing assignment to advance.
-6. Use **Save & reports → Download JSON** before changing devices. On your next device, use **Import JSON**. Open only one farm tab at a time. Use **Black Hollow** to return to town.
+6. Use **Save & reports → Download JSON** before changing devices. On your next device, open **Save & reports → Import JSON** outside Day 0 or an open shift. Choose the original farm JSON, check the day in the preview, and select **Load saved farm**. Open only one farm tab at a time. Use **Black Hollow** to return to town.
 
 ## Teacher and setup guide
 

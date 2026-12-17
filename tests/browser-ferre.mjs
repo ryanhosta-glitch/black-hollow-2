@@ -41,7 +41,7 @@ try {
   await click("exit");
   assert.equal((await state()).team.length, 0);
   await click("guide");
-  await page.fill("#a0", "0");
+  await page.fill("#a0", "100000001");
   await click("buy:0");
   await click("tab:Team");
   await click("hire:0");
@@ -56,11 +56,23 @@ try {
   await click("tab:Team");
   await click("hire:0");
   await click("files");
-  await page.setInputFiles("#file", {
-    name: "save.json",
+  const selectSave = (name, data) => page.setInputFiles("#file", {
+    name,
     mimeType: "application/json",
-    buffer: Buffer.from(json),
+    buffer: Buffer.from(data),
   });
+  const beforeImport = await state();
+  await selectSave("worksheet.json", '{"wrong":');
+  await page.getByRole("alert").filter({ hasText: /could not be read as JSON/ }).waitFor();
+  await selectSave("worksheet.json", '{"worksheet":true}');
+  await page.getByRole("alert").filter({ hasText: /not a compatible/ }).waitFor();
+  assert.deepEqual(await state(), beforeImport);
+  await selectSave("Ferre-day-1.json", json);
+  await page.getByText("Day 1 · Nov 25 · Morning").waitFor();
+  await click("cancelLoad");
+  assert.deepEqual(await state(), beforeImport);
+  await selectSave("Ferre-day-1.json", json);
+  await click("loadSave");
   await page.waitForSelector("dialog", { state: "hidden" });
   assert.deepEqual(await state(), JSON.parse(json));
   await click("tab:Open farm");
@@ -123,6 +135,11 @@ try {
   await click("files");
   await click("report");
   await page.getByText(/Math skills ·/).waitFor();
+  const unreadableSave = '{"version":1,"day":';
+  await page.evaluate((raw) => localStorage.setItem("blackHollow.ferre.1", raw), unreadableSave);
+  await page.reload();
+  await click("files");
+  assert.equal(await download("export"), unreadableSave);
   assert.deepEqual(errors, []);
   console.log(
     "31 short shifts, exports and archive passed in",

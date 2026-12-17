@@ -1072,7 +1072,9 @@ export function restore(raw) {
         str(p.q) &&
         int(p.day, 1, s.day) &&
         int(p.value, -1e10) &&
-        list(p.answers, 10000, (x) => int(x, -1e10)) &&
+        // Older order screens accepted any safe integer as an attempt.
+        // The correct amount is still validated separately above.
+        list(p.answers, 10000, Number.isSafeInteger) &&
         p.ok === (p.answers.at(-1) === p.value),
     ),
   );

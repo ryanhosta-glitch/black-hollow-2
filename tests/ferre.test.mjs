@@ -190,6 +190,18 @@ test("midday restore is deterministic and cannot replay an order", () => {
   trade(b);
   assert.deepEqual(a, b);
 });
+test("save files preserve safe-integer order mistakes and allow a correction", () => {
+  let s = E.fresh(42);
+  const entered = 10000000100;
+  E.order(s, 0, 1, entered);
+  s = restore(s);
+  assert.deepEqual(s.math[0].answers, [entered]);
+  assert.equal(s.math[0].ok, false);
+  trade(s);
+  finish(s);
+  assert.equal(s.day, 2);
+  assert.equal(restore(s).math[0].answers[0], entered);
+});
 test("example files load and legacy schema migrates", async () => {
   const { readFile } = await import("node:fs/promises");
   for (const f of ["empty-lot", "opening-day"]) {

@@ -25,15 +25,19 @@ let firstVisit = false,
   notice = "",
   guide = false,
   archiveKeys = [],
+  pendingImport = null,
   timer,
   audio,
   locked = false,
+  unreadSave,
   shopperIndex = 0,
   commentIndex = 0;
 try {
   const saved = localStorage.getItem(key);
   firstVisit = saved === null;
+  unreadSave = saved;
   s = saved === null ? E.fresh() : E.restore(saved);
+  unreadSave = null;
 } catch {
   locked = true;
   s = E.fresh();
@@ -992,14 +996,17 @@ function modal(html) {
   $("modal").scrollTop = 0;
   reportDesk.refresh();
 }
-function files() {
+function files(importError = "") {
+  pendingImport = null;
   try {
     archiveKeys = inTraining
       ? []
       : Object.keys(localStorage).filter((x) => x.startsWith(archive));
   } catch {}
   modal(
-    "<h2>Save & reports</h2><p>Autosaves on this device. A JSON file travels with you.</p>" +
+    "<h2>Save & reports</h2><p>Download JSON to move your farm to another device. Import JSON opens a farm save.</p>" +
+      (importError ? '<p role="alert" class="import-error">' + esc(importError) + "</p>" : "") +
+      (s.phase === "live" ? "<p>Import opens again after the shift ends.</p>" : "") +
       btn("Download JSON", "export") +
       btn("Import JSON", "import", "", practice || s.phase === "live") +
       btn("Math report", "report") +
@@ -1065,26 +1072,50 @@ $("dismiss").onclick = () => {
   if (!inTraining) dialog.close();
   else if (coach.allow($("dismiss"))) coach.next();
 };
+function canImport() {
+  return !inTraining && !practice && s.phase !== "live";
+}
 $("file").onchange = async () => {
-  const f = $("file").files[0];
-  if (!f) return;
-  try {
-    if (inTraining) return;
-    if (f.size > 5000000) throw Error();
-    const imported = E.restore(await f.text());
-    if (inTraining) return;
-    if (confirm("Replace this season with the imported file?")) {
-      s = imported;
-      locked = false;
-      tab = "";
-      dialog.close();
-      render();
-    }
-  } catch {
-    alert("Invalid farm file. Your current season is safe.");
-  }
+  const file = $("file").files[0];
   $("file").value = "";
+  const picker = dialog.querySelector('[data-act="import"]');
+  const stillChoosing = () => canImport() && dialog.open && picker?.isConnected;
+  if (!file || !stillChoosing()) return;
+  if (!file.size) return files("This file is empty. Choose a Farm JSON download.");
+  if (file.size > 5000000)
+    return files("This file is larger than 5 MB. Choose your downloaded Ferre-day or Ferre-season JSON save.");
+
+  let raw;
+  try {
+    raw = await file.text();
+  } catch {
+    if (stillChoosing())
+      files("The browser could not read this file. Download it to your device and choose it again.");
+    return;
+  }
+  if (!stillChoosing()) return;
+
+  try {
+    pendingImport = E.restore(raw);
+  } catch (error) {
+    const reason = error instanceof SyntaxError
+      ? "This file could not be read as JSON. Choose the original file from Download JSON."
+      : "This file is not a compatible Ferre Christmas Tree Farm save. Choose a Ferre-day or Ferre-season JSON file.";
+    return files(reason);
+  }
+  modal(
+    "<h2>Load saved farm?</h2><p><b>" + esc(file.name) +
+    "</b></p><p>Day " + pendingImport.day + " · " + date(pendingImport.day) +
+    " · " + phases[pendingImport.phase] +
+    "</p><p>Loading replaces the current farm on this device.</p>" +
+    btn("Load saved farm", "loadSave", "primary") +
+    btn("Cancel", "cancelLoad")
+  );
+  dialog.querySelector('[data-act="cancelLoad"]').focus();
 };
+dialog.addEventListener("close", () => {
+  if (!dialog.open) pendingImport = null;
+});
 document.addEventListener("click", (e) => {
   const button = e.target.closest("button[data-act]");
   if (!button || button.disabled || (inTraining && !coach.allow(button)))
@@ -1104,9 +1135,25 @@ document.addEventListener("click", (e) => {
       if (inTraining) return coach.next();
       return files();
     case "export":
+      if (locked && unreadSave != null)
+        return download("Ferre-save-recovery.json", unreadSave);
       return download("Ferre-day-" + s.day + ".json", JSON.stringify(s));
     case "import":
-      return $("file").click();
+      if (canImport()) $("file").click();
+      return;
+    case "cancelLoad":
+      return files();
+    case "loadSave":
+      if (!canImport() || !pendingImport) return;
+      s = pendingImport;
+      pendingImport = null;
+      locked = false;
+      guide = false;
+      tab = "";
+      shopperIndex = commentIndex = 0;
+      dialog.close();
+      notice = "Loaded saved farm · Day " + s.day + ".";
+      break;
     case "report":
       return modal(btn("Print math report", "print") + report(s));
     case "csv":
