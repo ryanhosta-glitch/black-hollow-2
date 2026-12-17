@@ -136,10 +136,12 @@ try {
   await click("report");
   await page.getByText(/Math skills ·/).waitFor();
   const unreadableSave = '{"version":1,"day":';
-  await page.evaluate((raw) => localStorage.setItem("blackHollow.ferre.1", raw), unreadableSave);
+  await page.addInitScript((raw) => {
+    localStorage.setItem("blackHollow.ferre.1", raw);
+  }, unreadableSave);
   await page.reload();
   await click("files");
-  assert.equal(await download("export"), unreadableSave);
+  assert(await download("export") === unreadableSave, "Recovery exports the original unreadable save");
   assert.deepEqual(errors, []);
   console.log(
     "31 short shifts, exports and archive passed in",
