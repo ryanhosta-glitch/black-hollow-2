@@ -214,8 +214,8 @@ const lessons = [
     ),
     read(
       "You sold a tree!",
-      "The farm took in $50. Happy shoppers help your reputation. A better reputation brings more people.",
-      "#live",
+      "See Sam carrying the tree? “Yes!” means a sale. The farm earned $50. Happy shoppers boost your reputation and bring more people.",
+      "#scene",
     ),
     tab(
       "Prices",

@@ -337,12 +337,12 @@ small {
 }
 @keyframes fall {
   to {
-    transform: translate(30px, 320px);
+    transform: translate(30px, var(--drift, 320px));
   }
 }
 @keyframes walk {
   to {
-    transform: translateX(13px);
+    transform: translate(3px, -3px);
   }
 }
 .still * {
@@ -790,7 +790,7 @@ th {
     overflow-x: auto;
   }
   #scene .panorama {
-    width: 125%;
+    width: 100%;
   }
   nav {
     gap: 2px;
@@ -866,7 +866,7 @@ th {
     font-size: 12px;
   }
   #scene .panorama {
-    width: 158%;
+    width: 100%;
   }
   .day strong {
     font-size: 11px;
@@ -1106,4 +1106,40 @@ th {
 }
 [data-page="Math check"] .card > button {
   vertical-align: bottom;
+}
+.steam {
+  animation: steam 2s ease-in-out infinite alternate;
+  animation-delay: var(--elapsed, 0s);
+}
+@keyframes steam {
+  to {
+    transform: translateY(-7px);
+    opacity: 0.42;
+  }
+}
+#scene {
+  scroll-margin-top: 8px;
+}
+#live .product {
+  width: 42px;
+  height: 42px;
+}
+@media (max-width: 800px) {
+  #scene .clock {
+    font-size: 11px;
+    padding: 3px 6px;
+    width: fit-content;
+    margin: 0;
+    position: absolute;
+    left: 5px;
+    top: 0;
+    gap: 4px;
+  }
+  #scene .clock span {
+    font-size: 11px;
+  }
+  #scene .clock .weather {
+    width: 17px;
+    height: 17px;
+  }
 }

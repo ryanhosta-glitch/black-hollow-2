@@ -1,3 +1,4 @@
+import { itemArt } from "./merchandise.mjs";
 // Shared line drawings use the foreground colour of their control.
 const strokes = {
   Morning:
@@ -45,13 +46,6 @@ export function weather(i) {
     '<path d="M9 29a7 7 0 1 1 1-14 10 10 0 0 1 19 3 6 6 0 1 1 1 11Z" fill="#d2e4ee" stroke="#7096ac" stroke-width="1.4"/>';
   return `<svg class="weather" viewBox="0 0 40 40" aria-hidden="true">${[sun, cloud + '<path d="M12 32l-1 3m9-3-1 3m9-3-1 3" stroke="#4283b4" stroke-width="3" stroke-linecap="round"/>', '<path d="M4 14h18a5 5 0 1 0-5-5M2 21h29a4 4 0 1 0-4-4M7 28h14a4 4 0 1 1-4 4" fill="none" stroke="#548895" stroke-width="3" stroke-linecap="round"/>', '<g stroke="#4082ac" fill="none" stroke-width="2.4" stroke-linecap="round">' + [0, 60, 120, 180, 240, 300].map((n) => `<path transform="rotate(${n} 20 20)" d="M20 20V3m-5 4 5 5 5-5"/>`).join("") + "</g>", '<g transform="translate(10) scale(.7)">' + sun + '</g><g transform="translate(0 5)">' + cloud + "</g>"][i]}</svg>`;
 }
-// A shopper keeps the same colours as the line moves.
-export function shopper(name) {
-  return Array.from(name).reduce(
-    (id, letter) => (id * 31 + letter.codePointAt(0)) % 7,
-    0,
-  );
-}
 export function palette(i) {
   const skin = [
     "#f5b98d",
@@ -80,25 +74,5 @@ export function portrait(i) {
   return `<svg class="portrait" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="35" fill="#e7d8af"/><path fill="#214d44" d="M9 59Q36 30 63 59A35 35 0 0 1 9 59"/><path fill="${i === 7 ? "#ede6d9" : "#462e27"}" d="M14 36a22 22 0 0 1 44 0v16H14Z"/><rect x="18" y="19" width="36" height="37" rx="16" fill="${skin}"/><path d="M29 36v2m14-2v2" stroke="#382323" stroke-width="3" stroke-linecap="round"/><path fill="${cap}" d="M15 29Q15 9 36 9T57 29Z"/><circle cx="36" cy="9" r="6" fill="${cap}"/><rect x="13" y="23" width="46" height="9" rx="4" fill="${cap}"/><path stroke="#fff" opacity=".4" d="M16 26h40"/>${i === 7 ? '<path fill="#fffdf0" d="M17 38Q25 49 36 41Q48 49 55 38Q55 60 36 65Q17 60 17 38"/><path d="M22 37a6 5 0 1 0 12 0 6 5 0 1 0-12 0m12 0h4a6 5 0 1 0 12 0 6 5 0 1 0-12 0" fill="none" stroke="#623d29" stroke-width="1.5"/>' : ""}<path d="M31 46q5 5 10 0" stroke="#6b3629" stroke-linecap="round" fill="none" stroke-width="2"/></svg>`;
 }
 export function product(i) {
-  const green = ["#216549", "#1d534c", "#447489", "#97a4ba", "#488745"][i];
-  const tree =
-    `<path stroke="#815034" stroke-width="5" d="M28 47V27"/>` +
-    [0, 1, 2]
-      .map(
-        (n) =>
-          `<g transform="translate(28 ${42 - n * 10}) scale(${1 - n * 0.18} 1)"><path d="M0-18L-18 0Q0 5 18 0Z" fill="${green}"/><path d="M0-18L18 0Q11 2 0 2Z" fill="#102b32" opacity=".29"/><path d="M0-18L-16-1-6-5Z" fill="white" opacity=".28"/></g>`,
-      )
-      .join("") +
-    (i === 4
-      ? '<path d="M18 40h20l-3 10H21Z" fill="#c16a41"/>'
-      : i === 3
-        ? '<circle cx="21" cy="28" r="3" fill="#bd4033"/><circle cx="34" cy="36" r="3" fill="#e4a233"/>'
-        : "");
-  const objects = [
-    '<path d="M12 32L6 44h44l-6-12Z" fill="#903e2a"/><path fill="#ce5a38" d="M13 22h30l-5 20H18Z"/><ellipse cx="28" cy="22" rx="15" ry="5" fill="#782e1e"/><rect x="23" y="8" width="10" height="16" fill="#945e37"/>',
-    '<path fill="#266c48" d="M27 31Q-2 32 6 10Q26 10 27 31M30 31Q29 5 50 8Q53 29 30 31M29 32Q35 48 50 45Q47 30 29 32M25 33Q6 28 5 45Q24 48 25 33"/><g fill="#c54132"><circle cx="23" cy="27" r="5"/><circle cx="33" cy="26" r="5"/><circle cx="28" cy="35" r="5"/></g>',
-    '<g transform="rotate(25 28 28)"><ellipse cx="28" cy="28" rx="14" ry="21" fill="#734127"/><path d="M17 17l11 6 11-6M14 25l14 6 14-6M15 33l13 6 13-6" stroke="#c08348" fill="none" stroke-width="4"/></g>',
-    '<circle cx="41" cy="32" r="9" stroke="#a63623" stroke-width="5" fill="none"/><path fill="#bd4632" d="M10 20h31v17q0 9-9 9H19q-9 0-9-9Z"/><ellipse cx="25.5" cy="20" rx="15" ry="4" fill="#663d26" stroke="#fff"/><path d="M16 25v14M21 13q-5-4 0-8m8 8q-5-4 0-8" fill="none" stroke="white" stroke-width="3" opacity=".7"/>',
-  ];
-  return `<svg class="product" viewBox="0 0 56 56" aria-hidden="true"><ellipse cx="28" cy="48" rx="21" ry="3" fill="#183f4326"/>${i < 5 ? tree : objects[i - 5]}</svg>`;
+  return `<svg class="product" viewBox="-55 -105 110 112" aria-hidden="true"><ellipse rx="43" ry="6" fill="#183f4326"/>${itemArt(i)}</svg>`;
 }

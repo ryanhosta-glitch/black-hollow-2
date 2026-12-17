@@ -10,7 +10,9 @@ export const time = (m) =>
   ":" +
   String(m % 60).padStart(2, "0");
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
-import { icon, weather, shopper, palette } from "./art.mjs";
+import { icon, weather } from "./art.mjs";
+import { itemArt, labels } from "./merchandise.mjs";
+import { people } from "./people.mjs";
 const gradient = (name, colors, x = 0) =>
   `<linearGradient id="${name}" x2="${x}" y2="1">${colors.map((c, i) => `<stop offset="${i / (colors.length - 1)}" stop-color="${c}"/>`).join("")}</linearGradient>`;
 const pine = (x, y, k, id = "fir") =>
@@ -114,57 +116,105 @@ function site(b, i, l) {
  <circle cx="49" cy="69" r="2" fill="#ffcf78"/>
  ${b.i === 5 ? '<path d="M-4 48h94" stroke="#fbebcb" stroke-width="8"/><path d="M-4 48h94" stroke="#c64d41" stroke-dasharray="9 9" stroke-width="8"/>' : ""}</g></g>`;
 }
-function person(x, skin, coat, thought = "", mood = "") {
-  return `<g transform="translate(${x} 256)"><ellipse rx="28" ry="6" fill="#426785" opacity=".23"/>
+function manager(skin, coat) {
+  return `<g transform="translate(0 0)"><ellipse rx="28" ry="6" fill="#426785" opacity=".23"/>
  <path stroke="#31384a" stroke-width="11" stroke-linecap="round" d="M-7-17v14h-3m17-14v14h3"/>
  <path fill="${coat}" stroke="#422b36" stroke-opacity=".2" d="M-13-39Q-23-34-22-18L-16-17-17-11Q0-7 17-11L16-17 22-18Q23-34 13-39Z"/>
  <path stroke="#ffc569" stroke-width="2" stroke-dasharray="2 4" d="M0-28v16"/><circle cy="-49" r="18" fill="${skin}"/>
- <path d="M-7-49v2m14-2v2M-4-41q4 ${mood === "sad" ? -4 : 4} 8 0" stroke="#392d2a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+ <path d="M-7-49v2m14-2v2M-4-41q4 4 8 0" stroke="#392d2a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
  <path fill="${coat}" d="M-19-54a19 18 0 0 1 38 0Z"/><circle cy="-72" r="6" fill="#fff3d1"/>
  <rect x="-20" y="-59" width="40" height="7" rx="3" fill="#fff5de"/><path stroke="#f9b040" stroke-width="7" stroke-linecap="round" d="M-13-35q14 5 26 0M-7-31v11"/>
- ${thought ? `<path fill="white" d="M-29-104h58v22H5l-5 6-4-6h-25Z"/><text y="-89" text-anchor="middle" font-size="12" font-weight="bold" fill="#193c38">${thought}</text>` : ""}</g>`;
+</g>`;
 }
-export function scene(s, archive = false) {
+
+function display(i, n, x, y, tall) {
+  const scale = i === 1 ? 0.97 : i < 5 ? 1 : 0.83;
+  const label = labels[i];
+  const tree = i < 5;
+  const pos = tree ? -4 : -19;
+  const count = Math.min(n, 3);
+  return `<g transform="translate(${x} ${y})" class="merchandise" data-product="${i}" data-count="${n}">
+ <title>${label} · ${n} for sale</title>
+ <ellipse rx="54" ry="8" fill="#24446535"/>
+ ${tree ? "" : '<path d="M-44-23h88L51-12H-51Z" fill="#f0b56b"/><path fill="url(#timber)" d="M-51-12H51V1H-51Z"/><path stroke="#ffdaa4" d="M-48-10h96"/>'}
+ ${many(count - 1, (j) => `<g transform="translate(${j ? 31 : -31} ${pos - 3}) scale(${tree ? 0.74 : 0.48})"><use href="#stock${i}"/></g>`)}
+ <g transform="translate(0 ${pos}) scale(${scale} ${tall && tree ? scale * 1.13 : scale})"><use href="#stock${i}"/></g>
+ <rect x="-56" y="0" width="112" height="24" rx="6" fill="#163d36" stroke="#faeccd" stroke-width="1.5"/>
+ <text fill="#ffffef" y="16" font-size="13" font-weight="700" text-anchor="middle">${label}</text>
+ <g transform="translate(40 -${tree ? 72 : 65})"><circle r="16" fill="#fbd886" stroke="#fffae9" stroke-width="2"/><text text-anchor="middle" y="5" fill="#563c22" font-size="14" font-weight="800">${n}</text></g></g>`;
+}
+export function scene(s, archive = false, compact = false) {
   const l = s.look,
     f = s.snapshot || s,
     w = s.forecast[0],
     m = s.minute,
     night = m > 1050 || m < 390,
     dusk = !night && (m < 485 || m > 945);
-  const trees = Math.min(
-    16,
-    [0, 1, 2, 3, 4].reduce((a, i) => a + qty(f, i), 0),
-  );
+  const available = labels
+    .map((name, i) => ({ name, i, n: qty(f, i) }))
+    .filter((x) => x.n);
+  const width = compact ? 600 : 1200;
+  const playing = ["live", "closing", "event"].includes(s.phase);
+  const rows = compact
+    ? Math.ceil(available.length / 5)
+    : Number(available.length > 0);
+  const base = compact ? 104 : 184;
+  const lineY =
+    base + rows * 135 + (playing || s.departures?.length ? 193 : 130);
+  const height = lineY + 40;
   const colors = ["#edb07c", "#ffdab4", "#74432e", "#af694b", "#f6c799"];
-  const illustration = `<svg class="panorama" viewBox="0 0 1200 292" role="img" aria-label="Snowy Black Hollow farm with ${f.sites.length} improvements and ${s.queue.length} shoppers">
- ${definitions(s, night, dusk)}${mountains(night, m)}
- <path fill="${l.path === "Brick" ? "#cc987b" : l.path === "Gravel" ? "#bcb9ad" : "#b9d4e5"}" d="M0 230Q530 202 1200 228V270Q526 245 0 285Z"/>
- <path fill="#fff" opacity=".61" d="M0 225Q580 215 1200 229V255Q740 228 0 274Z"/>
- ${many(40, (i) => `<ellipse fill="#8ba8b4" opacity=".24" cx="${(i * 127) % 1200}" cy="${225 + ((i * 29) % 32)}" rx="${3 + (i % 9)}" ry="1.6"/>`)}
+  const stock = available
+    .map(({ i, n }, k) => {
+      const col = compact ? k % 5 : k,
+        row = compact ? Math.floor(k / 5) : 0;
+      const count = compact
+        ? Math.min(5, available.length - row * 5)
+        : available.length;
+      return display(
+        i,
+        n,
+        width / 2 + (col - (count - 1) / 2) * (compact ? 118 : 122),
+        base + 101 + row * 135,
+        l.display === "Tall",
+      );
+    })
+    .join("");
+  const inventory = available.map((p) => p.n + " " + p.name).join(", ");
+  const pathColor =
+    l.path === "Brick"
+      ? "#cc987b"
+      : l.path === "Gravel"
+        ? "#bcb9ad"
+        : "#b9d4e5";
+  const illustration = `<svg class="panorama" viewBox="0 0 ${width} ${height}" role="img" aria-label="Black Hollow farm · ${f.sites.length} improvements · ${inventory || "Empty lot"} · ${s.queue.length} waiting">
+ ${definitions(s, night, dusk)}
+ <defs>${available.map(({ i }) => `<g id="stock${i}">${itemArt(i)}</g>`).join("")}</defs>
+ <rect width="${width}" height="${height}" fill="url(#snow)"/>
+ <g transform="scale(${width / 1200})">
+ ${mountains(night, m)}
  ${l.fence === "None" ? "" : many(28, (i) => `<path stroke="${l.fence === "Pine" ? "#9c6740" : "#254441"}" stroke-width="6" d="M${i * 45} 175h45m-45-11v31"/>`)}
- ${f.sites.map((b, i) => site(b, i, l)).join("")}
- ${many(trees, (i) => pine(328 + i * 46, 211 + (i % 2) * 11, (l.display === "Tall" ? 0.72 : 0.48) + (i % 3) * 0.043))}
- ${night ? '<path fill="#0c2048" opacity=".33" d="M0 0h1200v292H0Z"/>' : ""}
- <g transform="translate(165 202) rotate(-2)">
+ <g transform="translate(0 -24)">${f.sites.map((b, i) => site(b, i, l)).join("")}</g>
+ <g transform="translate(1072 34) rotate(-2) scale(.86)">
  <ellipse cy="70" rx="129" ry="8" fill="#365476" opacity=".19"/>
  <path stroke="#563321" stroke-width="14" d="M-82 0v65M82 0v65"/><path stroke="#bb7441" stroke-width="4" d="M-85 0v65M79 0v65"/>
  <rect x="-116" width="232" height="51" rx="7" fill="#512d20"/><rect x="-116" width="232" height="46" rx="7" fill="url(#timber)"/>
  <rect x="-109" y="6" width="218" height="34" rx="3" fill="none" stroke="#e5ac72"/>
  <path fill="url(#ice)" d="M-119 6Q-117-12-76-5Q-58-12-26-6Q15-8 51-4Q116-13 119 5Q92 9 50 4Q28 10-7 5Q-65 9-119 6"/>
  <text y="30" font-size="${l.sign.length > 23 ? 13 : 15}" font-family="Fraunces,serif" font-weight="650" text-anchor="middle" fill="#fff4d6">${esc(l.sign)}</text></g>
- ${person(350, colors[["🧑🏽", "👩🏻", "👨🏿", "👩🏾", "🧑🏼"].indexOf(l.skin)] || colors[0], "url(#coat)")}
- ${s.queue
-   .slice(0, 11)
-   .map(
-     (c, i) =>
-       `<g class="walker" style="animation-delay:calc(var(--elapsed, 0s) - ${i * 0.5}s)">${person(432 + i * 62, palette(shopper(c.name)).skin, palette(shopper(c.name)).cap, c.help ? "Thanks!" : c.i === 8 ? "Cocoa?" : c.i < 5 ? "Tree?" : "Gift?", c.wait > c.limit * 0.7 ? "sad" : "")}</g>`,
-   )
-   .join("")}
- <path fill="url(#snow)" d="M0 271Q82 253 200 273T662 274T1200 249V292H0Z"/>
- ${pine(1172, 311, 1.38)}${pine(1108, 299, 0.74)}${pine(-7, 310, 1.12)}
- ${l.garden === "None" ? "" : many(10, (i) => `<text x="${i * 123}" y="287" font-size="24">${l.garden === "Holly" ? "🌿" : "🌷"}</text>`)}
- ${l.decor === "None" ? "" : many(32, (i) => `<circle cx="${i * 39}" cy="${6 + 20 * Math.abs(Math.sin(i * 0.4))}" r="5" fill="${i % 2 && l.decor === "Berry lights" ? "#d64034" : "#ffeb89"}"/>`)}
- ${[1, 2, 3].includes(w) ? many(78, (i) => `<circle class="flake" style="animation-delay:calc(var(--elapsed, 0s) - ${i * 0.37}s);animation-duration:${w === 2 ? 1 : 6}s" cx="${(i * 137) % 1200}" cy="-15" r="${0.9 + (i % 3)}" fill="white"/>`) : ""}</svg>`;
+ </g>
+ <g transform="translate(0 ${lineY})">
+ <path fill="${pathColor}" d="M0-57Q${width / 2}-78 ${width}-53v69H0Z"/>
+ <path fill="#fff" opacity=".52" d="M0-42Q${width / 2}-60 ${width}-48V4Q${width / 2}-7 0 12Z"/>
+ ${many(30, (i) => `<ellipse fill="#617d8d" opacity=".18" cx="${(i * 127) % width}" cy="${-44 + ((i * 29) % 47)}" rx="${3 + (i % 9)}" ry="2"/>`)}
+ <path fill="url(#snow)" d="M0 13Q${width / 2}-2 ${width} 14v26H0Z"/>
+ </g>
+ ${night ? `<rect width="${width}" height="${height}" fill="#0c2048" opacity=".28"/>` : ""}
+ ${!compact && available.length ? `${pine(0, base + 120, 1.35)}${pine(width, base + 127, 1.52)}` : ""}
+ ${stock}
+ ${l.garden === "None" ? "" : many(width / 120, (i) => `<text x="${i * 120 + 81}" y="${lineY - 40}" font-size="21">${l.garden === "Holly" ? "🌿" : "🌷"}</text>`)}
+ ${people(s, width, lineY, manager(colors[["🧑🏽", "👩🏻", "👨🏿", "👩🏾", "🧑🏼"].indexOf(l.skin)] || colors[0], "url(#coat)"))}
+ ${l.decor === "None" ? "" : many(Math.ceil(width / 39), (i) => `<circle cx="${i * 39}" cy="${6 + 20 * Math.abs(Math.sin(i * 0.4))}" r="5" fill="${i % 2 && l.decor === "Berry lights" ? "#d64034" : "#ffeb89"}"/>`)}
+ ${[1, 2, 3].includes(w) ? many(78, (i) => `<circle class="flake" style="--drift:${height + 25}px;animation-delay:calc(var(--elapsed, 0s) - ${i * 0.37}s);animation-duration:${w === 2 ? 1 : 6}s" cx="${(i * 137) % width}" cy="-15" r="${0.9 + (i % 3)}" fill="white"/>`) : ""}</svg>`;
   return (
     (archive
       ? illustration

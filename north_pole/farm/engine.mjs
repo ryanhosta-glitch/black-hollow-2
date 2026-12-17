@@ -139,6 +139,7 @@ export function share(profit) {
 function morning(s) {
   s.phase = "plan";
   s.queue = [];
+  s.departures = [];
   s.minute = s.start;
   s.event = false;
   s.ad = null;
@@ -315,7 +316,7 @@ export function open(s) {
   s.block = 0;
   s.penalty = 0;
 }
-const active = (s, e) =>
+export const active = (s, e) =>
   s.minute >= staff[e.i][3] * 60 && s.minute < staff[e.i][4] * 60;
 function effort(s, e) {
   const p = s.people[e.i];
@@ -327,7 +328,17 @@ function effort(s, e) {
     100
   );
 }
-function loss(s, why) {
+// A cashier can serve a shopper in the same minute they arrive. Keep
+// their outcome for the scene even when the queue was never rendered.
+function departure(s, c, reason, price = 0) {
+  const { name, i, group } = c;
+  s.departures = [
+    { name, i, group, reason, price, minute: s.minute },
+    ...(s.departures || []),
+  ].slice(0, 3);
+}
+function loss(s, c, why) {
+  departure(s, c, why);
   s.d.lost[why] = (s.d.lost[why] || 0) + 1;
   note(s, "😞 " + why);
 }
@@ -384,10 +395,10 @@ function serve(s) {
   const c = s.queue.shift();
   if (!c) return;
   const l = s.lots.find((l) => l.i === c.i && grade(l) < 4);
-  if (!l) return loss(s, "Out of stock");
+  if (!l) return loss(s, c, "Out of stock");
   const price = s.prices[c.i];
   if (price > c.budget * (c.help ? 1.18 : 1) * (1 - grade(l) * 0.16))
-    return loss(s, grade(l) ? "Quality for price" : "Over budget");
+    return loss(s, c, grade(l) ? "Quality for price" : "Over budget");
   const d = s.d;
   if (
     c.i === 8 &&
@@ -419,6 +430,7 @@ function serve(s) {
   )
     d.happy++;
   s.regulars = [...new Set([...s.regulars, c.name])];
+  departure(s, c, "Sold", price);
   note(s, "😊 " + c.name + " bought " + goods[c.i][0] + " · " + money(price));
 }
 export function assist(s, task) {
@@ -496,7 +508,7 @@ export function tick(s) {
   s.minute++;
   s.queue = s.queue.filter((c) => {
     if (++c.wait <= c.limit + 10 * built(s, 3)) return true;
-    loss(s, "Long wait");
+    loss(s, c, "Long wait");
     return false;
   });
   if (s.minute >= s.end) {
@@ -533,8 +545,7 @@ export function close(s, offer) {
     if (e.boost) e.boost--;
   }
   while (s.queue.length) {
-    s.queue.pop();
-    loss(s, "Closed");
+    loss(s, s.queue.pop(), "Closed");
   }
   expense(
     s,
@@ -807,6 +818,27 @@ export function restore(raw) {
       ) && volume(f) <= capacity(f),
     );
   }
+  check(
+    s.departures === undefined ||
+      list(
+        s.departures,
+        3,
+        (c) =>
+          str(c.name) &&
+          int(c.i, 0, 8) &&
+          int(c.group, 0, 2) &&
+          int(c.minute, 0, 1440) &&
+          int(c.price, 0, 99999) &&
+          [
+            "Sold",
+            "Out of stock",
+            "Long wait",
+            "Quality for price",
+            "Over budget",
+            "Closed",
+          ].includes(c.reason),
+      ),
+  );
   check(
     list(
       s.queue,

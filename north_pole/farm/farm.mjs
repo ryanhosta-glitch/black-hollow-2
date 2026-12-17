@@ -1,5 +1,6 @@
 import { showTraining, rememberedLesson } from "./training.mjs";
-import { icon, weather, portrait, product, shopper } from "./art.mjs";
+import { customerPortrait } from "./people.mjs";
+import { icon, weather, portrait, product } from "./art.mjs";
 import * as E from "./engine.mjs";
 import { scene, esc, time } from "./scene.mjs";
 import { tips, report, csv } from "./assessment.mjs";
@@ -82,6 +83,8 @@ function sound() {
   o.start();
   o.stop(audio.currentTime + 0.24);
 }
+const compactLot = matchMedia("(max-width: 800px)");
+compactLot.addEventListener("change", () => top());
 function top() {
   document.body.classList.toggle("still", s.still);
   $("top").innerHTML =
@@ -109,7 +112,7 @@ function top() {
       .join("")}</div></div>`;
   const viewport = $("scene");
   const offset = viewport.scrollLeft;
-  viewport.innerHTML = scene(s);
+  viewport.innerHTML = scene(s, false, compactLot.matches);
   viewport.scrollLeft = offset;
   viewport.style.setProperty("--elapsed", -(performance.now() / 1000) + "s");
 }
@@ -447,12 +450,13 @@ function feed() {
     grid(
       s.queue.map((c) =>
         card(
-          portrait(shopper(c.name)) +
+          customerPortrait(c.name) +
             esc(c.name) +
             " · " +
             E.groups[c.group] +
             (c.family ? " × " + c.family : ""),
-          goods[c.i][0] +
+          product(c.i) +
+            goods[c.i][0] +
             " · Budget " +
             M(c.budget) +
             "<br>Waiting " +
@@ -1146,6 +1150,7 @@ document.addEventListener("click", (e) => {
       E.assist(s, a);
       if (inTraining) break;
       save();
+      top();
       $("live").innerHTML = feed();
       return;
     case "resolve":
@@ -1195,7 +1200,9 @@ document.addEventListener("click", (e) => {
     if (replacement && !replacement.disabled)
       replacement.focus({ preventScroll: true });
   }
-  if (["tab", "advance", "open", "guide", "audit"].includes(a))
+  if (a === "open" && s.phase === "live")
+    $("scene").scrollIntoView({ block: "start" });
+  else if (["tab", "advance", "guide", "audit"].includes(a))
     nav.scrollIntoView({ block: "nearest" });
 });
 document.addEventListener("keydown", (e) => {

@@ -72,6 +72,8 @@ All ten farm engine tests passed. Chromium completed 31 accelerated 30-minute sh
 
 ## Visual design and layout checks
 
-The farm bundles Fraunces and DM Sans locally. Their SIL Open Font Licenses are in `fonts/`. Scene art and product illustrations use SVG in `scene.mjs` and `art.mjs`. On narrow screens, swipe the farm panorama to see the rest of the lot. Motion can be disabled in the header.
+The farm bundles Fraunces and DM Sans locally. Their SIL Open Font Licenses are in `fonts/`. The farm uses SVG illustrations in `scene.mjs`, `merchandise.mjs` and `people.mjs`. Small screens wrap the displays into rows. Gold badges show actual stock. Green aprons identify employees. Shoppers show their requests and carry purchases away with a “Yes!” bubble. The customer list shows the entire line. Motion can be disabled in the header.
 
 Run `node tests/browser-ferre-layout.mjs` with the local server running. It checks each morning activity at 320, 390, 768, 1024 and 1440 pixels, then waits for a live customer. Screenshots go to the temporary directory under `/tmp/ferre-*.png`.
+
+Run `node tests/browser-ferre-storefront.mjs` to check a stocked farm, staff, customers and checkout at desktop and phone sizes.
