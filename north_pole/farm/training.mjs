@@ -230,7 +230,7 @@ const lessons = [
     act(
       "care",
       "Keep trees fresh",
-      "Caring for trees helps them stay fresh longer.",
+      "Tend stock keeps trees fresh. It also puts one fallen tree back or clears a snowy or slippery path. A messy farm makes shoppers impatient!",
       "Click Tend stock.",
       {
         replay: (f) => E.assist(f, "care"),

@@ -289,3 +289,36 @@ test("reject inconsistent payment flags and preserve a legacy 6% audit without c
   assert.equal(legacy.cash, s.cash - 400);
   restore(legacy);
 });
+test("a displaced tree stays saleable and the manager can put it back", () => {
+  const s = E.fresh(31);
+  E.order(s, 0, 9, 9 * E.unit(s, 0));
+  E.open(s);
+  s.disruption = null;
+  s.forecast[0] = s.weather[0] = 2;
+  s.minute = s.start + 8;
+  E.tick(s);
+  assert.equal(s.mess[0].kind, "wind");
+  assert.equal(E.qty(s, 0), 9);
+  const saved = restore(s);
+  E.assist(saved, "care");
+  assert.equal(saved.mess.length, 0);
+  assert.equal(restore(saved).work.actor, 7);
+  assert.equal(E.qty(saved, 0), 9);
+});
+test("shoppers leave a tree behind and staff clear it", () => {
+  const s = E.fresh(31);
+  E.order(s, 0, 4, 4 * E.unit(s, 0));
+  E.hire(s, 5);
+  E.open(s);
+  s.disruption = null;
+  s.minute = 610;
+  s.forecast[0] = s.weather[0] = 0;
+  s.queue = [
+    { i: 0, name: "Sam", wait: 9, group: 0, limit: 55, budget: 15000 },
+  ];
+  E.tick(s);
+  assert.equal(s.mess[0].kind, "aisle");
+  for (let i = 0; i < 60 && !s.work; i++) E.tick(s);
+  assert.equal(s.work.actor, 5);
+  assert.equal(s.work.kind, "aisle");
+});

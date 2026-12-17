@@ -1143,3 +1143,20 @@ th {
     height: 17px;
   }
 }
+.reach {
+  animation: offer 1.65s ease-in-out infinite alternate;
+  animation-delay: var(--elapsed);
+  transform-origin: 13px -42px;
+}
+@keyframes offer {
+  from {
+    transform: rotate(12deg);
+  }
+  to {
+    transform: rotate(-14deg);
+  }
+}
+.camera {
+  transform-origin: 50% 100%;
+  transition: transform 0.85s cubic-bezier(0.22, 0.7, 0.25, 1);
+}

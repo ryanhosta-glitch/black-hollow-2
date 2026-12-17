@@ -1,4 +1,4 @@
-import { active, staff, money, built } from "./engine.mjs";
+import { qty, active, staff, money, built } from "./engine.mjs";
 import { palette } from "./art.mjs";
 import { labels, itemArt } from "./merchandise.mjs";
 
@@ -94,59 +94,196 @@ function guest(c, x, y, s, scale) {
  <g class="walker" style="animation-delay:calc(var(--elapsed,0s) - ${n * 0.35}s)">
  ${coatBody(n, lost || late)}
  ${c.family > 1 ? `<g transform="translate(32 0) scale(.54)">${coatBody((n + 3) % 8, late)}</g>` : ""}
- ${sold ? `<g transform="translate(26 -13) scale(${c.i < 5 ? 0.73 : 0.54})">${itemArt(c.i)}</g><circle cx="17" cy="-32" r="6" fill="${looks[n][3]}"/>` : ""}
+ ${sold ? `<g transform="translate(26 -13) scale(${c.i < 5 ? 0.73 : 0.54})">${itemArt(c.i)}</g><circle cx="17" cy="-32" r="6" fill="${looks[n][0]}"/>` : ""}
  </g>
  <g transform="translate(0 -128)"><rect x="-57" width="114" height="30" rx="13" fill="${fill}" stroke="#3f555c40"/>
  <path fill="${fill}" d="M-9 29H9L0 36Z"/>
  <text y="20" fill="${color}" text-anchor="middle" font-weight="800" font-size="${sold ? 18 : 14}">${bubble}</text></g>
  ${chip(sold ? "+" + money(c.price) : names[n], sold ? 97 : 76, sold ? "#146247" : "#553c56")}</g>`;
 }
-export function people(s, width, y, manager) {
-  const small = width < 1000,
-    live = ["live", "event", "closing"].includes(s.phase);
-  const team = s.team.filter((e) => s.phase === "plan" || active(s, e));
-  const crewWidth = small ? 215 : 425;
-  const spacing = Math.min(83, crewWidth / (team.length + 1));
-  const scale = Math.min(1, spacing / 71);
-  const managerScale = Math.max(0.77, scale);
-  const staffArt = team
-    .map((e, j) => {
-      const perRow = small ? 4 : 7;
-      const slot = small && team.length > 3 ? 49 : spacing;
-      const pos =
-        small && team.length > 3
-          ? (j % perRow) * slot + 26
-          : (j + 1.5) * spacing;
-      const row = small && team.length > 3 ? (j < 4 ? -68 : 0) : 0;
-      return worker(
-        e.i,
-        active(s, e),
-        pos,
-        y + row,
-        small && team.length > 3 ? 0.51 : scale,
-      );
+// The foreground is a closer view of the same stock and staff as the yard.
+export function shot(s) {
+  const sale = s.departures?.[0],
+    work = s.work,
+    problem = s.mess?.find((m) => m.i < 0 || qty(s, m.i));
+  const live = ["live", "event", "closing"].includes(s.phase);
+  if (!live && !sale) return { kind: "wide" };
+  if (
+    work &&
+    s.minute - work.minute < 10 &&
+    (!sale || work.minute > sale.minute)
+  )
+    return { kind: "repair", job: work, actor: work.actor };
+  if (sale && s.minute - sale.minute < 12)
+    return {
+      kind: "sale",
+      c: sale,
+      actor: [0, 6].includes(sale.clerk) ? sale.clerk : 7,
+    };
+  if (problem && (!s.queue.length || s.minute - problem.minute < 7))
+    return {
+      kind: "mess",
+      job: problem,
+      c:
+        problem.kind === "aisle"
+          ? s.queue.find((q) => q.i === problem.i)
+          : undefined,
+    };
+  const c = s.queue[0];
+  if (c)
+    return {
+      kind: c.help ? "help" : "browse",
+      c,
+      actor: c.help ? ([1, 2].includes(c.helper) ? c.helper : 7) : undefined,
+    };
+  return { kind: "wide" };
+}
+function arm(x, y, coat, skin, side = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${side} 1)"><g class="reach"><path stroke="${coat}" stroke-width="13" stroke-linecap="round" d="M13-42L25-30L41-40" fill="none"/><circle cx="42" cy="-40" r="7" fill="${skin}"/></g></g>`;
+}
+function tool(i) {
+  return [
+    '<path fill="#203d41" d="M-15 0v-26h26v26z"/><path stroke="#acffcb" stroke-width="7" d="M-11-19H7"/><path fill="#b9bfaf" d="M-18-12H16V0H-18Z"/>',
+    '<path fill="#ffda76" d="M-9-16L0-31L15-20L6-4Z"/>',
+    '<path fill="none" stroke="#db9038" stroke-width="5" d="M-10-10q-13-22 9-22t10 22q-10 14-19 0Z"/>',
+    '<path fill="#4796ab" d="M-13-26H9L21-36L12-9H-13Z"/>',
+    '<path stroke="#935332" stroke-width="6" d="M0-5V-41"/><path stroke="#526674" stroke-width="10" d="M-10-40H13"/>',
+    '<path stroke="#855133" stroke-width="5" d="M-7-48L4-10"/><path fill="#ae5538" d="M-9-15H15L18 0H-6Z"/>',
+  ][i % 6];
+}
+export function people(s, width, y, manager, frame, station) {
+  const { kind, actor, c, job } = frame,
+    small = width === 600,
+    middle = width / 2;
+  const team = s.team
+    .filter((e) => s.phase === "plan" || active(s, e))
+    .map((e) => e.i);
+  const cast = [7, ...team].filter((i) => i !== actor);
+  const person = (i, x, h) =>
+    i === 7
+      ? `<g transform="translate(${x} ${h})">${manager}${chip("You", 67, "#81401e")}</g>`
+      : worker(i, active(s, { i }), x, h, 1);
+  const reach = (i, x, h) =>
+    arm(
+      x,
+      h,
+      i === 7 ? "url(#coat)" : "#194a39",
+      i === 7 ? "#edb07c" : palette(i).skin,
+    );
+  const sale = kind === "sale",
+    close = kind !== "wide",
+    problem = kind === "mess";
+  const stock = labels.map((_, i) => i).filter((i) => qty(s.snapshot || s, i));
+  const atWork = cast
+    .map((i, k) => {
+      const place = [0, 1, 3, 6, s.sites.find((b) => b.left)?.i, 2, 0][i];
+      const index = s.sites.findIndex((b) => b.i === place);
+      const span = width / cast.length;
+      const x = (k + 0.5) * span;
+      const shift = Math.sin((s.minute + i * 23) / 8);
+      const workingDay = ["live", "event", "closing"].includes(s.phase);
+      const h = y - (close ? 254 : workingDay ? 60 + (k % 3) * 88 : 0);
+      const dx =
+        small && cast.length > 5
+          ? 0
+          : s.still || !workingDay
+            ? 0
+            : Math.min(35, span * 0.13) * shift;
+      const working = i !== 7 && active(s, { i });
+      const a = stock[(k + Math.floor(s.minute / 25)) % stock.length];
+      const prop =
+        working && [1, 2, 3].includes(i) && a !== undefined
+          ? `<g transform="translate(33 0) scale(.5)">${itemArt(a)}</g>`
+          : "";
+      const hut =
+        working && index >= 0 && workingDay
+          ? station(s.sites[index], x, h, span)
+          : "";
+      const counter =
+        working && [0, 6].includes(i)
+          ? '<path fill="url(#timber)" d="M-3-25H40V1H-3Z"/><rect x="-4" y="-30" width="45" height="6" fill="#daa058"/>'
+          : "";
+      return `${hut}<g transform="translate(${x + dx} ${h})">
+  ${person(i, -9, 0)}${prop}${counter}
+  ${working ? `<g transform="translate(24 ${counter ? -27 : -10})">${tool(i)}</g>${reach(i, -9, 0)}` : ""}</g>`;
     })
     .join("");
-  const managerX = small && team.length > 3 ? 177 : spacing * 0.5;
-  const crew = `<g class="crew"><g transform="translate(${managerX} ${y}) scale(${managerScale})">${manager}${chip("You", 65, "#81401e")}</g>${staffArt}</g>`;
-  const waiting = live ? s.queue : [];
-  const completed = s.departures || [];
-  const capacity = small ? 3 : 6;
-  const recent = completed.slice(0, Math.max(1, capacity - waiting.length));
-  const line = waiting.slice(0, capacity - recent.length);
-  const guests = [...recent, ...line];
-  const slot = (width - crewWidth - 10) / capacity;
-  const customers = guests
-    .map((c, i) =>
-      guest(c, crewWidth + slot * (i + 0.5), y, s, Math.min(1, slot / 121)),
-    )
+  if (!close) return atWork;
+  const i = job?.i ?? c.i;
+  const age = s.minute - (job?.minute ?? c?.minute ?? s.minute);
+  const angle = job
+    ? problem
+      ? job.kind === "wind"
+        ? Math.min(78, age * 20)
+        : Math.min(49, 16 + age * 9)
+      : Math.max(0, 80 - age * 12)
+    : 0;
+  const available = i >= 0 && qty(s, i) > 0;
+  const checking =
+    c &&
+    !job &&
+    !c.reason &&
+    available &&
+    (c.help || !s.mess?.some((m) => m.i === i));
+  const title = job
+    ? problem
+      ? i < 0
+        ? job.kind === "snow"
+          ? "Snow blocks the path"
+          : "Watch the puddle!"
+        : job.kind === "wind"
+          ? "Wind knocked a tree over!"
+          : "Tree left in the aisle"
+      : i < 0
+        ? "Clearing the path"
+        : "Standing the tree up"
+    : sale
+      ? c.reason === "Sold"
+        ? "Checkout · " + labels[i]
+        : reasons[c.reason] + " · " + labels[i]
+      : kind === "help"
+        ? "Showing " + labels[i]
+        : "Looking at " + labels[i];
+  const zoom = small ? 1 : 1.1;
+  const counter = sale
+    ? `<g transform="translate(-167 6)"><path fill="url(#timber)" d="M0-35H165V0H0Z"/><rect x="-4" y="-42" width="173" height="9" rx="3" fill="#e1a465"/><g transform="translate(48 -42)">${tool(0)}</g><text x="80" y="-12" text-anchor="middle" font-size="14" font-weight="800" fill="white">${built(s, 0) ? "Sales booth" : "Checkout"}</text></g>`
+    : "";
+  const path =
+    job && i < 0
+      ? `<ellipse rx="${problem ? 90 : Math.max(10, 90 - age * 10)}" ry="${job.kind === "snow" ? 27 : 9}" cy="-5" fill="${job.kind === "snow" ? "white" : "#639db6"}" stroke="#a4cddc"/>`
+      : "";
+  const extra = s.queue.filter((q) => q !== c);
+  const slots = small ? [-202, 202] : [-278, 278];
+  const leaving = sale || problem;
+  const distance = extra.length > 1 && small ? 17 : small ? 93 : 83;
+  const guestX =
+    66 +
+    (s.still
+      ? 0
+      : leaving
+        ? Math.min(distance, Math.max(0, age - (sale ? 4 : 0)) * 12)
+        : Math.max(0, 4 - (c?.wait || 0)) * 5);
+  const others = extra
+    .slice(0, slots.length)
+    .map((q, k) => guest(q, slots[k], 0, s, 1))
     .join("");
-  const overflow = waiting.length - line.length;
   return (
-    crew +
-    customers +
-    (overflow
-      ? `<g transform="translate(${width - 53} ${y - 184})">${chip("+" + overflow + " more", 94, "#533452")}</g>`
-      : "")
+    atWork +
+    `<g data-shot="${kind}" transform="translate(${middle} ${y}) scale(${zoom})">
+ <ellipse rx="162" ry="23" fill="#617d8d35"/>
+ <g transform="translate(0 -189)">${chip(title, 265, "#224744")}</g>
+ ${others}${extra.length > slots.length ? `<g transform="translate(${slots.at(-1)} -181)">${chip("+" + (extra.length - slots.length) + " more", 96, "#533452")}</g>` : ""}
+ ${checking ? `<g transform="translate(-86 0)"><path fill="url(#timber)" d="M-56 0V-68H-48V0M48 0V-68H56V0M-56-48H56V-35H-56Z"/>${qty(s, i) > 1 ? `<g transform="translate(-13 0) scale(.78)">${itemArt(i)}</g>` : ""}</g>` : ""}
+ ${path}
+ ${actor === undefined ? "" : person(actor, -71, 0)}
+ ${counter}
+ ${(job && i >= 0) || checking ? `<g class="handled" transform="translate(${checking ? Math.min(15, -21 + c.wait * 6) : -25} 0) rotate(${checking ? Math.min(c.wait, 8) * 2 : angle}) scale(.88)">${itemArt(i)}</g>` : ""}
+ ${job && !problem && i < 0 ? `<g transform="translate(-30 0)">${tool(5)}</g>` : ""}
+ ${actor === undefined ? "" : reach(actor, -71, 0)}
+ ${c ? guest(c, guestX, 0, s, 1) : ""}
+ ${checking || (sale && c.reason === "Sold") ? arm(guestX, 0, looks[style(c.name)][1], looks[style(c.name)][0], -1) : ""}
+ ${sale && c.reason === "Sold" ? `<g transform="translate(${24 - Math.min(age, 8) * 7} -44)"><circle r="11" fill="#ffd35c" stroke="#ae7426" stroke-width="2"/><text y="5" text-anchor="middle" fill="#754523" font-weight="900">$</text></g>` : ""}
+ ${problem ? `<g transform="translate(-84 -122)">${chip("Needs care", 120, "#983625")}</g>` : ""}
+ </g>`
   );
 }

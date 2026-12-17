@@ -140,6 +140,8 @@ function morning(s) {
   s.phase = "plan";
   s.queue = [];
   s.departures = [];
+  s.mess = [];
+  s.work = null;
   s.minute = s.start;
   s.event = false;
   s.ad = null;
@@ -333,7 +335,7 @@ function effort(s, e) {
 function departure(s, c, reason, price = 0) {
   const { name, i, group } = c;
   s.departures = [
-    { name, i, group, reason, price, minute: s.minute },
+    { name, i, group, reason, price, minute: s.minute, clerk: c.clerk ?? 7 },
     ...(s.departures || []),
   ].slice(0, 3);
 }
@@ -391,9 +393,10 @@ function arrive(s) {
   if (ad) s.d.leads++;
   note(s, name + (repeat ? " is back" : "") + " · Looking for " + goods[i][0]);
 }
-function serve(s) {
+function serve(s, clerk = 7) {
   const c = s.queue.shift();
   if (!c) return;
+  c.clerk = clerk;
   const l = s.lots.find((l) => l.i === c.i && grade(l) < 4);
   if (!l) return loss(s, c, "Out of stock");
   const price = s.prices[c.i];
@@ -416,6 +419,7 @@ function serve(s) {
   )
     d.prevention = "Pine sale before frost";
   l.n--;
+  if (s.mess) s.mess = s.mess.filter((m) => m.i !== c.i);
   s.lots = s.lots.filter((x) => x.n);
   d.cogs += l.cost;
   d.sales += price;
@@ -439,7 +443,10 @@ export function assist(s, task) {
   else if (task === "help") {
     const c = s.queue.find((c) => !c.help);
     if (c) c.help = true;
-  } else s.d.care = true;
+  } else {
+    s.d.care = true;
+    tidy(s, 7);
+  }
   s.next = s.minute + 5;
 }
 export function resolve(s, i) {
@@ -455,6 +462,48 @@ export function resolve(s, i) {
   s.phase = "live";
   s.event = false;
 }
+// A displaced tree remains saleable. Its place in the rack stays empty until
+// somebody straightens it, or the last tree of that kind sells.
+function scatter(s, i, kind) {
+  if (s.mess.some((m) => m.i === i)) return;
+  s.mess.push({ i, kind, minute: s.minute });
+  note(
+    s,
+    kind === "snow"
+      ? "Snow blocks the path. Tend stock!"
+      : kind === "melt"
+        ? "Slippery path! Tend stock."
+        : goods[i][0] +
+          (kind === "wind" ? " blew over!" : " left in the aisle."),
+  );
+}
+function tidy(s, actor) {
+  const m = s.mess?.shift();
+  if (!m) return false;
+  s.work = { ...m, actor, minute: s.minute };
+  note(
+    s,
+    (actor === 7 ? "You" : staff[actor][0]) +
+      (m.i < 0 ? " cleared the path." : " stood a tree back up."),
+  );
+  return true;
+}
+function yard(s, w) {
+  s.mess = (s.mess || []).filter((m) => m.i < 0 || qty(s, m.i));
+  const age = s.minute - s.start;
+  if (age % 45 === 8) {
+    if (w === 2) {
+      const trees = [0, 1, 2, 3, 4].filter(
+        (i) => qty(s, i) && !s.mess.some((m) => m.i === i),
+      );
+      if (trees.length) scatter(s, trees[0], "wind");
+    }
+    if (w === 1 || w === 4) scatter(s, -1, w === 1 ? "snow" : "melt");
+  }
+  for (const c of s.queue)
+    if (c.i < 5 && c.wait === 9 && !c.help && qty(s, c.i))
+      scatter(s, c.i, "aisle");
+}
 export function tick(s) {
   if (s.phase !== "live") return;
   if (s.minute === s.disruption) {
@@ -465,6 +514,7 @@ export function tick(s) {
   }
   const w = s.forecast[0],
     late = s.minute >= 1020;
+  yard(s, w);
   if (
     random(s) <
     rules.traffic *
@@ -480,15 +530,25 @@ export function tick(s) {
   if (s.block <= 0)
     for (const e of s.team.filter((e) => active(s, e))) {
       if (random(s) > effort(s, e) / 8) continue;
-      if ([0, 6].includes(e.i) && s.queue.length) {
-        serve(s);
+      if (
+        [2, 3, 5].includes(e.i) &&
+        s.mess.length &&
+        s.minute - s.mess[0].minute >= 6 &&
+        tidy(s, e.i)
+      ) {
         e.tasks++;
-        if (built(s, 0) && s.queue.length && random(s) < 0.4) serve(s);
+        continue;
+      }
+      if ([0, 6].includes(e.i) && s.queue.length) {
+        serve(s, e.i);
+        e.tasks++;
+        if (built(s, 0) && s.queue.length && random(s) < 0.4) serve(s, e.i);
       }
       if ([1, 2].includes(e.i)) {
         const c = s.queue.find((c) => !c.help);
         if (c) {
           c.help = true;
+          c.helper = e.i;
           c.limit += e.i === 2 ? 12 : 4;
           e.tasks++;
         }
@@ -507,6 +567,8 @@ export function tick(s) {
   s.penalty--;
   s.minute++;
   s.queue = s.queue.filter((c) => {
+    if (s.mess.length && s.minute % 5 === 0 && !c.help)
+      c.limit = Math.max(1, c.limit - 1);
     if (++c.wait <= c.limit + 10 * built(s, 3)) return true;
     loss(s, c, "Long wait");
     return false;
@@ -818,6 +880,16 @@ export function restore(raw) {
       ) && volume(f) <= capacity(f),
     );
   }
+  const validMess = (m) =>
+    m &&
+    int(m.minute, 0, 1620) &&
+    (m.i === -1
+      ? ["snow", "melt"].includes(m.kind)
+      : int(m.i, 0, 4) && ["wind", "aisle"].includes(m.kind));
+  check(
+    (s.mess === undefined || list(s.mess, 6, validMess)) &&
+      (!s.work || (validMess(s.work) && int(s.work.actor, 0, 7))),
+  );
   check(
     s.departures === undefined ||
       list(
@@ -827,7 +899,7 @@ export function restore(raw) {
           str(c.name) &&
           int(c.i, 0, 8) &&
           int(c.group, 0, 2) &&
-          int(c.minute, 0, 1440) &&
+          int(c.minute, 0, 1620) &&
           int(c.price, 0, 99999) &&
           [
             "Sold",

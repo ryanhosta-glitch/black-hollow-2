@@ -57,6 +57,53 @@ try {
   }
   await p.locator('[data-act="ring"]').click();
   assert.match(await scene.textContent(), /\+\$74\.00/);
+  await p.setViewportSize({ width: 1280, height: 960 });
+  const yard = E.fresh(31);
+  E.order(yard, 0, 10, 10 * E.unit(yard, 0));
+  E.order(yard, 1, 7, 7 * E.unit(yard, 1));
+  E.build(yard, 0);
+  E.hire(yard, 0);
+  E.open(yard);
+  yard.disruption = null;
+  async function picture(name) {
+    await p.evaluate(
+      async ({ yard }) => {
+        const { scene } = await import("/north_pole/farm/scene.mjs");
+        document.querySelector("#scene").innerHTML = scene(yard);
+      },
+      { yard },
+    );
+    await scene.screenshot({ path: "/tmp/yard-" + name + ".png" });
+  }
+  for (const [w, name] of [
+    [0, "morning"],
+    [1, "snow"],
+    [4, "melt"],
+    [2, "wind"],
+  ]) {
+    yard.minute = yard.start + (w === 0 ? 0 : 188);
+    yard.forecast[0] = yard.weather[0] = w;
+    yard.mess = [];
+    yard.queue = [];
+    yard.departures = [];
+    E.tick(yard);
+    await picture(name);
+    assert((await scene.locator(".tree-row").count()) >= 3);
+    if (w) assert.equal(await scene.locator('[data-shot="mess"]').count(), 1);
+  }
+  E.assist(yard, "care");
+  yard.minute += 4;
+  await picture("repair");
+  assert.equal(await scene.locator('[data-shot="repair"]').count(), 1);
+  yard.minute += 10;
+  yard.queue = [
+    { name: "Sky", i: 0, group: 0, wait: 6, limit: 35, budget: 10000 },
+  ];
+  await picture("browse");
+  assert.equal(await scene.locator(".handled").count(), 1);
+  E.assist(yard, "help");
+  await picture("help");
+  assert.equal(await scene.locator('[data-shot="help"]').count(), 1);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

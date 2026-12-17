@@ -77,3 +77,7 @@ The farm bundles Fraunces and DM Sans locally. Their SIL Open Font Licenses are 
 Run `node tests/browser-ferre-layout.mjs` with the local server running. It checks each morning activity at 320, 390, 768, 1024 and 1440 pixels, then waits for a live customer. Screenshots go to the temporary directory under `/tmp/ferre-*.png`.
 
 Run `node tests/browser-ferre-storefront.mjs` to check a stocked farm, staff, customers and checkout at desktop and phone sizes.
+
+## Working in the yard
+
+The camera follows browsing, recommendations, checkout and cleanup. Motion off keeps the wide view. A shopper who waits nine minutes without help can leave a tree in the aisle. High winds can blow trees down, snow can block the path and a thaw can leave a puddle. Unassisted shoppers lose one extra minute of patience every five minutes while the yard is blocked. Tend stock clears one problem. On-shift handlers, caretakers and maintenance workers can also clear problems after six minutes. Fallen trees remain in inventory. Each display illustrates up to ten trees and shows the exact count on its badge.

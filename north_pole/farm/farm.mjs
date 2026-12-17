@@ -112,7 +112,20 @@ function top() {
       .join("")}</div></div>`;
   const viewport = $("scene");
   const offset = viewport.scrollLeft;
-  viewport.innerHTML = scene(s, false, compactLot.matches);
+  const lens =
+    viewport.querySelector(".camera") || document.createElement("div");
+  lens.className = "camera";
+  lens.innerHTML = scene(s, false, compactLot.matches);
+  if (!lens.parentNode) {
+    const mask = document.createElement("div");
+    mask.style.cssText = "overflow:clip;width:100%;flex:none";
+    mask.append(lens);
+    viewport.replaceChildren(mask);
+  }
+  const clock = lens.querySelector(".clock");
+  viewport.querySelector(":scope > .clock")?.remove();
+  viewport.append(clock);
+  lens.style.transform = "scale(" + lens.firstElementChild.dataset.zoom + ")";
   viewport.scrollLeft = offset;
   viewport.style.setProperty("--elapsed", -(performance.now() / 1000) + "s");
 }
@@ -803,7 +816,7 @@ const hints = {
   Design:
     "Choose a coat, a sign and a look for your farm. Apply the design to see it above.",
   Customers:
-    "Serve the first shopper with Checkout. A recommendation can help someone afford a tree. Your staff work automatically.",
+    "Tend stock clears a blocked path or puts one tree back. Mess makes shoppers impatient. Checkout serves the first shopper. Recommend can help them afford a tree. Your staff work automatically.",
   Prices:
     "Changing the retail price affects shoppers already in line. The clock keeps running.",
 };
