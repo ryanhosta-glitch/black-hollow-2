@@ -6,7 +6,7 @@ const browser = await chromium.launch({
   args: ["--no-sandbox"],
 });
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 1366, height: 600 } });
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -85,6 +85,9 @@ try {
     }
     await click("audit");
     const closing = await state();
+    assert(await page.evaluate(() =>
+      window.scrollY === 0 && document.documentElement.scrollHeight <= innerHeight
+    ), "Closing fits in the Chromebook viewport");
     assert(closing.d.settlement.taxPaid && closing.d.settlement.commissionPaid);
     if (day === 2) {
       const ledger = page.getByText("Ledger for checking", { exact: true });

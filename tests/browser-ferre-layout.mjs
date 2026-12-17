@@ -61,11 +61,38 @@ try {
         errors.push(width + " " + label + " overflow");
     }
   }
-  await page.setViewportSize({ width: 1300, height: 900 });
+  const noPageScroll = () => page.evaluate(() =>
+    window.scrollY === 0 &&
+    document.documentElement.scrollHeight <= innerHeight &&
+    document.documentElement.scrollWidth <= innerWidth
+  );
+  for (const [width, height] of [[1024, 540], [1366, 560]]) {
+    await page.setViewportSize({ width, height });
+    await click("tab:Market");
+    const next = page.locator("#desk-pages").getByRole("button", { name: "Next page" });
+    await next.click();
+    assert(await page.locator("#panel").evaluate((el) => el.scrollTop > 0));
+    await page.locator("#desk-pages").getByRole("button", { name: "Previous page" }).click();
+    assert(await noPageScroll());
+    await page.locator("#panel").hover();
+    await page.mouse.wheel(0, 600);
+    assert.equal(await page.locator("#panel").evaluate((el) => el.scrollTop), 0);
+    await click("tab:Open farm");
+    const open = await page.locator('[data-act="open"]').boundingBox();
+    assert(open.y + open.height <= height, "Opening controls fit in the Chromebook viewport");
+  }
+  await page.setViewportSize({ width: 1366, height: 560 });
   await click("tab:Open farm");
   await page.selectOption("#speed", "3×");
   await click("open");
   await page.locator(".walker").first().waitFor({ timeout: 20000 });
+  const desk = await page.locator("#desk").boundingBox();
+  const action = await page.locator("#scene").boundingBox();
+  assert(desk.x + desk.width <= action.x);
+  assert(action.width / (desk.width + action.width) > 0.49);
+  assert(action.width / (desk.width + action.width) < 0.55);
+  assert.equal(desk.y, action.y);
+  assert(await noPageScroll());
   await shot("live");
   assert.deepEqual(errors, []);
 } finally {

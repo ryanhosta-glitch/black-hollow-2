@@ -55,6 +55,12 @@ try {
     assert(await scene.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
     await scene.screenshot({ path: "/tmp/lot" + width + ".png" });
   }
+  await p.setViewportSize({ width: 1366, height: 600 });
+  await p.getByRole("button", { name: "Next shopper" }).click();
+  assert.match(await p.locator("#queue-card").textContent(), /Sky.*I’m looking for.*Hot chocolate/s);
+  await p.getByRole("button", { name: "Previous shopper" }).click();
+  assert.match(await p.locator("#queue-card").textContent(), /Kit.*I’m looking for.*Blue spruce/s);
+  assert(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
   await p.locator('[data-act="ring"]').click();
   assert.match(await scene.textContent(), /\+\$74\.00/);
   await p.setViewportSize({ width: 1280, height: 960 });
